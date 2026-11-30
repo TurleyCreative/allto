@@ -259,6 +259,19 @@ export function createPen(map: mapboxgl.Map, deps: PenDeps) {
   // ---- drawing the overlay
   function render() {
     const f: Feature[] = [];
+    // Where nodes of different lines meet (junctions): a grid of every node, so each lookup checks only its neighbours.
+    const CELL = 1e-5; // about 1 m, more than the 0.3 m samePlace allows
+    const grid = new Map<string, { id: string; p: Position }[]>();
+    for (const e of editables) for (const o of e.nodes) {
+      const k = Math.floor(o.p[0] / CELL) + ',' + Math.floor(o.p[1] / CELL);
+      (grid.get(k) ?? grid.set(k, []).get(k)!).push({ id: e.id, p: o.p });
+    }
+    const isJunction = (id: string, p: Position) => {
+      const cx = Math.floor(p[0] / CELL), cy = Math.floor(p[1] / CELL);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++)
+        for (const o of grid.get(cx + dx + ',' + (cy + dy)) ?? []) if (o.id !== id && samePlace(o.p, p)) return true;
+      return false;
+    };
     const showNodes = (n: PenNode[], closed: boolean, opts: { handles: boolean; id: string }) => {
       n.forEach((x, i) => {
         if (opts.handles)
@@ -268,7 +281,7 @@ export function createPen(map: mapboxgl.Map, deps: PenDeps) {
             const h = handleAt(x, w);
             f.push(ln([x.p, h], { kind: 'hline' }), pt(h, { kind: 'handle' }));
           }
-        const junction = editables.some((e) => e.id !== opts.id && e.nodes.some((o) => samePlace(o.p, x.p)));
+        const junction = isJunction(opts.id, x.p);
         const sel = !!selAnchor && selAnchor.id === opts.id && selAnchor.index === i;
         f.push(pt(x.p, { kind: 'anchor', junction, sel, active: opts.handles, first: mode === 'draw' && i === 0 }));
       });

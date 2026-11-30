@@ -718,6 +718,14 @@ var PROP_PRESETS = {
     { shape:'circle', sides:10, w:3.96,  base:7.6,   height:8.3,   color:'#6fac63', colorable:true },
     { shape:'circle', sides:10, w:2.542, base:8.3,   height:9,     color:'#7ab96b', colorable:true },
     { shape:'circle', sides:10, w:0.876, base:9,     height:9.7,   color:'#86c674', colorable:true }
+  ],
+    // Seen from further out (below zoom 17) a lighter version stands in: trunk and three tiers, about a
+    // quarter of the shapes. Hundreds of trees from a masterplan then stay smooth to pan and turn.
+    far:[
+    { shape:'circle', sides:6, w:0.7,  base:0,   height:3,   color:'#9c7a52', colorable:false },
+    { shape:'circle', sides:8, w:3.8,  base:2.7, height:4.8, color:'#346939', colorable:true },
+    { shape:'circle', sides:8, w:5.5,  base:4.8, height:7.6, color:'#4b844a', colorable:true },
+    { shape:'circle', sides:8, w:3.4,  base:7.6, height:9.7, color:'#6fac63', colorable:true }
   ]},
   shrub:   { label:'Shrub', icon:'flower-2', parts:[
     { shape:'hex', w:1.4, base:0, height:1.1, color:'#4a8a52', colorable:true }
@@ -1676,8 +1684,18 @@ function renderPropEditor(i) {
 function refreshProps() {
   if(!pMap||!pReady) return;
   registerCustomModels();
-  if(pMap.getSource('p-props')) pMap.getSource('p-props').setData(propsGJ());
+  sendPropsIfChanged();
   if(pMap.getSource('p-custom-models')) pMap.getSource('p-custom-models').setData(customModelsGJ());
+}
+// Hundreds of trees from a masterplan are thousands of 3D shapes: re-sending them unchanged on every
+// scene switch made the editor map stall while it rebuilt them, so send only when the props change.
+var _propsSent = null;
+function sendPropsIfChanged() {
+  var src = pMap && pMap.getSource('p-props'); if (!src) return;
+  var sid = P.scenes[AS] ? P.scenes[AS].id : null;
+  var k = JSON.stringify((P.props || []).filter(function(p) { return edVis('props', p, sid); }));
+  if (k === _propsSent && src._propsKeyed) return;
+  _propsSent = k; src._propsKeyed = true; src.setData(propsGJ());
 }
 
 function renderBuildings() {
@@ -1889,22 +1907,28 @@ function propPartRing(center, part, rotationDeg, scale) {
   ring.push(ring[0]);
   return ring;
 }
+// Props with a lighter "far" version swap to it below zoom 17 (filters see whole zoom levels).
+var PROP_LOD_FILTER = ['any',['==',['get','lod'],0],['all',['==',['get','lod'],1],['>=',['zoom'],17]],['all',['==',['get','lod'],2],['<',['zoom'],17]]];
 function propFeatures(props) {
   var features = [];
   (props||[]).forEach(function(p){
     var preset = PROP_PRESETS[p.type];
     if(!preset) return;
     var scale = p.scale||1, rot = p.rotation||0;
-    preset.parts.forEach(function(part){
+    // lod 0: always; 1: close up only; 2: further out only (see PROP_LOD_FILTER)
+    var add = function(part, lod) {
       var ring = propPartRing(p.coords, part, rot, scale);
       var color = (part.colorable && p.color) ? p.color : part.color;
-      features.push({type:'Feature', geometry:{type:'Polygon', coordinates:[ring]}, properties:{color:color, base:(part.base||0)*scale, height:part.height*scale}});
-    });
+      features.push({type:'Feature', geometry:{type:'Polygon', coordinates:[ring]}, properties:{color:color, base:(part.base||0)*scale, height:part.height*scale, lod:lod}});
+    };
+    preset.parts.forEach(function(part){ add(part, preset.far ? 1 : 0); });
+    (preset.far||[]).forEach(function(part){ add(part, 2); });
   });
   return features;
 }
 function propsGJ() {
-  return {type:'FeatureCollection', features:propFeatures(P.props)};
+  var sid = P.scenes[AS] ? P.scenes[AS].id : null;
+  return {type:'FeatureCollection', features:propFeatures((P.props||[]).filter(function(p) { return edVis('props', p, sid); }))};
 }
 // Props whose type is 'model' skip the extrusion system above entirely (propFeatures()
 // silently drops them — no matching PROP_PRESETS entry) and go through this separate
@@ -1942,9 +1966,9 @@ function registerCustomModels() {
 }
 
 function bldGJ() {
-  var features = [];
+  var features = [], sid = P.scenes[AS] ? P.scenes[AS].id : null;
   (P.buildings||[]).forEach(function(b) {
-    if(!b.geojson) return;
+    if(!b.geojson || !edVis('buildings', b, sid)) return;
     try {
       var gj = JSON.parse(b.geojson);
       var geoms = [];
@@ -3937,6 +3961,7 @@ function renderMarkerEditor(i) {
       if(lb.heroImg) html += '<div class="f"><label class="fl">Header image height</label><select id="mk-lb-heroh"><option value="s"'+(lb.heroH==='s'?' selected':'')+'>Short</option><option value="m"'+(lb.heroH!=='s'&&lb.heroH!=='l'?' selected':'')+'>Medium</option><option value="l"'+(lb.heroH==='l'?' selected':'')+'>Tall</option></select></div>';
       var pm = lb.pageMap || {};
       html += '<div class="f"><label class="fl">Map while this page is open</label><select id="mk-lb-pm"><option value=""'+(pm.mode!=='pick'?' selected':'')+'>Same as the scene</option><option value="pick"'+(pm.mode==='pick'?' selected':'')+'>Show only what I pick</option></select></div>';
+      html += ppMpHTML(pm);
       if(pm.mode==='pick') html += '<button type="button" class="btn btn-g btn-ic" id="mk-pm-prev" style="width:100%;justify-content:center;margin:-2px 0 12px">'+(PP_PREVIEW && PP_PREVIEW.m===m ? 'Stop preview' : 'Preview on map')+'</button>' + ppPickHTML(pm, m);
     }
     if(lbLy === 'image-text' || (lbLy === 'story' && !ppBlk)) {
@@ -4164,19 +4189,15 @@ function renderMarkerEditor(i) {
     var pmSel = el('mk-lb-pm');
     if(pmSel) pmSel.addEventListener('change', function() {
       var lbx = P.markers[i].lightbox, pm0 = lbx.pageMap || {};
-      if (pmSel.value === 'pick' && !pm0.zones) {
-        // Start from what the current scene shows, so picking begins from something familiar.
-        var sid = P.scenes[AS] ? P.scenes[AS].id : null, onScene = function(x) { return !(x.scenes && x.scenes.length) || x.scenes.indexOf(sid) >= 0; };
-        pm0 = { zones: P.zones.filter(onScene).map(function(x){ return x.id; }), lines: (P.lines||[]).filter(onScene).map(function(x){ return x.id; }),
-          markers: P.markers.filter(onScene).map(function(x){ return x.id; }), labels: (P.mapLabels||[]).filter(onScene).map(function(x){ return x.id; }) };
-      }
+      // Start from what the current scene shows, so picking begins from something familiar.
+      if (pmSel.value === 'pick' && !pm0.zones) pm0 = ppSeed();
       pm0.mode = pmSel.value; lbx.pageMap = pm0; if (pm0.mode !== 'pick') ppPreviewOff(); markDirty(); renderMarkerEditor(i);
     });
     document.querySelectorAll('#rpc [data-pm]').forEach(function(b) {
       b.addEventListener('click', function() {
         var pm = P.markers[i].lightbox.pageMap, k = b.dataset.pm, id = b.dataset.pmid, arr = pm[k] = pm[k] || [];
         var at = arr.map(String).indexOf(id);
-        if (at >= 0) arr.splice(at, 1); else { var it = ({ zones: P.zones, lines: P.lines, markers: P.markers, labels: P.mapLabels }[k] || []).filter(function(x){ return String(x.id) === id; })[0]; if (it) arr.push(it.id); }
+        if (at >= 0) arr.splice(at, 1); else { var it = ppList(k).filter(function(x){ return String(x.id) === id; })[0]; if (it) arr.push(it.id); }
         b.classList.toggle('on', at < 0); markDirty();
         if (PP_PREVIEW) ppPreviewRefresh();
       });
@@ -4184,8 +4205,39 @@ function renderMarkerEditor(i) {
     document.querySelectorAll('#rpc [data-pmall],#rpc [data-pmnone]').forEach(function(b) {
       b.addEventListener('click', function() {
         var k = b.dataset.pmall || b.dataset.pmnone, pm = P.markers[i].lightbox.pageMap;
-        pm[k] = b.dataset.pmall ? ({ zones: P.zones, lines: P.lines, markers: P.markers, labels: P.mapLabels }[k] || []).map(function(x){ return x.id; }) : [];
+        pm[k] = b.dataset.pmall ? ppList(k).map(function(x){ return x.id; }) : [];
         markDirty(); renderMarkerEditor(i); if (PP_PREVIEW) ppPreviewRefresh();
+      });
+    });
+    document.querySelectorAll('#rpc [data-ppmp]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        if (b.disabled) return;
+        var lbx = P.markers[i].lightbox, pm = lbx.pageMap || {}, id = b.dataset.ppmp;
+        if (pm.mode !== 'pick') { pm = Object.assign(ppSeed(), { mode: 'pick' }); lbx.pageMap = pm; }
+        if (!pm.mp) {
+          // A page set up before masterplan switches: carry over the sites it had picked item by item.
+          pm.mp = Object.keys(P.mpImports || {}).filter(function(sid) { return mpItems(sid).all.some(function(x) { return ['zones', 'lines'].some(function(k) { return (pm[k] || []).indexOf(x.id) >= 0; }); }); });
+        }
+        ['zones', 'lines'].forEach(function(k) { if (pm[k]) pm[k] = pm[k].filter(function(x) { return String(x).indexOf('mp-') !== 0; }); });
+        // Props and custom buildings: start from the scene, as the rest of the page did.
+        var seed = null; ['props', 'buildings'].forEach(function(k) { if (!pm[k]) { seed = seed || ppSeed(); pm[k] = seed[k]; } });
+        var at = pm.mp.indexOf(id), nm = (mpSite(id) || {}).name || 'The masterplan';
+        if (at >= 0) {
+          pm.mp.splice(at, 1);
+          // Brought in for story pages only and no page shows it now: tidy it away.
+          var items = mpItems(id);
+          if (items.all.length && items.all.every(function(x) { return x.pageOnly; }) && !ppPages().some(function(m) { return ((m.lightbox.pageMap || {}).mp || []).indexOf(id) >= 0; })) { mpRemove(id); if (P.mpImports) delete P.mpImports[id]; }
+          mtToast(nm + ' hidden on this page.');
+        } else {
+          pm.mp.push(id);
+          if (!mpItems(id).all.length) {
+            var n = mpImport(id, [], Object.assign({}, MP_DEFAULT_PARTS, P.mpParts || {}));
+            mpItems(id).all.forEach(function(x) { x.pageOnly = true; });
+            mtToast(nm + ' brought in for story pages (' + n + ' items). No scene shows it.');
+          } else mtToast(nm + ' shown on this page.');
+        }
+        mpRefreshAll(); renderMarkerEditor(i);
+        if (PP_PREVIEW) ppPreviewRefresh();
       });
     });
     var imgsEl = el('mk-lb-imgs');
@@ -7070,7 +7122,7 @@ pMap.addLayer({id:'p-ln-pt',type:'circle',source:'p-ln-pts',paint:{'circle-radiu
     paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':['get','height'],'fill-extrusion-base':['coalesce',['get','base'],0],'fill-extrusion-opacity':0.85},
     layout:{visibility:(P.scenes[AS]&&P.scenes[AS].layers.buildings===false)?'none':'visible'}});
   pMap.addSource('p-props', {type:'geojson', data:propsGJ()});
-  pMap.addLayer({id:'p-props-ex',type:'fill-extrusion',source:'p-props',
+  pMap.addLayer({id:'p-props-ex',type:'fill-extrusion',source:'p-props',filter:PROP_LOD_FILTER,
     paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':['get','height'],'fill-extrusion-base':['get','base'],'fill-extrusion-opacity':0.85},
     layout:{visibility:'visible'}});
   // "model" is an experimental Mapbox GL layer type (real glTF models, not fill-extrusion
@@ -8304,7 +8356,7 @@ function updatePreview() {
   var L = sc.layers;
   ps('p-rl-f',L.redline); ps('p-rl-s',L.redline);
   if(pMap.getSource('p-bld')) pMap.getSource('p-bld').setData(bldGJ());
-  if(pMap.getSource('p-props')) pMap.getSource('p-props').setData(propsGJ());
+  sendPropsIfChanged();
   if(pMap.getSource('p-custom-models')) pMap.getSource('p-custom-models').setData(customModelsGJ());
   // Toggle style-native building extrusion layers in preview
   // (this sweep also covers p-props-ex below, same as it does p-bld's real building layer —
@@ -8312,6 +8364,7 @@ function updatePreview() {
   // how they were asked for: little 3D objects alongside the 3D buildings, not a separate layer)
   var _pShowBld = L.buildings3d||L.orbit;
   var _pOp = _pShowBld ? 0.85 : 0;
+  var _pPageMp = !!(PP_PREVIEW && ((PP_PREVIEW.m.lightbox.pageMap || {}).mp || []).length);
   // "model" layers aren't fill-extrusion, so the opacity sweep below never touches this one —
   // visibility is the only thing gating it, same idea as the fill-extrusion props above.
   ps('p-custom-models-layer', _pShowBld);
@@ -8320,9 +8373,9 @@ function updatePreview() {
   try{ pMap.setConfigProperty('basemap','showBuildings',_pShowBld); }catch(e){}
   // Classic styles
   try{pMap.getStyle().layers.forEach(function(l){
-    if(l.type==='fill-extrusion'&&l.id!=='p-zn-ex'&&l.id!=='p-zn-3d') pMap.setPaintProperty(l.id,'fill-extrusion-opacity',_pOp);
+    if(l.type==='fill-extrusion'&&l.id!=='p-zn-ex'&&l.id!=='p-zn-3d') pMap.setPaintProperty(l.id,'fill-extrusion-opacity',(_pPageMp&&(l.id==='p-props-ex'||l.id==='p-bld-ex'))?0.85:_pOp);
   });}catch(e){}
-  if(!_pShowBld){
+  if(!_pShowBld&&!_pPageMp){
     setTimeout(function(){
       try{pMap.getStyle().layers.forEach(function(l){
         if(l.type==='fill-extrusion'&&l.id!=='p-zn-ex'&&l.id!=='p-zn-3d') pMap.setPaintProperty(l.id,'fill-extrusion-opacity',0);
@@ -9961,7 +10014,7 @@ function mpSectionHTML(sc) {
     if (!has) {
       html += '<button type="button" class="btn btn-g btn-ic" data-mpa="add" style="width:100%;justify-content:center"' + (sum ? '' : ' disabled') + '>' + lucideSVG('plus', 12, 'currentColor') + 'Add to this scene</button>';
     } else {
-      var on = items.all.some(function(x) { return (x.scenes || []).indexOf(sc.id) >= 0; });
+      var on = items.all.some(function(x) { return !x.pageOnly && (x.scenes || []).indexOf(sc.id) >= 0; });
       html += '<div class="lr" style="margin-bottom:8px"><span class="ll">Show on this scene</span><button type="button" class="tg' + (on ? ' on' : '') + '" data-mpa="show"></button></div>'
         + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="btn btn-g btn-ic" data-mpa="update" style="justify-content:center"' + (sum ? '' : ' disabled') + '>' + lucideSVG('refresh-cw', 12, 'currentColor') + 'Update</button>'
         + '<button type="button" class="btn btn-g btn-ic" data-mpa="remove" style="justify-content:center;color:var(--red)">' + lucideSVG('trash-2', 12, 'currentColor') + 'Remove</button></div>';
@@ -9988,12 +10041,18 @@ function mpBind(sc) {
         mpRefreshAll(); mtToast(n ? nm + ' added to this scene (' + n + ' items).' : 'Nothing to bring in.');
       } else if (act === 'show') {
         var on = !b.classList.contains('on'), items = mpItems(id);
-        items.all.forEach(function(x) { x.scenes = (x.scenes || []).filter(function(s2) { return s2 !== sc.id; }); if (on) x.scenes.push(sc.id); });
+        items.all.forEach(function(x) {
+          x.scenes = (x.scenes || []).filter(function(s2) { return s2 !== sc.id; });
+          if (on) { x.scenes.push(sc.id); x.pageOnly = false; }
+          else if (!x.scenes.length) x.pageOnly = true; // no scenes would mean every scene: keep it for story pages only
+        });
         if (on) mpSceneLayers(sc, { trees: items.props.length, clear: items.zones.some(function(z) { return z.clipMap; }) });
         mpRefreshAll(); mtToast(nm + (on ? ' shown on this scene.' : ' hidden on this scene.'));
       } else if (act === 'update') {
-        var scenes = {}; mpItems(id).all.forEach(function(x) { (x.scenes || []).forEach(function(s2) { scenes[s2] = 1; }); });
+        var scenes = {}, was = mpItems(id).all, pageOnly = was.length && was.every(function(x) { return x.pageOnly; });
+        was.forEach(function(x) { (x.scenes || []).forEach(function(s2) { scenes[s2] = 1; }); });
         var n2 = mpImport(id, Object.keys(scenes), parts);
+        if (pageOnly) mpItems(id).all.forEach(function(x) { x.pageOnly = true; });
         mpRefreshAll(); mtToast(nm + ' updated from Ultrahand (' + n2 + ' items).');
       } else if (act === 'remove') {
         if (!confirm('Remove ' + nm + '’s masterplan from every scene? Undo brings it back.')) return;
@@ -10008,7 +10067,11 @@ function mpBind(sc) {
 var PP_PREVIEW = null;
 /** Is this zone / line / marker / label shown on the editor map right now? */
 function edVis(kind, it, sceneId) {
-  if (PP_PREVIEW) { if (kind === 'markers' && it === PP_PREVIEW.m) return true; return ((PP_PREVIEW.m.lightbox.pageMap || {})[kind] || []).indexOf(it.id) >= 0; }
+  if (PP_PREVIEW) {
+    if (kind === 'markers' && it === PP_PREVIEW.m) return true;
+    if (ppKeepsScene(PP_PREVIEW.m, kind, it)) return !it.pageOnly && (!(it.scenes || []).length || (!!sceneId && it.scenes.indexOf(sceneId) >= 0));
+    return ppHas(PP_PREVIEW.m, kind, it);
+  }
   if (it.pageOnly) return false;
   var s0 = it.scenes || [];
   return s0.length === 0 || (!!sceneId && s0.indexOf(sceneId) >= 0);
@@ -10031,21 +10094,67 @@ function pageOnlyRowHTML(kind, i, it) {
 function ppPages() {
   return (P.markers || []).filter(function(m) { var lb = m.lightbox || {}; return lb.enabled && lb.layout === 'story' && lb.pageMap && lb.pageMap.mode === 'pick'; });
 }
+/** Does story page m show this item? Masterplan items follow the page's masterplan switches; the rest its own picks. */
+function ppHas(m, kind, it) {
+  var pm = m.lightbox.pageMap || {};
+  if (it.mp && pm.mp) return pm.mp.indexOf(it.mp) >= 0;
+  return (pm[kind] || []).indexOf(it.id) >= 0;
+}
+/** Pages set up before props and custom buildings could be picked leave those as the scene has them. */
+function ppKeepsScene(m, kind, it) {
+  var pm = m.lightbox.pageMap || {};
+  return (kind === 'props' || kind === 'buildings') && !pm[kind] && !(it.mp && pm.mp);
+}
 function ppSceneOf(m) { var k = ppPages().indexOf(m); return k >= 0 ? P.scenes.length + k : -1; }
 function ppSceneIdx(kind, it, real) {
   var pages = ppPages();
   if (it.pageOnly) {
     var only = [];
-    pages.forEach(function(m, k) { if ((m.lightbox.pageMap[kind] || []).indexOf(it.id) >= 0) only.push(P.scenes.length + k); });
+    pages.forEach(function(m, k) { if (ppHas(m, kind, it)) only.push(P.scenes.length + k); });
     return only.length ? only : [-1];
   }
   if (!pages.length) return real;
   var list = real.length ? real.slice() : P.scenes.map(function(_, i) { return i; });
-  pages.forEach(function(m, k) { var ids = m.lightbox.pageMap[kind] || []; if (ids.indexOf(it.id) >= 0 || (kind === 'markers' && it === m)) list.push(P.scenes.length + k); });
+  pages.forEach(function(m, k) { if (ppHas(m, kind, it) || (kind === 'markers' && it === m)) list.push(P.scenes.length + k); });
   return list;
 }
+var PP_KINDS = [['zones', 'Zones', 'z'], ['lines', 'Lines', 'l'], ['markers', 'Markers', 'mk'], ['labels', 'Text labels', 'lb'], ['props', '3D props', 'pr'], ['buildings', 'Custom 3D buildings', 'bd']];
+/** The items a story page can pick one by one: masterplan items come and go with their masterplan's switch. */
+function ppList(kind) {
+  var a = { zones: P.zones, lines: P.lines, markers: P.markers, labels: P.mapLabels, props: P.props, buildings: P.buildings }[kind] || [];
+  return a.filter(function(x) { return x && !x.mp; });
+}
+/** What a page starts from when it switches to "Show only what I pick": the scene it was set up on. */
+function ppSeed() {
+  var sid = P.scenes[AS] ? P.scenes[AS].id : null, onScene = function(x) { return !x.pageOnly && (!(x.scenes && x.scenes.length) || x.scenes.indexOf(sid) >= 0); };
+  var pm = {};
+  PP_KINDS.forEach(function(k) { pm[k[0]] = ppList(k[0]).filter(onScene).map(function(x) { return x.id; }); });
+  mpNorm();
+  pm.mp = Object.keys(P.mpImports || {}).filter(function(id) { return mpItems(id).all.some(onScene); });
+  return pm;
+}
+/** Masterplan switches for a story page: each Ultrahand site, on or off while the page is open. */
+function ppMpHTML(pm) {
+  mpNorm();
+  var ids = mpSites().map(function(x) { return x.id; });
+  Object.keys(P.mpImports || {}).forEach(function(id) { if (ids.indexOf(id) < 0 && mpItems(id).all.length) ids.push(id); });
+  var out = '<div class="f"><label class="fl">Masterplans' + infoBtn('Shows a masterplan from Ultrahand while this page is open: its blocks, homes, streets, open space and trees. A site not yet in the consultation comes in for story pages only, so no scene shows it. Update or remove it under Masterplans on any scene.') + '</label>';
+  if (!ids.length) return out + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost)">No masterplan in Ultrahand yet. Draw one there, then come back to this page.</div></div>';
+  out += '<div style="border:1px solid var(--border);border-radius:8px;padding:6px 10px">';
+  ids.forEach(function(id) {
+    var s0 = mpSite(id), items = mpItems(id), d = s0 ? mpRead(id) : null, sum = d ? mpSummary(mpCount(d)) : '';
+    var nm = s0 ? s0.name : ((P.mpImports[id] && P.mpImports[id].name) || 'Removed site');
+    var on = pm.mode === 'pick' && (pm.mp ? pm.mp.indexOf(id) >= 0 : items.all.some(function(x) { return (pm.zones || []).indexOf(x.id) >= 0 || (pm.lines || []).indexOf(x.id) >= 0; }));
+    var none = !items.all.length && !sum;
+    out += '<div class="lr" style="margin:4px 0"><span class="ll">' + h(nm) + '<span style="display:block;font-size:10px;color:var(--ghost)">' + (none ? 'Nothing drawn yet' : items.all.length ? items.all.length + ' items' + (items.all.every(function(x) { return x.pageOnly; }) ? ', story pages only' : '') : sum) + '</span></span>'
+      + '<button type="button" class="tg' + (on ? ' on' : '') + '" data-ppmp="' + h(id) + '"' + (none ? ' disabled' : '') + '></button></div>';
+  });
+  out += '</div>';
+  if (pm.mode !== 'pick') out += '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin-top:6px">Switching one on sets the page to show what you pick, starting from this scene.</div>';
+  return out + '</div>';
+}
 function ppPickHTML(pm, self) {
-  var kinds = [['zones', 'Zones', P.zones || [], 'z'], ['lines', 'Lines', P.lines || [], 'l'], ['markers', 'Markers', P.markers || [], 'mk'], ['labels', 'Text labels', P.mapLabels || [], 'lb']];
+  var kinds = PP_KINDS.map(function(k) { return [k[0], k[1], ppList(k[0]), k[2]]; });
   var out = '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-2px 0 10px">While this page is open, the map shows only what you switch on here. Going back restores the scene.</div>';
   kinds.forEach(function(k) {
     if (!k[2].length) return;
@@ -10191,7 +10300,7 @@ function buildCfg() {
 
   var labels = P.scenes.map(function(sc){return JSON.stringify(sc.label||'Scene');}).join(',');
 
-  var markers = {type:'FeatureCollection',features:P.markers.map(function(m){return{type:'Feature',geometry:{type:'Point',coordinates:m.coords},properties:{name:m.name,desc:m.desc,icon:m.icon||'',color:m.color,mkStyle:m.style||'pin',labelSide:m.labelSide||'right',labelBg:m.labelBg||'',flyCamera:!!m.flyCamera,camZoom:m.camZoom||15,camPitch:m.camPitch||45,camBearing:m.camBearing||0,lightboxEnabled:!!(m.lightbox&&m.lightbox.enabled),lightboxLayout:(m.lightbox&&m.lightbox.layout)||'card',lightboxHeading:(m.lightbox&&m.lightbox.heading)||'',lightboxSubheading:(m.lightbox&&m.lightbox.subheading)||'',lightboxBody:(m.lightbox&&m.lightbox.body)||'',lightboxImg:(m.lightbox&&m.lightbox.img)||'',lightboxImgCaption:(m.lightbox&&m.lightbox.imgCaption)||'',lightboxBack:(m.lightbox&&m.lightbox.backLabel)||'',lightboxHero:(m.lightbox&&m.lightbox.layout==='story'&&m.lightbox.heroImg)||'',lightboxHeroH:(m.lightbox&&m.lightbox.heroH)||'m',lightboxImages:JSON.stringify((m.lightbox&&m.lightbox.images)||[]),lightboxEmbedUrl:(m.lightbox&&m.lightbox.embedUrl)||'',lightboxEmbedRatio:(m.lightbox&&m.lightbox.embedRatio)||'16:9',lightboxEmbedBg:(m.lightbox&&m.lightbox.embedBg)||'#111111',lightboxBlocks:JSON.stringify(exportBlocks(m.lightbox&&m.lightbox.blocks)),scenes:ppSceneIdx('markers',m,(m.scenes||[]).map(function(sid){var si=P.scenes.findIndex(function(s){return s.id===sid;});return si>=0?si:-1;}).filter(function(si){return si>=0;})).join(','),ppScene:ppSceneOf(m),showInDrawer:m.showInDrawer!==false,zl:+m.layer||0,anim:animMode('marker',m),aDur:m.animOverride?(m.animDuration||800):0,aDelay:m.animOverride?(m.animDelay||0):0,aEase:m.animOverride?easingCSS(m.animEasing||'easeOut',m.animEasingCurve):''}};})};
+  var markers = {type:'FeatureCollection',features:P.markers.map(function(m){return{type:'Feature',geometry:{type:'Point',coordinates:m.coords},properties:{name:m.name,desc:m.desc,icon:m.icon||'',color:m.color,mkStyle:m.style||'pin',labelSide:m.labelSide||'right',labelBg:m.labelBg||'',flyCamera:!!m.flyCamera,camZoom:m.camZoom||15,camPitch:m.camPitch||45,camBearing:m.camBearing||0,lightboxEnabled:!!(m.lightbox&&m.lightbox.enabled),lightboxLayout:(m.lightbox&&m.lightbox.layout)||'card',lightboxHeading:(m.lightbox&&m.lightbox.heading)||'',lightboxSubheading:(m.lightbox&&m.lightbox.subheading)||'',lightboxBody:(m.lightbox&&m.lightbox.body)||'',lightboxImg:(m.lightbox&&m.lightbox.img)||'',lightboxImgCaption:(m.lightbox&&m.lightbox.imgCaption)||'',lightboxBack:(m.lightbox&&m.lightbox.backLabel)||'',lightboxHero:(m.lightbox&&m.lightbox.layout==='story'&&m.lightbox.heroImg)||'',lightboxHeroH:(m.lightbox&&m.lightbox.heroH)||'m',lightboxImages:JSON.stringify((m.lightbox&&m.lightbox.images)||[]),lightboxEmbedUrl:(m.lightbox&&m.lightbox.embedUrl)||'',lightboxEmbedRatio:(m.lightbox&&m.lightbox.embedRatio)||'16:9',lightboxEmbedBg:(m.lightbox&&m.lightbox.embedBg)||'#111111',lightboxBlocks:JSON.stringify(exportBlocks(m.lightbox&&m.lightbox.blocks)),scenes:ppSceneIdx('markers',m,(m.scenes||[]).map(function(sid){var si=P.scenes.findIndex(function(s){return s.id===sid;});return si>=0?si:-1;}).filter(function(si){return si>=0;})).join(','),ppScene:ppSceneOf(m),ppProps:ppSceneOf(m)>=0&&!!(m.lightbox.pageMap||{}).props,showInDrawer:m.showInDrawer!==false,zl:+m.layer||0,anim:animMode('marker',m),aDur:m.animOverride?(m.animDuration||800):0,aDelay:m.animOverride?(m.animDelay||0):0,aEase:m.animOverride?easingCSS(m.animEasing||'easeOut',m.animEasingCurve):''}};})};
 
   var constraints = {type:'FeatureCollection',features:zonesForMap().map(function(z){var zco=z.smoothRadius>0.01?smoothPolygon(z.coordinates,z.smoothRadius):z.coordinates;var zlb=z.lightbox||{};return{type:'Feature',geometry:{type:'Polygon',coordinates:[zco]},properties:{z:+z.layer||0,id:z.id||z.name,name:z.name,color:z.color,opacity:z.opacity,scenes:ppSceneIdx('zones',z._src||z,(z.scenes||[]).map(function(sid){var si=P.scenes.findIndex(function(s){return s.id===sid;});return si>=0?si:-1;}).filter(function(si){return si>=0;})).join(','),interactive:z.interactive!==false,extrude:!!z.extrude,extrudeHeight:z.extrudeHeight||20,render3d:!!z.render3d,height3d:z.height3d||20,base3d:z.base3d||0,clipMap:!!z.clipMap,lightboxEnabled:!!zlb.enabled,lightboxLayout:zlb.layout||'popover',lightboxHeading:zlb.heading||'',lightboxSubheading:zlb.subheading||'',lightboxBody:zlb.body||'',lightboxImg:zlb.img||'',lightboxImgCaption:zlb.imgCaption||'',lightboxEmbedUrl:zlb.embedUrl||'',lightboxEmbedRatio:zlb.embedRatio||'16:9',lightboxEmbedBg:zlb.embedBg||'#111111',lightboxBlocks:JSON.stringify(exportBlocks(zlb.blocks)),showInDrawer:z.showInDrawer!==false,anim:animMode('zone',z._src||z),codesignGroupId:z.codesignGroupId||'',cdAllowed:(z.cdAllowed||[]).join(','),baseColor:z.color}};})};
 
@@ -10200,18 +10309,18 @@ function buildCfg() {
   return [
     'var BLD_COLOR = ' + JSON.stringify(P.buildingColor||'#2a3a4a') + ';',
     'var BUILDINGS = [' + (P.buildings||[]).map(function(b){
-      var sceneIdxs = (b.scenes||[]).map(function(sid){
+      var sceneIdxs = ppSceneIdx('buildings', b, (b.scenes||[]).map(function(sid){
         var si=P.scenes.findIndex(function(s){return s.id===sid;}); return si>=0?si:-1;
-      }).filter(function(si){return si>=0;});
+      }).filter(function(si){return si>=0;}));
       return JSON.stringify({color:b.color||'#8899aa',height:b.height||20,opacity:b.opacity||0.85,scenes:sceneIdxs,geojson:b.geojson||''});
     }).join(',') + '];',
     // Low-poly 3D props (trees, cars, street furniture) — PROP_PRESETS in the exported JS
     // holds the actual shapes; this just carries each placed instance's position/type/
     // rotation/scale/colour-override/scene list, same pattern as BUILDINGS above.
     'var PROPS = ' + JSON.stringify((P.props||[]).map(function(p){
-      var sceneIdxs = (p.scenes||[]).map(function(sid){
+      var sceneIdxs = ppSceneIdx('props', p, (p.scenes||[]).map(function(sid){
         var si=P.scenes.findIndex(function(s){return s.id===sid;}); return si>=0?si:-1;
-      }).filter(function(si){return si>=0;});
+      }).filter(function(si){return si>=0;}));
       return {id:p.id, type:p.type||'tree', modelId:p.modelId||null, coords:p.coords, rotation:p.rotation||0, scale:p.scale||1, color:p.color||'', scenes:sceneIdxs, groupId:p.groupId||null};
     })) + ';',
     // Only the fields applyProps()/animatePropGroupsEntrance() actually need at runtime — a
@@ -10477,7 +10586,7 @@ function buildJS() {
 '  map.addLayer({id:"bld-custom-ex",type:"fill-extrusion",source:"bld-custom",'
     +'paint:{"fill-extrusion-color":["get","color"],"fill-extrusion-height":["get","height"],"fill-extrusion-base":["coalesce",["get","base"],0],"fill-extrusion-opacity":0.85},'
     +'layout:{visibility:"none"}});',
-'  map.addLayer({id:"props-ex",type:"fill-extrusion",source:"props",'
+'  map.addLayer({id:"props-ex",type:"fill-extrusion",source:"props",filter:'+JSON.stringify(PROP_LOD_FILTER)+','
     +'paint:{"fill-extrusion-color":["get","color"],"fill-extrusion-height":["get","height"],"fill-extrusion-base":["get","base"],"fill-extrusion-opacity":0.85},'
     +'layout:{visibility:"none"}});',
 // "model" is an experimental Mapbox GL layer type for real glTF models — wrapped in try/catch
@@ -10906,6 +11015,11 @@ function buildJS() {
 '    {shape:"circle",sides:10,w:3.96,base:7.6,height:8.3,color:"#6fac63",colorable:true},',
 '    {shape:"circle",sides:10,w:2.542,base:8.3,height:9,color:"#7ab96b",colorable:true},',
 '    {shape:"circle",sides:10,w:0.876,base:9,height:9.7,color:"#86c674",colorable:true}',
+'  ],far:[',
+'    {shape:"circle",sides:6,w:0.7,base:0,height:3,color:"#9c7a52",colorable:false},',
+'    {shape:"circle",sides:8,w:3.8,base:2.7,height:4.8,color:"#346939",colorable:true},',
+'    {shape:"circle",sides:8,w:5.5,base:4.8,height:7.6,color:"#4b844a",colorable:true},',
+'    {shape:"circle",sides:8,w:3.4,base:7.6,height:9.7,color:"#6fac63",colorable:true}',
 '  ]},',
 '  shrub:{parts:[{shape:"hex",w:1.4,base:0,height:1.1,color:"#4a8a52",colorable:true}]},',
 '  car:{parts:[{shape:"rect",w:1.8,l:4.2,base:0,height:1.4,color:"#4a4f57",colorable:true}]},',
@@ -10955,11 +11069,13 @@ function buildJS() {
 '    if(!preset) return;',
 '    var scale=p.scale||1, rot=p.rotation||0;',
 '    var off=pgOffset(p), coords=[p.coords[0]+off[0],p.coords[1]+off[1]];',
-'    preset.parts.forEach(function(part){',
+'    var add=function(part,lod){',
 '      var ring=propPartRing(coords,part,rot,scale);',
 '      var color=(part.colorable&&p.color)?p.color:part.color;',
-'      features.push({type:"Feature",geometry:{type:"Polygon",coordinates:[ring]},properties:{color:color,base:(part.base||0)*scale,height:part.height*scale}});',
-'    });',
+'      features.push({type:"Feature",geometry:{type:"Polygon",coordinates:[ring]},properties:{color:color,base:(part.base||0)*scale,height:part.height*scale,lod:lod}});',
+'    };',
+'    preset.parts.forEach(function(part){add(part,preset.far?1:0);});',
+'    (preset.far||[]).forEach(function(part){add(part,2);});',
 '  });',
 '  return features;',
 '}',
@@ -11313,7 +11429,7 @@ function buildJS() {
 '    pg.addEventListener("click",function(e){if(e.target.closest(".pp-back"))closeProsePage();});',
 '  }',
 '  if(!_pp){var c=map.getCenter();_pp={cam:{center:[c.lng,c.lat],zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()},opener:document.activeElement};}',
-'  if(p.ppScene!=null&&p.ppScene>=0){_pp.custom=true;showPageMap(p.ppScene);}else if(_pp.custom){var keep=_pp;_pp=null;applyScene(cS,false);_pp=keep;_pp.custom=false;}',
+'  if(p.ppScene!=null&&p.ppScene>=0){_pp.custom=true;showPageMap(p.ppScene,p.ppProps);}else if(_pp.custom){var keep=_pp;_pp=null;applyScene(cS,false);_pp=keep;_pp.custom=false;}',
 '  var wrap=document.createElement("div");wrap.className="chapter pp";',
 '  var back=document.createElement("button");back.type="button";back.className="pp-back";',
 '  back.innerHTML="<svg viewBox=\\"0 0 24 24\\" width=\\"14\\" height=\\"14\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"2\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\"M19 12H5M12 19l-7-7 7-7\\"/></svg>";',
@@ -11339,8 +11455,10 @@ function buildJS() {
 '    else map.easeTo({center:p.coords,duration:900,essential:true});',
 '  }',
 '}',
-'function showPageMap(v){',
+'function showPageMap(v,withProps){',
 '  applyLines(v,true);',
+// A page that picks its 3D props, custom buildings or a masterplan shows those; older pages leave them as the scene had them.
+'  if(withProps){applyBuildings(v);applyProps(v,true);sv("props-ex",true);}',
 '  filterZones(v,true);',
 '  zIds("con-f").forEach(function(id){sv(id,true);});zIds("con-s").forEach(function(id){sv(id,true);});sv("con-ex",true);sv("con-3d",true);',
 '  ctxMarkers.forEach(function(mk){',
@@ -13082,7 +13200,7 @@ function buildLbCSS() {
   ].join('\n');
 }
 // allto: expose what the shared project bridge needs (see shared/consultation-bridge.js).
-window.alltoEditor = { get P() { return P; }, get map() { return pMap; }, refreshRL: refreshRL, refreshAll: function() { refreshMK(); refreshZN(); refreshLines(); refreshLB(); }, renderAll: renderAll, markDirty: markDirty, feedbackScenes: function() { return feedbackSceneIndexes(); }, buildPollHTML: buildPollHTML, buildOutputHTML: buildOutputHTML, protectHTML: protectHTML, buildLandingPreviewHTML: buildLandingPreviewHTML, ldNewBlock: ldNewBlock, switchMain: switchMain, cdParsePaste: cdParsePaste, renderZoneEditor: renderZoneEditor };
+window.alltoEditor = { get P() { return P; }, get map() { return pMap; }, refreshRL: refreshRL, refreshAll: function() { refreshMK(); refreshZN(); refreshLines(); refreshLB(); }, renderAll: renderAll, markDirty: markDirty, feedbackScenes: function() { return feedbackSceneIndexes(); }, buildPollHTML: buildPollHTML, buildOutputHTML: buildOutputHTML, protectHTML: protectHTML, buildLandingPreviewHTML: buildLandingPreviewHTML, ldNewBlock: ldNewBlock, switchMain: switchMain, cdParsePaste: cdParsePaste, renderZoneEditor: renderZoneEditor, selMarker: selMarker };
 })(); // end IIFE
 </script>
 <script src="../shared/allto.js"></script>

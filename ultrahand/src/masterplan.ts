@@ -4,6 +4,7 @@
 import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection, LineString, Polygon, MultiPolygon, Position } from 'geojson';
 
+import { remember } from './memo';
 import { bezierPath, autoHandles, nodesFrom, cloneNodes, samePlace, type PenNode } from './bezier';
 
 type PolyF = Feature<Polygon | MultiPolygon>;
@@ -184,34 +185,77 @@ export function fillWithTrees(shape: Feature<Polygon>, plan: Plan, type: TreeTyp
 /** The trees on the map: 3D slices, and a flat canopy for plan drawings. */
 export function treesGeoJSON(trees: Tree[], selected: string | null): FeatureCollection {
   const features: Feature[] = [];
-  for (const t of trees) {
-    const d = treeType(t.type);
-    const props = { id: t.id, colour: d.colour, wash: wash(d.colour, 0.35), selected: t.id === selected };
-    features.push({ ...canopyShape(t), properties: { ...props, flat: true, base: 0, top: 0 } });
-    for (const sl of treeSlices(t)) features.push({ ...sl.shape, properties: { ...props, flat: false, base: sl.base, top: sl.top, colour: sl.trunk ? '#7a6a55' : d.colour } });
-  }
+  for (const t of trees) features.push(...treeFeatures(t, t.id === selected));
+  if (treeCache.size > trees.length * 2 + 200) treeCache.clear(); // drop trees long gone
   return { type: 'FeatureCollection', features };
+}
+/** Each tree's shapes, kept so painting the thousandth tree doesn't rebuild the other 999. */
+const treeCache = new Map<string, Feature[]>();
+function treeFeatures(t: Tree, selected: boolean): Feature[] {
+  const key = `${t.id}|${t.type}|${t.p[0]}|${t.p[1]}|${t.scale}|${selected ? 1 : 0}`;
+  let fs = treeCache.get(key);
+  if (!fs) {
+    const d = treeType(t.type);
+    const props = { id: t.id, colour: d.colour, wash: wash(d.colour, 0.35), selected };
+    fs = [{ ...canopyShape(t), properties: { ...props, flat: true, base: 0, top: 0 } }];
+    for (const sl of treeSlices(t)) fs.push({ ...sl.shape, properties: { ...props, flat: false, base: sl.base, top: sl.top, colour: sl.trunk ? '#7a6a55' : d.colour } });
+    treeCache.set(key, fs);
+  }
+  return fs;
 }
 
 /** Canopy cover: the area under tree crowns (overlaps counted once), inside the site when there is one. */
-export function canopyCover(trees: Tree[], site: PolyF | null): number {
+export const canopyCover = remember(
+  (trees: Tree[], site: PolyF | null) => JSON.stringify([trees.map((t) => [t.type, t.p, t.scale]), site?.geometry.coordinates ?? null]),
+  canopyCoverNow,
+);
+function canopyCoverNow(trees: Tree[], site: PolyF | null): number {
   if (!trees.length) return 0;
-  const shapes = trees.map(canopyShape);
-  let u: PolyF | null = null;
-  try {
-    u = shapes.length > 1 ? (turf.union(turf.featureCollection(shapes)) as PolyF | null) : shapes[0];
-  } catch {
-    return shapes.reduce((a, f) => a + turf.area(f), 0);
-  }
-  if (!u) return 0;
-  if (!site) return turf.area(u);
-  try {
-    const x = turf.intersect(turf.featureCollection([u, site as any]));
-    return x ? turf.area(x) : 0;
-  } catch {
-    return turf.area(u);
-  }
+  // Group trees whose crowns overlap (a grid keeps this quick), so only those groups need the slow union.
+  const R = trees.map(canopyR), k = Math.cos((trees[0].p[1] * Math.PI) / 180);
+  const xy = trees.map((t) => [t.p[0] * 111320 * k, t.p[1] * 110574]);
+  const cell = 2 * Math.max(...R) + 0.01, grid = new Map<string, number[]>();
+  const up = trees.map((_, i) => i);
+  const find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
+  xy.forEach(([x, y], i) => {
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++)
+      for (const j of grid.get(cx + dx + ',' + (cy + dy)) ?? []) if (Math.hypot(x - xy[j][0], y - xy[j][1]) < R[i] + R[j]) up[find(i)] = find(j);
+    const key = cx + ',' + cy;
+    (grid.get(key) ?? grid.set(key, []).get(key)!).push(i);
+  });
+  const groups = new Map<number, number[]>();
+  trees.forEach((_, i) => { const r = find(i); (groups.get(r) ?? groups.set(r, []).get(r)!).push(i); });
+  // A lone crown well inside the site needs no clipping: its area is the 16-sided circle's.
+  const rings = site ? (site.geometry.type === 'Polygon' ? site.geometry.coordinates : site.geometry.coordinates.flat()) : [];
+  const clear = (i: number) => !site || (turf.booleanPointInPolygon(trees[i].p, site) && rings.every((r) => turf.pointToLineDistance(trees[i].p, turf.lineString(r), { units: 'meters' }) > R[i] + 0.5));
+  const siteKey = site ? JSON.stringify(site.geometry.coordinates) : '';
+  let total = 0;
+  for (const g of groups.values()) total += g.length === 1 && clear(g[0]) ? 8 * R[g[0]] ** 2 * Math.sin(Math.PI / 8) : canopyGroup(g.map((i) => trees[i]), site, siteKey);
+  return total;
 }
+/** The canopy of a group of overlapping trees, remembered so planting one tree only redoes its own group. */
+const canopyGroup = remember(
+  (ts: Tree[], _site: PolyF | null, siteKey: string) => siteKey + JSON.stringify(ts.map((t) => [t.type, t.p, t.scale])),
+  (ts: Tree[], site: PolyF | null) => {
+    const shapes = ts.map(canopyShape);
+    let u: PolyF | null = null;
+    try {
+      u = shapes.length > 1 ? (turf.union(turf.featureCollection(shapes)) as PolyF | null) : shapes[0];
+    } catch {
+      return shapes.reduce((a, f) => a + turf.area(f), 0);
+    }
+    if (!u) return 0;
+    if (!site) return turf.area(u);
+    try {
+      const x = turf.intersect(turf.featureCollection([u, site as any]));
+      return x ? turf.area(x) : 0;
+    } catch {
+      return turf.area(u);
+    }
+  },
+  5000,
+);
 
 let seq = 0;
 export const newId = (prefix: string, existing: { id: string }[]) => {
@@ -358,8 +402,12 @@ export function corridor(s: Street, streets: Street[] = []): PolyF {
   return turf.buffer(geom, streetType(s.type).widthM / 2, { units: 'meters', steps: 6 }) as PolyF;
 }
 
-/** All the street land as one shape, with rounded kerbs where streets meet. */
-export function streetLand(streets: Street[]): PolyF | null {
+/** All the street land as one shape, with rounded kerbs where streets meet. Slow on big plans, so remembered. */
+export const streetLand = remember(
+  (streets: Street[]) => JSON.stringify(streets.map((s) => [s.type, s.roundabout ? [s.pts[0], s.roundabout.diameterM] : s.line.geometry.coordinates])),
+  streetLandNow,
+);
+function streetLandNow(streets: Street[]): PolyF | null {
   if (!streets.length) return null;
   try {
     const all = streets.map((s) => corridor(s, streets));
@@ -542,8 +590,10 @@ export interface Schedule {
   trees: { count: number; byType: { type: TreeType; label: string; n: number }[]; canopyM2: number; canopyShare: number | null };
 }
 
-export function schedule(plan: Plan, site: PolyF | null, apartmentHomes: number, apartmentParking: number, householdSize: number, targets: Targets): Schedule {
-  const inSite = (f: PolyF) => {
+/** The area of a shape inside the site, remembered per shape so a change elsewhere doesn't redo it. */
+const areaInSite = remember(
+  (f: PolyF, _site: PolyF | null, siteKey: string) => siteKey + JSON.stringify(f.geometry.coordinates),
+  (f: PolyF, site: PolyF | null) => {
     if (!site) return turf.area(f);
     try {
       const x = turf.intersect(turf.featureCollection([f, site as any]));
@@ -551,7 +601,20 @@ export function schedule(plan: Plan, site: PolyF | null, apartmentHomes: number,
     } catch {
       return 0;
     }
-  };
+  },
+  500,
+);
+
+/** The schedule only changes with the plan, so re-renders that change nothing reuse it. */
+export const schedule = remember(
+  (plan: Plan, site: PolyF | null, apartmentHomes: number, apartmentParking: number, householdSize: number, targets: Targets) =>
+    JSON.stringify([plan, site?.geometry.coordinates ?? null, apartmentHomes, apartmentParking, householdSize, targets]),
+  scheduleNow,
+  2,
+);
+function scheduleNow(plan: Plan, site: PolyF | null, apartmentHomes: number, apartmentParking: number, householdSize: number, targets: Targets): Schedule {
+  const siteKey = site ? JSON.stringify(site.geometry.coordinates) : '';
+  const inSite = (f: PolyF) => areaInSite(f, site, siteKey);
   const land = streetLand(plan.streets);
   const streetsM2 = land ? inSite(land) : 0;
   const streetLengthM: Record<string, number> = {};

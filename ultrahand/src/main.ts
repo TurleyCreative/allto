@@ -16,7 +16,7 @@ import { computeMetrics, pct, ratio, type Metrics } from './metrics';
 import { siteDXF, siteOBJ, type ExportLine, type ExportBlock } from './export3d';
 import { createPen, type Snap, type SnapSources, type Editable, type Guide } from './pen';
 import { bezierPath, autoHandles, nearestOnPath, splitAt, samePlace, cloneNodes, node as penNode, type PenNode } from './bezier';
-import { clearAreas, TREE_TYPES, treeType, newTree, canopyR, treeSlices, plantAlong, fillWithTrees, treesGeoJSON, canopyShape, type TreeType, roundedShape, sketchGeoJSON, setStreetNodes, setOpenNodes, type HouseType, STREET_TYPES, OPEN_TYPES, HOUSE_TYPES, ROUNDABOUTS, AFFORDABLE_COLOUR, DEFAULT_TARGETS, streetType, openType, houseType, houseHeight, houseEave, emptyPlan, upgradePlan, newId, newStreet, newRoundabout, streetLine, snapEnds, streetPieces, streetLand, roundaboutIsland, homePartyLines, corridor, lineStreet, placeHome, spreadAffordable, schedule, planGeoJSON, type Plan, type Street, type OpenSpace, type Home, type HomeOpts, type Tenure, type Targets, type StreetType, type OpenType, type HouseTypeId, type Obstacles } from './masterplan';
+import { clearAreas, TREE_TYPES, treeType, newTree, canopyR, treeSlices, plantAlong, fillWithTrees, treesGeoJSON, canopyShape, type Tree, type TreeType, roundedShape, sketchGeoJSON, setStreetNodes, setOpenNodes, type HouseType, STREET_TYPES, OPEN_TYPES, HOUSE_TYPES, ROUNDABOUTS, AFFORDABLE_COLOUR, DEFAULT_TARGETS, streetType, openType, houseType, houseHeight, houseEave, emptyPlan, upgradePlan, newId, newStreet, newRoundabout, streetLine, snapEnds, streetPieces, streetLand, roundaboutIsland, homePartyLines, corridor, lineStreet, placeHome, spreadAffordable, schedule, planGeoJSON, type Plan, type Street, type OpenSpace, type Home, type HomeOpts, type Tenure, type Targets, type StreetType, type OpenType, type HouseTypeId, type Obstacles } from './masterplan';
 import { initAgentPanel } from './agent';
 import { loadPixels, siteMask, palette, swatchImage, traceRegions, labelWith, traceRoads, type Pixels, type Roads } from './trace';
 import { fetchLidar, measureBuilding, groundLevels, profile, contourLines, type Lidar } from './lidar';
@@ -299,7 +299,8 @@ const growExpr = (prop: string, T: number): any => [
 function addLayers() {
   styleBase();
   map.setFog(null as any); // fog greys out the pitched views; drawings want a clean white ground
-  for (const id of ['mask', 'red', 'study', 'walk', 'walkpt', 'model', 'pois', 'selected', 'massing', 'blocks', 'contours', 'section-line', 'imd', 'atlas-labels', 'mp-streets', 'mp-land', 'mp-islands', 'mp-open', 'mp-homes', 'mp-plots', 'mp-gardens', 'mp-sk-lines', 'mp-sk-hatch', 'mp-paper', 'mp-trees', 'mp-clear']) map.addSource(id, { type: 'geojson', data: empty });
+  for (const id of ['mask', 'red', 'study', 'walk', 'walkpt', 'model', 'pois', 'selected', 'massing', 'blocks', 'contours', 'section-line', 'imd', 'atlas-labels', 'mp-streets', 'mp-land', 'mp-islands', 'mp-open', 'mp-homes', 'mp-plots', 'mp-gardens', 'mp-sk-lines', 'mp-sk-hatch', 'mp-paper', 'mp-trees', 'mp-trees-stroke', 'mp-clear']) map.addSource(id, { type: 'geojson', data: empty });
+  sentKey.clear(); // fresh, empty sources: send everything again
 
   // Sketch mode lays paper over the base map, under everything Ultrahand draws.
   (map.getSource('mp-paper') as mapboxgl.GeoJSONSource).setData(turf.bboxPolygon([-179, -85, 179, 85]));
@@ -364,6 +365,8 @@ function addLayers() {
   map.addLayer({ id: 'mp-homes-flat', type: 'fill', source: 'mp-homes', filter: ['==', ['get', 'base'], 0], layout: { visibility: 'none' }, paint: { 'fill-color': ['case', ['get', 'selected'], '#9aa3ff', ['get', 'wash']] as any, 'fill-opacity': 0.9 } });
   const pencilW: any = ['interpolate', ['exponential', 1.6], ['zoom'], 14, ['*', ['get', 'w'], 0.35], 17, ['*', ['get', 'w'], 0.9], 20, ['*', ['get', 'w'], 2.2]];
   map.addLayer({ id: 'mp-trees-flat', type: 'fill', source: 'mp-trees', filter: ['get', 'flat'], layout: { visibility: 'none' }, paint: { 'fill-color': ['case', ['get', 'selected'], '#9aa3ff', ['get', 'wash']] as any, 'fill-opacity': 0.8 } });
+  // Trees painted in the stroke under way: a small layer of their own, so painting stays quick however many trees there are.
+  map.addLayer({ id: 'mp-trees-stroke-flat', type: 'fill', source: 'mp-trees-stroke', filter: ['get', 'flat'], layout: { visibility: 'none' }, paint: { 'fill-color': ['get', 'wash'], 'fill-opacity': 0.8 } });
   map.addLayer({ id: 'mp-sk-hatch', type: 'line', source: 'mp-sk-hatch', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': pencilW, 'line-opacity': ['get', 'o'] } });
   map.addLayer({ id: 'mp-sk-lines', type: 'line', source: 'mp-sk-lines', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': pencilW, 'line-opacity': ['get', 'o'] } });
   map.addLayer({ id: 'red-line', type: 'line', source: 'red', paint: { 'line-color': '#d7262e', 'line-width': 3 } });
@@ -379,6 +382,7 @@ function addLayers() {
   map.addLayer({ id: 'blocks-3d', type: 'fill-extrusion', source: 'blocks', paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-opacity': 0.9 } });
   map.addLayer({ id: 'blocks-line', type: 'line', source: 'blocks', paint: { 'line-color': ['case', ['get', 'selected'], '#141414', ['get', 'colour']], 'line-width': ['case', ['get', 'selected'], 3, 1.5] } });
   map.addLayer({ id: 'mp-trees-3d', type: 'fill-extrusion', source: 'mp-trees', filter: ['!', ['get', 'flat']], paint: { 'fill-extrusion-color': ['case', ['get', 'selected'], '#2433e0', ['get', 'colour']], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-opacity': 0.95 } });
+  map.addLayer({ id: 'mp-trees-stroke-3d', type: 'fill-extrusion', source: 'mp-trees-stroke', filter: ['!', ['get', 'flat']], paint: { 'fill-extrusion-color': ['get', 'colour'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-opacity': 0.95 } });
   map.addLayer({ id: 'mp-homes-3d', type: 'fill-extrusion', source: 'mp-homes', paint: { 'fill-extrusion-color': ['case', ['get', 'selected'], '#2433e0', ['get', 'colour']], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-opacity': 0.95 } });
   map.addLayer({ id: 'massing-3d', type: 'fill-extrusion', source: 'massing', paint: { 'fill-extrusion-color': '#e6262e', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.75 } });
 
@@ -1449,24 +1453,41 @@ for (const [id, lbl, fmt] of [['#stCurve', '#stCurveLbl', curveLabel], ['#osRoun
 }
 
 /** Just the map: quick enough to run while a slider moves. */
+/**
+ * Send shapes to the map only when they have changed. Big plans have thousands of shapes, and the map
+ * re-tiles a layer every time it gets new data, so re-sending unchanged ones made every click slow.
+ */
+const sentKey = new Map<string, string>();
+function sendIfChanged(group: string, key: string, send: () => void) {
+  if (sentKey.get(group) === key) return;
+  sentKey.set(group, key);
+  send();
+}
+const sendTrees = () => sendIfChanged('trees', JSON.stringify(S.plan.trees) + S.mpSel, () => setSrc('mp-trees', treesGeoJSON(S.plan.trees, S.mpSel)));
+
 function renderPlanMap() {
-  const g = planGeoJSON(S.plan, S.mpSel);
-  setSrc('mp-streets', g.streets);
-  setSrc('mp-land', g.land);
-  setSrc('mp-islands', g.islands);
-  setSrc('mp-open', g.open);
-  setSrc('mp-homes', g.homes);
-  setSrc('mp-plots', g.plots);
-  setSrc('mp-gardens', g.gardens);
-  setSrc('mp-trees', treesGeoJSON(S.plan.trees, S.mpSel));
-  setSrc('mp-clear', { type: 'FeatureCollection', features: clearAreas(S.plan, S.red) as Feature[] });
+  const { trees, ...rest } = S.plan;
+  sendIfChanged('plan', JSON.stringify(rest) + S.mpSel, () => {
+    const g = planGeoJSON(S.plan, S.mpSel);
+    setSrc('mp-streets', g.streets);
+    setSrc('mp-land', g.land);
+    setSrc('mp-islands', g.islands);
+    setSrc('mp-open', g.open);
+    setSrc('mp-homes', g.homes);
+    setSrc('mp-plots', g.plots);
+    setSrc('mp-gardens', g.gardens);
+  });
+  sendTrees();
+  sendIfChanged('clear', JSON.stringify([S.plan.clear, S.plan.clearRed, S.red?.geometry]), () => setSrc('mp-clear', { type: 'FeatureCollection', features: clearAreas(S.plan, S.red) as Feature[] }));
   applyModelFilter();
   updateEditables();
   if (S.sketch) {
-    const sk = sketchGeoJSON(S.plan, S.blocks.map((b) => b.shape));
-    setSrc('mp-sk-lines', sk.lines);
-    setSrc('mp-sk-hatch', sk.hatches);
-  }
+    sendIfChanged('sketch', JSON.stringify([S.plan, S.blocks.map((b) => b.shape.geometry)]), () => {
+      const sk = sketchGeoJSON(S.plan, S.blocks.map((b) => b.shape));
+      setSrc('mp-sk-lines', sk.lines);
+      setSrc('mp-sk-hatch', sk.hatches);
+    });
+  } else sentKey.delete('sketch');
 }
 
 function renderPlan() {
@@ -1872,13 +1893,15 @@ function plantAlongStreet(s: Street) {
 }
 
 // Painting: hold and drag to plop trees about a spacing apart; with Alt, rub them out.
-let brush: { last: Position | null; erase: boolean; changed: boolean } | null = null;
+let brush: { last: Position | null; erase: boolean; changed: boolean; added: Tree[] } | null = null;
 let brushFrame = 0;
 const renderTreesSoon = () => {
   if (brushFrame) return;
   brushFrame = requestAnimationFrame(() => {
     brushFrame = 0;
-    setSrc('mp-trees', treesGeoJSON(S.plan.trees, S.mpSel));
+    // Rubbing out changes the main layer; painting only adds to the stroke's own layer until the mouse comes up.
+    if (brush && !brush.erase) setSrc('mp-trees-stroke', treesGeoJSON(brush.added, null));
+    else sendTrees();
   });
 };
 function brushAt(p: Position) {
@@ -1893,7 +1916,9 @@ function brushAt(p: Position) {
   const gap = Math.max(2, Math.min(trSpacing(), treeType(type).canopyM * 0.9));
   if (brush.last && turf.distance(brush.last, p, { units: 'meters' }) < gap) return;
   if (brush.last && S.plan.trees.some((t) => turf.distance(t.p, p, { units: 'meters' }) < gap * 0.7)) return;
-  S.plan.trees.push(newTree(S.plan, p, type));
+  const t = newTree(S.plan, p, type);
+  S.plan.trees.push(t);
+  brush.added.push(t);
   brush.last = p;
   brush.changed = true;
   renderTreesSoon();
@@ -1901,7 +1926,7 @@ function brushAt(p: Position) {
 map.on('mousedown', (e) => {
   if (mpPick !== 'tree' || e.originalEvent.button !== 0) return;
   e.preventDefault(); // painting, not panning
-  brush = { last: null, erase: e.originalEvent.altKey, changed: false };
+  brush = { last: null, erase: e.originalEvent.altKey, changed: false, added: [] };
   brushAt([e.lngLat.lng, e.lngLat.lat]);
 });
 map.on('mousemove', (e) => {
@@ -1911,7 +1936,10 @@ map.on('mouseup', () => {
   if (!brush) return;
   const changed = brush.changed;
   brush = null;
-  if (changed) renderPlan();
+  cancelAnimationFrame(brushFrame);
+  brushFrame = 0;
+  if (changed) renderPlan(); // the stroke's trees join the main layer...
+  setSrc('mp-trees-stroke', empty); // ...and its own layer empties
 });
 
 function renderTreeList() {
@@ -2120,6 +2148,8 @@ function applyMpStyle() {
   vis('mp-homes-3d', !atlas && !flatHomes);
   vis('mp-trees-flat', flatHomes);
   vis('mp-trees-3d', !atlas && !flatHomes);
+  vis('mp-trees-stroke-flat', flatHomes);
+  vis('mp-trees-stroke-3d', !atlas && !flatHomes);
   for (const id of ['mp-plots', 'mp-land', 'mp-street-case', 'mp-open-l']) vis(id, !atlas && !sk);
   map.setPaintProperty('mp-open-f', 'fill-opacity', sk ? 0.42 : 0.75);
   map.setPaintProperty('mp-gardens', 'fill-opacity', sk ? 0.55 : 0.9);
@@ -2454,7 +2484,7 @@ function applyVisibility() {
   if (wp && walkMarker) wp.hidden = atlas;
   vis('pois', flat && S.visible.has('pois'));
   vis('pois-label', flat && S.visible.has('pois'));
-  for (const id of ['red-fill', 'red-line', 'study-line', 'massing-3d', 'selected-line', 'blocks-3d', 'blocks-line', 'mp-gardens', 'mp-plots', 'mp-open-f', 'mp-open-l', 'mp-land', 'mp-street-sel', 'mp-path-sel', 'mp-street-case', 'mp-street', 'mp-path', 'mp-islands', 'mp-homes-3d', 'mp-trees-3d']) vis(id, !atlas);
+  for (const id of ['red-fill', 'red-line', 'study-line', 'massing-3d', 'selected-line', 'blocks-3d', 'blocks-line', 'mp-gardens', 'mp-plots', 'mp-open-f', 'mp-open-l', 'mp-land', 'mp-street-sel', 'mp-path-sel', 'mp-street-case', 'mp-street', 'mp-path', 'mp-islands', 'mp-homes-3d', 'mp-trees-3d', 'mp-trees-stroke-3d']) vis(id, !atlas);
   [...blockMarkers, ...streetMarkers].forEach((mk) => (mk.getElement().style.display = atlas ? 'none' : ''));
   vis('mp-homes-flat', false);
   applyMpStyle();

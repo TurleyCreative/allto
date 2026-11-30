@@ -2,6 +2,7 @@
 // Floor areas are gross internal area (footprint × storeys); homes and density use stated assumptions
 // that are shown with the figures and can be changed.
 import * as turf from '@turf/turf';
+import { remember } from './memo';
 import type { Feature, FeatureCollection, Polygon } from 'geojson';
 
 export type Use = 'residential' | 'office' | 'retail' | 'community' | 'other';
@@ -47,6 +48,19 @@ export interface MassingTotals {
   dph: number | null; // dwellings per hectare
 }
 
+/** Blocks can overlap on plan (a tower on a podium): coverage uses their union. Slow with many blocks, so remembered. */
+const coveredArea = remember(
+  (blocks: Block[], _footprint: number) => JSON.stringify(blocks.map((b) => b.shape.geometry.coordinates)),
+  (blocks: Block[], footprint: number) => {
+    try {
+      const u = turf.union(turf.featureCollection(blocks.map((b) => b.shape)));
+      return u ? turf.area(u) : footprint;
+    } catch {
+      return footprint; // keep the simple sum
+    }
+  },
+);
+
 export function totals(blocks: Block[], site: Feature<Polygon | any> | null, a: Assumptions): MassingTotals {
   const giaByUse: Partial<Record<Use, number>> = {};
   let footprint = 0, gia = 0, tallest = 0;
@@ -58,13 +72,7 @@ export function totals(blocks: Block[], site: Feature<Polygon | any> | null, a: 
     tallest = Math.max(tallest, b.baseM + heightOf(b));
   }
   // Blocks can overlap on plan (a tower on a podium): coverage uses their union.
-  let covered = footprint;
-  if (blocks.length > 1) {
-    try {
-      const u = turf.union(turf.featureCollection(blocks.map((b) => b.shape)));
-      if (u) covered = turf.area(u);
-    } catch { /* keep the simple sum */ }
-  }
+  const covered = blocks.length > 1 ? coveredArea(blocks, footprint) : footprint;
   const homes = Math.floor(((giaByUse.residential ?? 0) * a.netToGross) / a.homeSizeM2);
   const siteM2 = site ? turf.area(site) : null;
   return {
