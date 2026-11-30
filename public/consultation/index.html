@@ -4211,6 +4211,14 @@ function renderMarkerEditor(i) {
         markDirty(); renderMarkerEditor(i); if (PP_PREVIEW) ppPreviewRefresh();
       });
     });
+    document.querySelectorAll('#rpc [data-ppmpup]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var id = b.dataset.ppmpup, nm = (mpSite(id) || {}).name || 'The masterplan';
+        var n = mpUpdate(id);
+        mpRefreshAll(); renderMarkerEditor(i); if (PP_PREVIEW) ppPreviewRefresh();
+        mtToast(nm + ' updated from Ultrahand (' + n + ' items).');
+      });
+    });
     document.querySelectorAll('#rpc [data-ppmp]').forEach(function(b) {
       b.addEventListener('click', function() {
         if (b.disabled) return;
@@ -9998,6 +10006,14 @@ function mpImport(id, sceneIds, parts) {
   P.mpImports[id] = { parts: parts, at: Date.now(), name: nm };
   return n;
 }
+/** Bring a site in again from Ultrahand, on the same scenes (and story pages) as before. */
+function mpUpdate(id, parts) {
+  var scenes = {}, was = mpItems(id).all, pageOnly = was.length && was.every(function(x) { return x.pageOnly; });
+  was.forEach(function(x) { (x.scenes || []).forEach(function(s2) { scenes[s2] = 1; }); });
+  var n = mpImport(id, Object.keys(scenes), parts || Object.assign({}, MP_DEFAULT_PARTS, P.mpParts || {}));
+  if (pageOnly) mpItems(id).all.forEach(function(x) { x.pageOnly = true; });
+  return n;
+}
 function mpRefreshAll() {
   markDirty();
   try { refreshZN(); } catch (e) {} try { refreshLines(); } catch (e) {} try { refreshBuildings(); } catch (e) {} try { refreshProps(); } catch (e) {}
@@ -10058,10 +10074,7 @@ function mpBind(sc) {
         if (on) mpSceneLayers(sc, { trees: items.props.length, clear: items.zones.some(function(z) { return z.clipMap; }) });
         mpRefreshAll(); mtToast(nm + (on ? ' shown on this scene.' : ' hidden on this scene.'));
       } else if (act === 'update') {
-        var scenes = {}, was = mpItems(id).all, pageOnly = was.length && was.every(function(x) { return x.pageOnly; });
-        was.forEach(function(x) { (x.scenes || []).forEach(function(s2) { scenes[s2] = 1; }); });
-        var n2 = mpImport(id, Object.keys(scenes), parts);
-        if (pageOnly) mpItems(id).all.forEach(function(x) { x.pageOnly = true; });
+        var n2 = mpUpdate(id, parts);
         mpRefreshAll(); mtToast(nm + ' updated from Ultrahand (' + n2 + ' items).');
       } else if (act === 'remove') {
         if (!confirm('Remove ' + nm + '’s masterplan from every scene? Undo brings it back.')) return;
@@ -10156,6 +10169,7 @@ function ppMpHTML(pm) {
     var on = pm.mode === 'pick' && (pm.mp ? pm.mp.indexOf(id) >= 0 : items.all.some(function(x) { return (pm.zones || []).indexOf(x.id) >= 0 || (pm.lines || []).indexOf(x.id) >= 0; }));
     var none = !items.all.length && !sum;
     out += '<div class="lr" style="margin:4px 0"><span class="ll">' + h(nm) + '<span style="display:block;font-size:10px;color:var(--ghost)">' + (none ? 'Nothing drawn yet' : items.all.length ? items.all.length + ' items' + (items.all.every(function(x) { return x.pageOnly; }) ? ', story pages only' : '') : sum) + '</span></span>'
+      + (items.all.length && sum ? '<button type="button" class="btn btn-g btn-ic" data-ppmpup="' + h(id) + '" title="Bring in ' + h(nm) + ' again from Ultrahand, with your latest changes" style="padding:3px 8px;font-size:10.5px;margin-right:8px">' + lucideSVG('refresh-cw', 11, 'currentColor') + 'Update</button>' : '')
       + '<button type="button" class="tg' + (on ? ' on' : '') + '" data-ppmp="' + h(id) + '"' + (none ? ' disabled' : '') + '></button></div>';
   });
   out += '</div>';
