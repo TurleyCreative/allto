@@ -9863,8 +9863,8 @@ var MP_USE = { residential: ['Residential', '#e6262e', 3.15], office: ['Workspac
 // label, colour, storeys, depth (m): height to halfway up a 35° gable roof
 var MP_HOUSE = { terrace2: ['Terrace, 2 bed', '#f07d6e', 2, 8.5], terrace: ['Terrace, 3 bed', '#e6262e', 2, 9], semi: ['Semi-detached pair, 3 bed', '#ef5f5f', 2, 9], detached: ['Detached, 4 bed', '#c43a3f', 2, 9.5], townhouse: ['Townhouse, 4 bed', '#9c1c22', 3, 10], bungalow: ['Bungalow, 2 bed', '#f7b6b6', 1, 8] };
 var MP_TREE = { small: 8, medium: 13, large: 20, columnar: 12, conifer: 15, fruit: 5 };
-var MP_PARTS = [['blocks', 'Massing blocks (3D)'], ['homes', 'Homes (3D, with roofs)'], ['open', 'Open spaces'], ['streets', 'Streets'], ['trees', 'Trees'], ['clear', 'Hide existing buildings where cleared'], ['sketch', 'Sketch style: pencil lines, hatching and soft colours']];
-var MP_DEFAULT_PARTS = { blocks: true, homes: true, open: true, streets: true, trees: true, clear: true, sketch: false };
+var MP_PARTS = [['red', 'Red line (the site boundary)'], ['blocks', 'Massing blocks (3D)'], ['homes', 'Homes (3D, with roofs)'], ['open', 'Open spaces'], ['streets', 'Streets'], ['trees', 'Trees'], ['clear', 'Hide existing buildings where cleared'], ['sketch', 'Sketch style: pencil lines, hatching and soft colours']];
+var MP_DEFAULT_PARTS = { red: true, blocks: true, homes: true, open: true, streets: true, trees: true, clear: true, sketch: false };
 var MP_EXPORT_KEY = 'ultrahand:mp-export';
 function mpWash(hex, t) { t = t == null ? 0.45 : t; hex = String(hex || '#888888'); return '#' + [1, 3, 5].map(function(i) { var v = parseInt(hex.slice(i, i + 2), 16) || 0; return Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'); }).join(''); }
 function mpJSON(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -9882,13 +9882,13 @@ function mpExport(id) { var s = mpSite(id); if (!s) return null; return (s.curre
 function mpRead(id) {
   var j = mpRaw(id); if (!j) return null;
   var pl = j.plan || {}, red = j.red && j.red.geometry ? j.red.geometry.coordinates[0] : null;
-  return { blocks: j.blocks || [], streets: pl.streets || [], open: pl.open || [], homes: pl.homes || [], trees: pl.trees || [],
+  return { red: red, blocks: j.blocks || [], streets: pl.streets || [], open: pl.open || [], homes: pl.homes || [], trees: pl.trees || [],
     clear: (pl.clear || []).map(function(c) { return c.shape && c.shape.geometry ? c.shape.geometry.coordinates[0] : null; }).filter(Boolean).concat(pl.clearRed && red ? [red] : []) };
 }
-function mpCount(d) { return d ? { blocks: d.blocks.length, homes: d.homes.length, open: d.open.length, streets: d.streets.length, trees: d.trees.length } : {}; }
+function mpCount(d) { return d ? { red: d.red ? 1 : 0, blocks: d.blocks.length, homes: d.homes.length, open: d.open.length, streets: d.streets.length, trees: d.trees.length } : {}; }
 function mpSummary(c) {
-  return [[c.blocks, 'massing block'], [c.homes, 'home'], [c.open, 'open space'], [c.streets, 'street'], [c.trees, 'tree']].filter(function(x) { return x[0]; })
-    .map(function(x) { return x[0] + ' ' + x[1] + (x[0] === 1 ? '' : 's'); }).join(' · ');
+  return (c.red ? ['red line'] : []).concat([[c.blocks, 'massing block'], [c.homes, 'home'], [c.open, 'open space'], [c.streets, 'street'], [c.trees, 'tree']].filter(function(x) { return x[0]; })
+    .map(function(x) { return x[0] + ' ' + x[1] + (x[0] === 1 ? '' : 's'); })).join(' · ');
 }
 /** Imports from before sites (mp: true) belong to the first site. */
 function mpNorm() {
@@ -9919,7 +9919,7 @@ function mpImport(id, sceneIds, parts) {
   var key = String(id).replace(/[^a-z0-9]/gi, '').slice(-7) || 's', nm = site.name;
   var gid = function(part) { return 'grp-mp-' + key + '-' + part; };
   var iid = function(part, x) { return 'mp-' + key + '-' + part + '-' + x; };
-  var groups = { zoneGroups: [['build', 'buildings'], ['open', 'open space'], ['clear', 'cleared areas'], ['paper', 'sketch paper']], lineGroups: [['streets', 'streets'], ['sketch', 'sketch']], propGroups: [['trees', 'trees']] };
+  var groups = { zoneGroups: [['red', 'red line'], ['build', 'buildings'], ['open', 'open space'], ['clear', 'cleared areas'], ['paper', 'sketch paper']], lineGroups: [['redl', 'red line'], ['streets', 'streets'], ['sketch', 'sketch']], propGroups: [['trees', 'trees']] };
   var sc = function() { return sceneIds.slice(); }, n = 0, used = {};
   var zone = function(o) {
     used[o.groupId] = 1; n++;
@@ -9928,6 +9928,13 @@ function mpImport(id, sceneIds, parts) {
   };
   // Sketch style: Ultrahand's paper wash over the base map, under everything else.
   if (parts.sketch) zone({ id: iid('paper', 0), name: nm + ' · sketch paper', color: '#f8f4eb', opacity: 0.62, interactive: false, layer: -9, groupId: gid('paper'), coordinates: [[-179, -85], [179, -85], [179, 85], [-179, 85], [-179, -85]] });
+  // The site's red line, drawn as the consultation draws its own: a faint red fill under a red outline.
+  if (parts.red && d.red) {
+    zone({ id: iid('red', 0), name: nm + ' · red line', color: '#c0392b', opacity: parts.sketch ? 0.05 : 0.08, interactive: false, layer: -1, groupId: gid('red'), coordinates: mpRing(d.red) });
+    used[gid('redl')] = 1; n++;
+    P.lines.push({ id: iid('redl', 0), name: nm + ' · red line', color: '#e74c3c', width: 2.5, opacity: 1, dash: 'solid', scenes: sc(), layer: 1, groupId: gid('redl'), mp: id,
+      geojson: JSON.stringify({ type: 'LineString', coordinates: mpRing(d.red) }) });
+  }
   if (parts.clear) d.clear.forEach(function(r, i) { zone({ id: iid('clear', i), name: 'Cleared area ' + (i + 1), color: '#000000', opacity: 0, interactive: false, clipMap: true, coordinates: mpRing(r), groupId: gid('clear') }); });
   if (parts.open) d.open.forEach(function(o) {
     var t = MP_OPEN[o.type] || MP_OPEN.park;
@@ -10002,7 +10009,7 @@ function mpSectionHTML(sc) {
   mpNorm();
   var sites = mpSites(), imports = P.mpImports || {}, ids = sites.map(function(s) { return s.id; });
   Object.keys(imports).forEach(function(id) { if (ids.indexOf(id) < 0 && mpItems(id).all.length) ids.push(id); });
-  var html = '<div class="rs"><div class="st">Masterplans from Ultrahand' + infoBtn('Brings in masterplans drawn in Ultrahand (in this browser) as grouped items: massing blocks and homes in 3D with their roofs, open space, streets and trees. Each Ultrahand site comes in on its own, so one consultation can show several locations. Show each on any scenes, update it after changing it in Ultrahand, or remove it.') + '</div>';
+  var html = '<div class="rs"><div class="st">Masterplans from Ultrahand' + infoBtn('Brings in masterplans drawn in Ultrahand (in this browser) as grouped items: the site\u2019s red line, massing blocks and homes in 3D with their roofs, open space, streets and trees. Each Ultrahand site comes in on its own, so one consultation can show several locations. Show each on any scenes, update it after changing it in Ultrahand, or remove it.') + '</div>';
   if (!ids.length) {
     return html + '<div style="font-size:11px;line-height:1.55;color:var(--ghost)">No masterplan in Ultrahand yet. Draw massing blocks, streets, homes, open space or trees there, then come back to this scene.</div><a class="btn btn-g btn-ic" href="../ultrahand/index.html" style="margin-top:10px;display:inline-flex">' + lucideSVG('pen-tool', 12, 'currentColor') + 'Open Ultrahand</a></div>';
   }
@@ -10023,7 +10030,7 @@ function mpSectionHTML(sc) {
     }
     html += '</div>';
   });
-  var pr = P.mpParts || MP_DEFAULT_PARTS;
+  var pr = Object.assign({}, MP_DEFAULT_PARTS, P.mpParts || {});
   html += '<details style="margin-top:4px"' + (Object.keys(imports).length ? '' : ' open') + '><summary style="font-size:11px;color:var(--ghost);cursor:pointer;margin-bottom:8px">What to bring in</summary>';
   MP_PARTS.forEach(function(p) { html += '<div class="lr" style="margin-bottom:6px"><span class="ll">' + p[1] + '</span><button type="button" class="tg' + (pr[p[0]] ? ' on' : '') + '" data-mppart="' + p[0] + '"></button></div>'; });
   html += '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:6px 0 0">Used when you add or update a site. Adding one also turns on Constraint Zones for the scene, and 3D Buildings when trees or cleared areas come in.</div></details>';
