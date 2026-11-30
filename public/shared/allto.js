@@ -47,6 +47,8 @@
   var FILE_KEYS = ['allto:project', 'consultation_builder_project', 'ultrahand:last', 'ultrahand:mp-export'];
   var FILE_PREFIXES = ['present:project', 'ultrahand:site', 'ultrahand:mp-export:', 'ultrahand:ref:'];
   var flushers = [];
+  /** The big project entries load from IndexedDB (allto-store.js): read or write the file only once they have. */
+  function storeReady() { return window.alltoStore ? window.alltoStore.ready : Promise.resolve(); }
   function fileKeys() {
     var out = FILE_KEYS.slice();
     try {
@@ -262,6 +264,9 @@
 
     /** Download the project as name.allto. */
     saveFile: function () {
+      return storeReady().then(Allto.saveFileNow);
+    },
+    saveFileNow: function () {
       var data = Allto.fileData();
       var json = JSON.stringify(data);
       var name = String(data.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
@@ -298,7 +303,7 @@
      * product, then reloads the page so the product starts from the file.
      */
     openFile: function (file) {
-      return Allto.readFile(file).then(function (d) {
+      return storeReady().then(function () { return Allto.readFile(file); }).then(function (d) {
         var keys = Object.keys(d.store);
         try {
           // A full .allto file replaces the whole project; an old consultation .json only the consultation.
@@ -311,8 +316,8 @@
           throw new Error(/quota/i.test(String(e && e.name) + String(e && e.message)) ? 'The project is too big for this browser\u2019s storage.' : String(e && e.message || e));
         }
         try { sessionStorage.setItem('allto:opened', d.name || file.name); } catch (e) { /* ignore */ }
-        location.reload();
-        return d;
+        // Reload once the file is safely in the browser's storage.
+        return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { location.reload(); return d; });
       });
     },
 

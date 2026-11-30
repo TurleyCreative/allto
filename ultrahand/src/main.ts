@@ -3850,7 +3850,7 @@ function loadSite(id: string) {
     if (ex) localStorage.setItem(MP_EXPORT_KEY, ex); else localStorage.removeItem(MP_EXPORT_KEY);
   } catch { /* storage blocked */ }
   Allto?.markSeen(PRODUCT); // open the site as saved, not the red line shared from elsewhere
-  location.reload();
+  ((window as any).alltoStore?.flush() ?? Promise.resolve()).then(() => location.reload());
 }
 function siteName(prompted: string | null) { return (prompted ?? '').trim().slice(0, 60); }
 $('#siteSel').addEventListener('change', (e) => openSite((e.target as HTMLSelectElement).value));

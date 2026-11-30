@@ -276,6 +276,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .map-lb-rz{position:absolute;right:-9px;bottom:-9px;width:11px;height:11px;background:#fff;border:2px solid #8b93ff;border-radius:2px;cursor:nwse-resize;box-sizing:border-box}
 </style>
 <link rel="stylesheet" href="../shared/allto-editor.css"/>
+<script src="../shared/allto-store.js"></script>
 <script src="../shared/allto-pen.js"></script>
 <style>.pen-hint{position:absolute;left:0;top:0;z-index:5;pointer-events:none;background:#141414;color:#fff;font-size:11.5px;font-weight:600;padding:4px 8px;white-space:nowrap}.pen-measures{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}.pen-m{position:absolute;left:0;top:0;background:rgba(20,20,20,.86);color:#fff;font-size:11.5px;font-weight:600;padding:3px 7px;white-space:nowrap}.pen-m.ang{background:#2433e0}</style>
 <style>
@@ -441,7 +442,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 
 <!-- allto: the intro animation now plays once on the allto home page (shared/allto-intro.gif); published sites keep their own copy. -->
 
-<script>(function() {
+<script>(window.alltoStore ? alltoStore.whenReady : function(f) { f(); })(function() { // starts once the saved project is loaded (allto-store.js)
 "use strict";
 
 var LUCIDE_PATHS = {
@@ -2484,7 +2485,8 @@ function clearAutoSave() {
   el('save-status-text').textContent = 'Project reset';
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+// Once the page has loaded and this whole script has run (it may start after the page loads: allto-store.js).
+(function(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else setTimeout(fn, 0); })(function() {
   // Fade out splash once the intro gif finishes playing (or a fallback timeout, in case it can't load)
   var splash = document.getElementById('allto-splash');
   var splashGif = document.getElementById('splash-gif');
@@ -13201,7 +13203,7 @@ function buildLbCSS() {
 }
 // allto: expose what the shared project bridge needs (see shared/consultation-bridge.js).
 window.alltoEditor = { get P() { return P; }, get map() { return pMap; }, refreshRL: refreshRL, refreshAll: function() { refreshMK(); refreshZN(); refreshLines(); refreshLB(); }, renderAll: renderAll, markDirty: markDirty, feedbackScenes: function() { return feedbackSceneIndexes(); }, buildPollHTML: buildPollHTML, buildOutputHTML: buildOutputHTML, protectHTML: protectHTML, buildLandingPreviewHTML: buildLandingPreviewHTML, ldNewBlock: ldNewBlock, switchMain: switchMain, cdParsePaste: cdParsePaste, renderZoneEditor: renderZoneEditor, selMarker: selMarker };
-})(); // end IIFE
+}); // end IIFE
 </script>
 <script src="../shared/allto.js"></script>
 <script src="../shared/consultation-bridge.js"></script>

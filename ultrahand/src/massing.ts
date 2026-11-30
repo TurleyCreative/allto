@@ -50,7 +50,7 @@ export interface MassingTotals {
 
 /** Blocks can overlap on plan (a tower on a podium): coverage uses their union. Slow with many blocks, so remembered. */
 const coveredArea = remember(
-  (blocks: Block[], _footprint: number) => JSON.stringify(blocks.map((b) => b.shape.geometry.coordinates)),
+  (blocks: Block[], _footprint: number) => JSON.stringify(blocks.map((b) => b.shape?.geometry?.coordinates ?? null)),
   (blocks: Block[], footprint: number) => {
     try {
       const u = turf.union(turf.featureCollection(blocks.map((b) => b.shape)));

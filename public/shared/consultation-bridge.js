@@ -7,7 +7,7 @@
  * - Shares the editor's red line, site title (as the project name) and subtitle (as the place).
  *   Only the red line flows back in, so a public site's curated title is never overwritten.
  */
-(function () {
+(window.alltoStore ? alltoStore.whenReady : function (f) { f(); })(function () {
   'use strict';
   var A = window.Allto, E = window.alltoEditor;
   if (!A || !E) return;
@@ -77,4 +77,4 @@
   setInterval(share, 1500);
   A.onChange(function () { takeIn(); });
   window.addEventListener('focus', takeIn);
-})();
+});
