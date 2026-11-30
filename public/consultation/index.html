@@ -9889,9 +9889,13 @@ function mpRaw(id) { var s = mpSite(id); if (!s) return null; return (s.current 
 function mpExport(id) { var s = mpSite(id); if (!s) return null; return (s.current && mpJSON(MP_EXPORT_KEY)) || mpJSON(MP_EXPORT_KEY + ':' + id); }
 function mpRead(id) {
   var j = mpRaw(id); if (!j) return null;
-  var pl = j.plan || {}, red = j.red && j.red.geometry ? j.red.geometry.coordinates[0] : null;
+  // The red line can be one shape or several (a MultiPolygon, from a file or joined plots): one outline each.
+  var pl = j.plan || {}, rg = j.red && j.red.geometry;
+  var reds = (!rg ? [] : rg.type === 'Polygon' ? [rg.coordinates[0]] : rg.type === 'MultiPolygon' ? rg.coordinates.map(function(p) { return p[0]; }) : [])
+    .filter(function(r) { return r && r.length > 3 && r.every(function(c) { return c && isFinite(c[0]) && isFinite(c[1]); }); });
+  var red = reds.length ? reds : null;
   return { red: red, blocks: j.blocks || [], streets: pl.streets || [], open: pl.open || [], homes: pl.homes || [], trees: pl.trees || [],
-    clear: (pl.clear || []).map(function(c) { return c.shape && c.shape.geometry ? c.shape.geometry.coordinates[0] : null; }).filter(Boolean).concat(pl.clearRed && red ? [red] : []) };
+    clear: (pl.clear || []).map(function(c) { return c.shape && c.shape.geometry ? c.shape.geometry.coordinates[0] : null; }).filter(Boolean).concat(pl.clearRed && red ? red : []) };
 }
 function mpCount(d) { return d ? { red: d.red ? 1 : 0, blocks: d.blocks.length, homes: d.homes.length, open: d.open.length, streets: d.streets.length, trees: d.trees.length } : {}; }
 function mpSummary(c) {
@@ -9938,10 +9942,11 @@ function mpImport(id, sceneIds, parts) {
   if (parts.sketch) zone({ id: iid('paper', 0), name: nm + ' · sketch paper', color: '#f8f4eb', opacity: 0.62, interactive: false, layer: -9, groupId: gid('paper'), coordinates: [[-179, -85], [179, -85], [179, 85], [-179, 85], [-179, -85]] });
   // The site's red line, drawn as the consultation draws its own: a faint red fill under a red outline.
   if (parts.red && d.red) {
-    zone({ id: iid('red', 0), name: nm + ' · red line', color: '#c0392b', opacity: parts.sketch ? 0.05 : 0.08, interactive: false, layer: -1, groupId: gid('red'), coordinates: mpRing(d.red) });
+    d.red.forEach(function(r, k) { zone({ id: iid('red', k), name: nm + ' · red line' + (d.red.length > 1 ? ' ' + (k + 1) : ''), color: '#c0392b', opacity: parts.sketch ? 0.05 : 0.08, interactive: false, layer: -1, groupId: gid('red'), coordinates: mpRing(r) }); });
     used[gid('redl')] = 1; n++;
     P.lines.push({ id: iid('redl', 0), name: nm + ' · red line', color: '#e74c3c', width: 2.5, opacity: 1, dash: 'solid', scenes: sc(), layer: 1, groupId: gid('redl'), mp: id,
-      geojson: JSON.stringify({ type: 'LineString', coordinates: mpRing(d.red) }) });
+      geojson: JSON.stringify(d.red.length === 1 ? { type: 'LineString', coordinates: mpRing(d.red[0]) }
+        : { type: 'FeatureCollection', features: d.red.map(function(r) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: mpRing(r) } }; }) }) });
   }
   if (parts.clear) d.clear.forEach(function(r, i) { zone({ id: iid('clear', i), name: 'Cleared area ' + (i + 1), color: '#000000', opacity: 0, interactive: false, clipMap: true, coordinates: mpRing(r), groupId: gid('clear') }); });
   if (parts.open) d.open.forEach(function(o) {
