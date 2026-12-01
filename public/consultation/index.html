@@ -3425,7 +3425,7 @@ function renderOnboarding() {
   var steps = [
     {done: P.mapboxToken.length > 0,       num:'1', label:'Add your Mapbox token',   hint:'Settings > Map > Mapbox Token. Free at mapbox.com'},
     {done: !(P.siteCentre[0]===-2.2345),   num:'2', label:'Set your site location',  hint:'Settings > Map > use the Map button or enter coordinates'},
-    {done: P.redLine.coordinates.length>3, num:'3', label:'Draw your red line',       hint:'Draw on geojson.io > Settings > Red Line Boundary > paste'},
+    {done: P.redLine.coordinates.length>3, num:'3', label:'Draw your red line',       hint:'Settings > Red Line Boundary: take it from an Ultrahand site, or paste one drawn on geojson.io'},
     {done: P.scenes.length > 1,            num:'4', label:'Add your scenes',          hint:'Scenes tab > use Quick Presets to set up each scene'},
     {done: P.markers.length > 0,           num:'5', label:'Place context markers',    hint:'Markers tab > add markers and click the map to place'},
     {done: P.feedbackEnabled===false || P.sheetdbUrl.length > 0, num:'6', label:'Connect feedback map storage', hint:'Settings > Have Your Say > paste your Power Automate submit/read URLs'},
@@ -5443,6 +5443,17 @@ function renderSettings() {
   if (P.sitePinShow !== false) html += fld('Site pin label','cfg-pin',h(P.sitePinLabel));
   html += '</div>';
   html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('pentagon',14,'currentColor')+'Red Line Boundary</span>'+infoBtn('Draw on <a href="https://geojson.io" target="_blank">geojson.io</a> → paste coordinates array.')+'</div>';
+  (function() {
+    // Take the red line from a site drawn in Ultrahand (sites without one are left out).
+    var sites = mpSites().filter(function(st) { var d = mpRead(st.id); return d && d.red; });
+    if (!sites.length) return;
+    var pick = sites.length > 1
+      ? '<select id="cfg-rl-site" style="flex:1;min-width:0">' + sites.map(function(st) { return '<option value="' + h(st.id) + '"' + (st.current ? ' selected' : '') + '>' + h(st.name) + '</option>'; }).join('') + '</select>'
+      : '<span style="flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h(sites[0].name) + '</span><input type="hidden" id="cfg-rl-site" value="' + h(sites[0].id) + '"/>';
+    html += '<div class="f"><label class="fl">From Ultrahand</label><div style="display:flex;gap:6px;align-items:center">' + pick
+      + '<button class="btn btn-g" id="cfg-rl-uh" style="white-space:nowrap;flex-shrink:0">Use this site\u2019s red line</button></div>'
+      + '<div id="cfg-rl-uh-msg" style="font-size:11px;color:var(--ghost);margin-top:6px"></div></div>';
+  })();
   html += '<div class="f"><label class="fl">Coordinates JSON</label><textarea id="cfg-rl" style="min-height:110px;font-size:10px">'+h(JSON.stringify(P.redLine.coordinates,null,1))+'</textarea></div>';
   html += '</div>';
   html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('map-pin',14,'currentColor')+'Have Your Say</span>'+infoBtn('Two Power Automate flows: submit receives new pins, read returns existing ones for the live map. Paste the submit-flow URL and the read-flow URL your admin gave you into the two fields below, then click Test on each.')+'</div>';
@@ -5833,9 +5844,26 @@ function renderSettings() {
     if(sel) sel.addEventListener('change', function(){ P[key+'Weight']=parseInt(this.value); markDirty(); });
     bindColPair('cfg-'+key+'-color-p','cfg-'+key+'-color-t', function(v){ P[key+'Color']=v; });
   });
+  var rlUh = el('cfg-rl-uh');
+  if (rlUh) rlUh.addEventListener('click', function() {
+    var id = (el('cfg-rl-site') || {}).value, d = id && mpRead(id), msg = el('cfg-rl-uh-msg');
+    if (!d || !d.red) { if (msg) msg.textContent = 'That site has no red line in Ultrahand.'; return; }
+    // One boundary here: with several parts, the largest.
+    var area = function(r) { var a = 0; for (var i = 0; i + 1 < r.length; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return Math.abs(a); };
+    var ring = d.red.slice().sort(function(a, b) { return area(b) - area(a); })[0].map(function(c) { return [+(+c[0]).toFixed(7), +(+c[1]).toFixed(7)]; });
+    var f = ring[0], l = ring[ring.length - 1];
+    if (f[0] !== l[0] || f[1] !== l[1]) ring.push([f[0], f[1]]);
+    P.redLine.coordinates = ring;
+    markDirty();
+    refreshRL();
+    var ta = el('cfg-rl'); if (ta) ta.value = JSON.stringify(ring, null, 1);
+    if (pMap) { var xs = ring.map(function(c) { return c[0]; }), ys = ring.map(function(c) { return c[1]; }); pMap.fitBounds([[Math.min.apply(null, xs), Math.min.apply(null, ys)], [Math.max.apply(null, xs), Math.max.apply(null, ys)]], { padding: 80, duration: 800 }); }
+    var name = (mpSite(id) || {}).name || 'the site';
+    if (msg) msg.textContent = 'Red line set from ' + name + (d.red.length > 1 ? ' (the largest of its ' + d.red.length + ' parts)' : '') + '. Undo puts the old one back.';
+  });
   var rl = el('cfg-rl');
   if (rl) rl.addEventListener('input', function() {
-    try { var v=JSON.parse(this.value); if(Array.isArray(v)){P.redLine.coordinates=v;refreshRL();} } catch(e) {}
+    try { var v=JSON.parse(this.value); if(Array.isArray(v)){P.redLine.coordinates=v;refreshRL();markDirty();} } catch(e) {}
   });
 
   // Map style preset
