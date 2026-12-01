@@ -20,13 +20,13 @@ ACCESS_AUD = "a44614a48b6d41fb4f9241151152240545f00c786aaaefff9dfa95701a20f7ff"
 
 # Landstack's MCP server address (from Landstack), for planning and market data in Ultrahand. Its key is the secret LANDSTACK_KEY.
 LANDSTACK_MCP_URL = "https://mcp.landstack.co.uk/mcp"
-# Landstack signs in with OAuth: an admin connects once from Ultrahand, and the connection is kept in this store.
-# Create a Workers KV namespace called allto-landstack in Cloudflare, put its ID below and uncomment (see docs/cloudflare.md).
+# Landstack signs in with OAuth: an admin connects once from Ultrahand, and the connection is kept in the
+# allto-landstack Workers KV store (LANDSTACK_KV, at the end of this file). See docs/cloudflare.md.
 
 # Secrets are never kept in this file (TEAM_KEY, DIRECTLINE_SECRET, ANTHROPIC_API_KEY, LANDSTACK_KEY). Set them in the Cloudflare dashboard (Worker > Settings > Variables and
 # Secrets) or with: npx wrangler secret put DIRECTLINE_SECRET   /   npx wrangler secret put TEAM_KEY   /   npx wrangler secret put LANDSTACK_KEY
 
 # The shared Landstack connection (tokens, encrypted). Must come after [vars].
-# [[kv_namespaces]]
-# binding = "LANDSTACK_KV"
-# id = "PUT-THE-KV-NAMESPACE-ID-HERE"
+[[kv_namespaces]]
+binding = "LANDSTACK_KV"
+id = "e29d06d022384f2ba89cf7d8925054bf"

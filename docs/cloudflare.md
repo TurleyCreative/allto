@@ -43,8 +43,9 @@ The Worker also checks the Access login itself before issuing agent tokens, so n
    through the Worker, from Landstack's MCP server (`LANDSTACK_MCP_URL`, already set to `https://mcp.landstack.co.uk/mcp`).
    Landstack signs in with OAuth only (no keys). An admin connects once with their Landstack login and the whole team
    uses that connection; the tokens are kept, encrypted, in a Workers KV store and refresh themselves.
-   - **The store.** Cloudflare: *Storage & Databases > Workers KV > Create*, name `allto-landstack`. Copy its **ID**
-     into `workers/allto/wrangler.toml` where it says `LANDSTACK_KV` (uncomment those three lines) and push.
+   - **The store.** Done: the Workers KV namespace `allto-landstack` is bound to the Worker as `LANDSTACK_KV` in
+     `workers/allto/wrangler.toml`. (To set it up again elsewhere: *Storage & Databases > Workers KV > Create*, then
+     put its ID there.)
    - **Who may connect** (optional): a secret `LANDSTACK_ADMINS` with the admins' emails, comma separated. Without it,
      anyone who has unlocked allto with the team key can connect or disconnect Landstack.
    - **Connect.** In Ultrahand, analyse any site, then *Read from Landstack > Connect Landstack*, and sign in to
