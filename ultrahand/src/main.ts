@@ -18,7 +18,7 @@ import { computeMetrics, pct, ratio, type Metrics } from './metrics';
 import { siteDXF, siteOBJ, type ExportLine, type ExportBlock } from './export3d';
 import { createPen, type Snap, type SnapSources, type Editable, type Guide } from './pen';
 import { bezierPath, autoHandles, nearestOnPath, splitAt, samePlace, cloneNodes, node as penNode, type PenNode } from './bezier';
-import { clearAreas, TREE_TYPES, treeType, newTree, canopyR, treeSlices, plantAlong, fillWithTrees, treesGeoJSON, canopyShape, type Tree, type TreeType, roundedShape, sketchGeoJSON, setStreetNodes, setOpenNodes, type HouseType, STREET_TYPES, OPEN_TYPES, HOUSE_TYPES, ROUNDABOUTS, AFFORDABLE_COLOUR, DEFAULT_TARGETS, streetType, openType, houseType, houseHeight, houseEave, emptyPlan, upgradePlan, newId, newStreet, newRoundabout, streetLine, snapEnds, streetPieces, streetLand, roundaboutIsland, homePartyLines, corridor, lineStreet, placeHome, spreadAffordable, schedule, planGeoJSON, type Plan, type Street, type OpenSpace, type Home, type HomeOpts, type Tenure, type Targets, type StreetType, type OpenType, type HouseTypeId, type Obstacles } from './masterplan';
+import { clearAreas, TREE_TYPES, treeType, newTree, canopyR, treeSlices, plantAlong, fillWithTrees, treesGeoJSON, canopyShape, type Tree, type TreeType, roundedShape, sketchGeoJSON, setStreetNodes, setOpenNodes, type HouseType, STREET_TYPES, OPEN_TYPES, HOUSE_TYPES, parkingBays, ROUNDABOUTS, AFFORDABLE_COLOUR, DEFAULT_TARGETS, streetType, openType, houseType, houseHeight, houseEave, emptyPlan, upgradePlan, newId, newStreet, newRoundabout, streetLine, snapEnds, streetPieces, streetLand, roundaboutIsland, homePartyLines, corridor, lineStreet, placeHome, spreadAffordable, schedule, planGeoJSON, type Plan, type Street, type OpenSpace, type Home, type HomeOpts, type Tenure, type Targets, type StreetType, type OpenType, type HouseTypeId, type Obstacles } from './masterplan';
 import { initAgentPanel } from './agent';
 import { loadPixels, siteMask, palette, swatchImage, traceRegions, labelWith, traceRoads, type Pixels, type Roads } from './trace';
 import { fetchLidar, measureBuilding, groundLevels, profile, contourLines, type Lidar } from './lidar';
@@ -302,7 +302,7 @@ const growExpr = (prop: string, T: number): any => [
 function addLayers() {
   styleBase();
   map.setFog(null as any); // fog greys out the pitched views; drawings want a clean white ground
-  for (const id of ['mask', 'red', 'study', 'walk', 'walkpt', 'model', 'pois', 'selected', 'massing', 'blocks', 'contours', 'section-line', 'imd', 'atlas-labels', 'mp-streets', 'mp-land', 'mp-islands', 'mp-open', 'mp-homes', 'mp-plots', 'mp-gardens', 'mp-sk-lines', 'mp-sk-hatch', 'mp-paper', 'mp-trees', 'mp-trees-stroke', 'mp-clear']) map.addSource(id, { type: 'geojson', data: empty });
+  for (const id of ['mask', 'red', 'study', 'walk', 'walkpt', 'model', 'pois', 'selected', 'massing', 'blocks', 'contours', 'section-line', 'imd', 'atlas-labels', 'mp-streets', 'mp-land', 'mp-islands', 'mp-open', 'mp-homes', 'mp-plots', 'mp-gardens', 'mp-bays', 'mp-sk-lines', 'mp-sk-hatch', 'mp-paper', 'mp-trees', 'mp-trees-stroke', 'mp-clear']) map.addSource(id, { type: 'geojson', data: empty });
   sentKey.clear(); // fresh, empty sources: send everything again
 
   // Sketch mode lays paper over the base map, under everything Ultrahand draws.
@@ -345,6 +345,7 @@ function addLayers() {
   map.addLayer({ id: 'mp-plots', type: 'line', source: 'mp-plots', minzoom: 15.5, paint: { 'line-color': '#b9b8b2', 'line-width': 0.6 } });
   map.addLayer({ id: 'mp-open-f', type: 'fill', source: 'mp-open', paint: { 'fill-color': ['get', 'colour'], 'fill-opacity': 0.75 } });
   map.addLayer({ id: 'mp-open-l', type: 'line', source: 'mp-open', paint: { 'line-color': ['case', ['get', 'selected'], '#2433e0', ['get', 'colour']], 'line-width': ['case', ['get', 'selected'], 2.5, 1] } });
+  map.addLayer({ id: 'mp-bays', type: 'line', source: 'mp-bays', minzoom: 15.5, paint: { 'line-color': '#9a9994', 'line-width': 0.8 } });
   map.addLayer({ id: 'mp-land', type: 'line', source: 'mp-land', minzoom: 15.5, paint: { 'line-color': '#c9c8c3', 'line-width': 0.7, 'line-dasharray': [3, 2] } });
   const baseW = (id: string, fallback: any) => {
     try {
@@ -1479,6 +1480,7 @@ function renderPlanMap() {
     setSrc('mp-homes', g.homes);
     setSrc('mp-plots', g.plots);
     setSrc('mp-gardens', g.gardens);
+    setSrc('mp-bays', { type: 'FeatureCollection', features: parkingBays(S.plan).map((b) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: b.line }, properties: { kind: b.kind } })) });
   });
   sendTrees();
   sendIfChanged('clear', JSON.stringify([S.plan.clear, S.plan.clearRed, S.red?.geometry]), () => setSrc('mp-clear', { type: 'FeatureCollection', features: clearAreas(S.plan, S.red) as Feature[] }));
@@ -1650,7 +1652,7 @@ function renderSchedule() {
   if (s.streetsM2) rows.push(`<tr><th>Streets</th><td>${m2(s.streetsM2)}${share(s.streetsM2)}</td></tr>`);
   for (const [k, v] of Object.entries(s.streetLengthM)) rows.push(`<tr><th class="ind">${esc(k)}</th><td>${Math.round(v)} m</td></tr>`);
   if (s.roundabouts) rows.push(`<tr><th class="ind">Roundabouts</th><td>${s.roundabouts}</td></tr>`);
-  for (const t of OPEN_TYPES) if (s.openM2[t.id]) rows.push(`<tr><th><span class="sw" style="background:${t.colour}"></span>${esc(t.label)}</th><td>${m2(s.openM2[t.id]!)}${share(s.openM2[t.id]!)}</td></tr>`);
+  for (const t of OPEN_TYPES) if (s.openM2[t.id]) rows.push(`<tr><th><span class="sw" style="background:${t.colour}"></span>${esc(t.label)}${t.id === 'parking' ? ` <span class="muted">${s.parkingDrawn.courts} spaces</span>` : ''}</th><td>${m2(s.openM2[t.id]!)}${share(s.openM2[t.id]!)}</td></tr>`);
   if (s.netM2 != null) rows.push(`<tr class="tot"><th>Net developable</th><td>${ha(s.netM2 / 10000)}${share(s.netM2)}</td></tr>`);
   const homes: string[] = s.houses.map((h) => `<tr><th><span class="sw" style="background:${houseType(h.type).colour}"></span>${esc(h.label)}</th><td>${h.homes}</td></tr>`);
   if (s.apartmentHomes) homes.push(`<tr><th>Apartments (blocks)</th><td>about ${s.apartmentHomes}</td></tr>`);
@@ -1661,7 +1663,9 @@ function renderSchedule() {
     homes.push(`<tr class="tot"><th>Trees</th><td>${s.trees.count}</td></tr>`);
     homes.push(`<tr><th>Canopy cover</th><td>${m2(s.trees.canopyM2)}${s.trees.canopyShare != null ? ` <span class="muted">${pct(s.trees.canopyShare)}</span>` : ''}</td></tr>`);
   }
-  if (s.homes) homes.push(`<tr><th>People, about</th><td>${s.population.toLocaleString('en-GB')}</td></tr>`, `<tr><th>Parking, about</th><td>${s.parking} spaces</td></tr>`);
+  if (s.homes) homes.push(`<tr><th>People, about</th><td>${s.population.toLocaleString('en-GB')}</td></tr>`, `<tr><th>Parking needed, about</th><td>${s.parking} spaces</td></tr>`);
+  if (s.parkingDrawn.total)
+    homes.push(`<tr><th>Parking drawn</th><td${s.homes ? ` class="${s.parkingDrawn.total >= s.parking ? 'met' : 'short'}"` : ''}>${s.parkingDrawn.total} spaces</td></tr>`, ...(s.parkingDrawn.courts && s.parkingDrawn.bays ? [`<tr><th class="ind">In courts</th><td>${s.parkingDrawn.courts}</td></tr>`, `<tr><th class="ind">In street bays</th><td>${s.parkingDrawn.bays}</td></tr>`] : []));
   const ok = (good: boolean) => (good ? 'met' : 'short');
   const a = s.affordable;
   const targets = s.homes
@@ -2014,7 +2018,7 @@ function darkerHex(hex: string) {
 
 function renderTiles() {
   const stT = $<HTMLSelectElement>('#stType').value, osT = $<HTMLSelectElement>('#osType').value, hoT = $<HTMLSelectElement>('#hoType').value;
-  const px: Record<string, number> = { primary: 9, residential: 6.5, shared: 5, mews: 4, path: 2 };
+  const px: Record<string, number> = { primary: 9, residential: 6.5, parking: 8.5, shared: 5, mews: 4, path: 2 };
   $('#stTiles').innerHTML =
     STREET_TYPES.map((t) => `<button class="tile${t.id === stT && S.drawing === 'street' ? ' on' : ''}" data-st="${t.id}" title="${esc(t.note)}">${tileIcon.street(px[t.id])}${esc(t.label)}</button>`).join('') +
     `<button class="tile${mpPick === 'roundabout' ? ' on' : ''}" data-ra="1" title="Click a junction">${tileIcon.roundabout}Roundabout</button>`;
@@ -2153,7 +2157,7 @@ function applyMpStyle() {
   vis('mp-trees-3d', !atlas && !flatHomes);
   vis('mp-trees-stroke-flat', flatHomes);
   vis('mp-trees-stroke-3d', !atlas && !flatHomes);
-  for (const id of ['mp-plots', 'mp-land', 'mp-street-case', 'mp-open-l']) vis(id, !atlas && !sk);
+  for (const id of ['mp-plots', 'mp-land', 'mp-bays', 'mp-street-case', 'mp-open-l']) vis(id, !atlas && !sk);
   map.setPaintProperty('mp-open-f', 'fill-opacity', sk ? 0.42 : 0.75);
   map.setPaintProperty('mp-gardens', 'fill-opacity', sk ? 0.55 : 0.9);
   map.setPaintProperty('mp-homes-3d', 'fill-extrusion-color', ['case', ['get', 'selected'], '#2433e0', ['get', sk ? 'wash' : 'colour']] as any);
@@ -2725,6 +2729,16 @@ function clearSection() {
   sectionMarks = [];
   (map.getSource('section-line') as mapboxgl.GeoJSONSource | undefined)?.setData(empty);
 }
+// Escape cancels a section part-way through, or closes a drawing that's open full screen.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (S.drawing === 'section') {
+    S.drawing = null;
+    sectionA = null;
+    map.getCanvas().style.cursor = '';
+    clearSection();
+  } else if (exportClose) exportClose();
+});
 function sectionMark(ll: [number, number], text: string) {
   const el = document.createElement('span');
   el.className = 'section-mark';
@@ -2765,8 +2779,9 @@ map.on('click', async (e) => {
         proposed: blk ? { base: blk.baseM, top: blk.baseM + heightOf(blk), colour: useOf(blk.use).colour, name: blk.name } : null,
       };
     });
-    showExport(sectionSVG(pts, { title: `Section A–A′${S.place ? ` · ${esc(S.place)}` : ''} · ${Math.round(prof.len)} m` }), `${slug(S.place || 'site')}-section`);
+    showExport(sectionSVG(pts, { title: `Section A–A′${S.place ? ` · ${esc(S.place)}` : ''} · ${Math.round(prof.len)} m` }), `${slug(S.place || 'site')}-section`, clearSection);
   } catch (err) {
+    clearSection();
     toast((err as Error).message || 'Could not read the LIDAR along that line.');
   }
 });
@@ -3599,11 +3614,19 @@ $('#expObj').onclick = () => {
 };
 $('#expPng').onclick = () => map.getCanvas().toBlob((b) => b && download(b, `${slug(S.place || 'site')}-${S.view}.png`));
 
-function showExport(svg: string, name: string) {
+let exportClose: (() => void) | null = null;
+/** Show a drawing full screen; onClose runs when it's closed (the section clears its line from the map). */
+function showExport(svg: string, name: string, onClose?: () => void) {
   const host = $('#exportView');
+  exportClose?.();
   host.hidden = false;
   host.innerHTML = `<div class="pp-toolbar"><span>${esc(name)}.svg</span><button data-a="svg">Download SVG</button><button data-a="png">Download PNG</button><button data-a="close">Close</button></div><div class="ex-body">${svg}</div>`;
-  host.querySelector<HTMLButtonElement>('[data-a=close]')!.onclick = () => (host.hidden = true);
+  exportClose = () => {
+    exportClose = null;
+    host.hidden = true;
+    onClose?.();
+  };
+  host.querySelector<HTMLButtonElement>('[data-a=close]')!.onclick = () => exportClose?.();
   host.querySelector<HTMLButtonElement>('[data-a=svg]')!.onclick = () => download(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
   host.querySelector<HTMLButtonElement>('[data-a=png]')!.onclick = () => {
     const img = new Image();
@@ -3753,6 +3776,7 @@ function siteContext() {
                 netDwellingsPerHa: sc.netDph != null ? r0(sc.netDph) : null,
                 populationEstimate: sc.population,
                 parkingSpacesEstimate: sc.parking,
+                parkingSpacesDrawn: { inCourts: sc.parkingDrawn.courts, inStreetBays: sc.parkingDrawn.bays, total: sc.parkingDrawn.total },
               },
               affordable: { homes: sc.affordable.homes, share: Math.round(sc.affordable.share * 100) / 100, targetPct: sc.affordable.targetPct },
               bedroomMix: sc.mix.map((m) => ({ bedrooms: m.beds === 4 ? '4+' : m.beds, homes: m.homes, share: Math.round(m.share * 100) / 100, targetPct: m.targetPct })),

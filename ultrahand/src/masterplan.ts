@@ -11,7 +11,7 @@ type PolyF = Feature<Polygon | MultiPolygon>;
 
 // ------------------------------------------------------------------ libraries
 
-export type StreetType = 'primary' | 'residential' | 'shared' | 'mews' | 'path';
+export type StreetType = 'primary' | 'residential' | 'parking' | 'shared' | 'mews' | 'path';
 /**
  * widthM is the land a street takes (carriageway, verges and footways), used for layout and areas.
  * cls is the Mapbox road class it is drawn as, so a drawn street looks like the streets around it.
@@ -19,6 +19,7 @@ export type StreetType = 'primary' | 'residential' | 'shared' | 'mews' | 'path';
 export const STREET_TYPES: { id: StreetType; label: string; widthM: number; cls: string; note: string }[] = [
   { id: 'primary', label: 'Primary street', widthM: 14, cls: 'primary', note: '6.7 m carriageway, verges and 2 m footways' },
   { id: 'residential', label: 'Residential street', widthM: 9.5, cls: 'street', note: '5.5 m carriageway and 2 m footways' },
+  { id: 'parking', label: 'Street with parking bays', widthM: 14.3, cls: 'street', note: '5.5 m carriageway, 2.4 m parallel bays and 2 m footways each side' },
   { id: 'shared', label: 'Shared surface', widthM: 6, cls: 'street_limited', note: 'one 6 m surface for people and cars' },
   { id: 'mews', label: 'Mews or lane', widthM: 5, cls: 'service', note: 'access to a few homes' },
   { id: 'path', label: 'Foot and cycle path', widthM: 3, cls: 'path', note: 'no cars' },
@@ -35,7 +36,7 @@ const ringR = (d: number) => d / 2 - 3.5; // centre of the circulating carriagew
 const islandR = (d: number) => Math.max(1.5, d / 2 - 7);
 const KERB_RADIUS = 6; // rounds the corners where streets meet
 
-export type OpenType = 'park' | 'amenity' | 'natural' | 'play' | 'suds' | 'allotment';
+export type OpenType = 'park' | 'amenity' | 'natural' | 'play' | 'suds' | 'allotment' | 'parking';
 /** haPer1000: Fields in Trust benchmark (hectares per 1,000 people), where there is one. */
 export const OPEN_TYPES: { id: OpenType; label: string; colour: string; haPer1000: number | null }[] = [
   { id: 'park', label: 'Park or garden', colour: '#7fb86c', haPer1000: 0.8 },
@@ -44,7 +45,53 @@ export const OPEN_TYPES: { id: OpenType; label: string; colour: string; haPer100
   { id: 'play', label: 'Equipped play', colour: '#e3c35a', haPer1000: 0.25 },
   { id: 'suds', label: 'SuDS and attenuation', colour: '#93c1e3', haPer1000: null },
   { id: 'allotment', label: 'Allotments and growing', colour: '#c7ad72', haPer1000: null },
+  { id: 'parking', label: 'Parking court', colour: '#b8b4ab', haPer1000: null },
 ];
+/** Land a parking space takes in a court, with its share of the aisle (perpendicular bays, 2.4 × 4.8 m, 6 m aisle). */
+export const COURT_M2_PER_SPACE = 25;
+/** Parallel bays along a street with parking bays: one space every 6 m, on each side. */
+export const BAY_PITCH_M = 6;
+/**
+ * The markings of streets with parking bays: the edge of the carriageway each side (kerb) and a short line
+ * between bays (tick), every BAY_PITCH_M. For the plan and the sketch.
+ */
+export function parkingBays(plan: Plan): { id: string; kind: 'kerb' | 'tick'; line: Position[] }[] {
+  const out: { id: string; kind: 'kerb' | 'tick'; line: Position[] }[] = [];
+  const CARRIAGE = 2.75, BAY = 2.4, CLEAR = 9; // no bays within 9 m of where another street joins
+  for (const s of plan.streets) {
+    if (s.type !== 'parking' || s.roundabout) continue;
+    const joins = plan.streets.filter((o) => o.id !== s.id).flatMap((o) => (o.roundabout ? [o.nodes[0].p] : o.nodes.map((n) => n.p)));
+    for (const [pi, piece] of streetPieces(s, plan.streets).entries()) {
+      if (piece.length < 2) continue;
+      const F = frameAt(piece[0]);
+      const P = piece.map(F.to);
+      const J = joins.map(F.to).filter(([x, y]) => Math.hypot(x, y) < 5000);
+      const nearJoin = (x: number, y: number) => J.some(([jx, jy]) => Math.hypot(jx - x, jy - y) < CLEAR);
+      for (const side of [-1, 1]) {
+        const kerb: XY[] = [];
+        let run = 0;
+        for (let i = 0; i + 1 < P.length; i++) {
+          const [x0, y0] = P[i], [x1, y1] = P[i + 1], L = Math.hypot(x1 - x0, y1 - y0);
+          if (L < 0.01) continue;
+          const ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy * side, ny = ux * side;
+          if (!kerb.length) kerb.push([x0 + nx * CARRIAGE, y0 + ny * CARRIAGE]);
+          kerb.push([x1 + nx * CARRIAGE, y1 + ny * CARRIAGE]);
+          for (let d = (BAY_PITCH_M - (run % BAY_PITCH_M)) % BAY_PITCH_M; d <= L; d += BAY_PITCH_M) {
+            const cx = x0 + ux * d, cy = y0 + uy * d;
+            if (nearJoin(cx, cy)) continue;
+            out.push({ id: `${s.id}:${pi}:${side}:${i}:${d.toFixed(1)}`, kind: 'tick', line: [F.from([cx + nx * CARRIAGE, cy + ny * CARRIAGE]), F.from([cx + nx * (CARRIAGE + BAY), cy + ny * (CARRIAGE + BAY)])] });
+          }
+          run += L;
+        }
+        if (kerb.length > 1) out.push({ id: `${s.id}:${pi}:${side}`, kind: 'kerb', line: kerb.map(F.from) });
+      }
+    }
+  }
+  return out;
+}
+
+/** Zones that are open space (parking courts are drawn as zones but are not open space). */
+export const isOpenSpace = (t: OpenType) => t !== 'parking';
 export const openType = (id: OpenType) => OPEN_TYPES.find((t) => t.id === id) ?? OPEN_TYPES[0];
 
 export type HouseTypeId = 'terrace2' | 'terrace' | 'semi' | 'detached' | 'townhouse' | 'bungalow';
@@ -583,7 +630,10 @@ export interface Schedule {
   population: number;
   grossDph: number | null;
   netDph: number | null;
+  /** Spaces needed for the homes (house types, apartments, visitors). */
   parking: number;
+  /** Spaces drawn: in parking courts and in bays along streets with parking bays. */
+  parkingDrawn: { courts: number; bays: number; total: number };
   affordable: { homes: number; share: number; targetPct: number; targetHomes: number };
   mix: { beds: 1 | 2 | 3 | 4; homes: number; share: number; targetPct: number }[];
   openVsBenchmark: { type: OpenType; label: string; providedHa: number; benchmarkHa: number }[];
@@ -625,7 +675,9 @@ function scheduleNow(plan: Plan, site: PolyF | null, apartmentHomes: number, apa
   }
   const openM2: Partial<Record<OpenType, number>> = {};
   for (const o of plan.open) openM2[o.type] = (openM2[o.type] ?? 0) + inSite(o.shape);
-  const openTotal = Object.values(openM2).reduce((a, b) => a + (b ?? 0), 0);
+  const openTotal = Object.values(openM2).reduce((a, b) => a + (b ?? 0), 0); // parking courts are land too: they come off the net area
+  const courts = Math.floor((openM2.parking ?? 0) / COURT_M2_PER_SPACE);
+  const bays = plan.streets.some((x) => x.type === 'parking') ? parkingBays(plan).filter((b) => b.kind === 'tick').length : 0; // a bay for each marking
   const siteM2 = site ? turf.area(site) : null;
   const netM2 = siteM2 != null ? Math.max(0, siteM2 - streetsM2 - openTotal) : null;
 
@@ -646,13 +698,14 @@ function scheduleNow(plan: Plan, site: PolyF | null, apartmentHomes: number, apa
   bedsCount[2] += apartmentHomes - apt1;
   const mix = ([1, 2, 3, 4] as const).map((b) => ({ beds: b, homes: bedsCount[b], share: homes ? bedsCount[b] / homes : 0, targetPct: targets.mix[b] }));
 
-  const openVsBenchmark = OPEN_TYPES.filter((t) => t.haPer1000 != null && (openM2[t.id] || population))
+  const openVsBenchmark = OPEN_TYPES.filter((t) => t.haPer1000 != null && isOpenSpace(t.id) && (openM2[t.id] || population))
     .map((t) => ({ type: t.id, label: t.label, providedHa: (openM2[t.id] ?? 0) / 10000, benchmarkHa: (t.haPer1000! * population) / 1000 }));
   return {
     siteM2, streetsM2, streetLengthM, roundabouts: plan.streets.filter((s) => s.roundabout).length, openM2, netM2, houses, houseHomes, apartmentHomes, homes, population,
     grossDph: siteM2 ? homes / (siteM2 / 10000) : null,
     netDph: netM2 ? homes / (netM2 / 10000) : null,
     parking,
+    parkingDrawn: { courts, bays, total: courts + bays },
     affordable: { homes: affHomes, share: homes ? affHomes / homes : 0, targetPct: targets.affordablePct, targetHomes: Math.ceil((homes * targets.affordablePct) / 100) },
     mix,
     openVsBenchmark,
@@ -819,6 +872,7 @@ const HATCH: Partial<Record<OpenType, { angle: number; gap: number; cross?: bool
   play: { angle: 45, gap: 2.5, cross: true },
   suds: { angle: 0, gap: 2.4 },
   allotment: { angle: 90, gap: 3 },
+  parking: { angle: 90, gap: 2.4 }, // reads as bay lines
 };
 const darker = (hex: string, t = 0.45) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
 
@@ -847,6 +901,14 @@ export function sketchGeoJSON(plan: Plan, extra: Feature<Polygon>[] = []) {
   const land = streetLand(plan.streets);
   if (land) outline(ringsOf(land), 'land', { amp: 0.25, over: 2.2, passes: 2, w: 1.1 });
   for (const s of plan.streets) if (s.roundabout) outline([roundaboutIsland(s).geometry.coordinates[0]], s.id + 'i', { amp: 0.2, over: 0, passes: 2 });
+  // Streets with parking bays: the kerb of the carriageway each side, and a tick between bays.
+  for (const b of parkingBays(plan)) {
+    const F = frameAt(b.line[0]);
+    const rand = rng(hashOf(b.id));
+    const pts = b.line.map(F.to);
+    if (b.kind === 'kerb') add(lines, wobble(pts, rand, 0.12, 0.8).map(F.from), 0.6, 0.55);
+    else add(hatches, wobble(pts, rand, 0.05, 0.15).map(F.from), 0.6, 0.6, pencil);
+  }
   for (const o of plan.open) {
     outline([o.shape.geometry.coordinates[0]], o.id, { amp: 0.35, over: 2, passes: 2, w: 1 });
     const h = HATCH[o.type];

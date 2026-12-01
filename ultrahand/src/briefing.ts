@@ -228,6 +228,7 @@ function masterplan(c: Ctx): Block[] {
       ['Affordable', mp.affordable ? `${n0(mp.affordable.homes)} homes (${pct(mp.affordable.share)})` : '–'],
       ['Open space', Object.entries(s.openSpaceM2 || {}).map(([k, v]) => `${k} ${n0(v as number)} m²`).join('; ') || '–'],
       ['Population (estimate)', n0(s.populationEstimate)],
+      ['Parking', `about ${n0(s.parkingSpacesEstimate)} spaces needed${s.parkingSpacesDrawn?.total ? `; ${n0(s.parkingSpacesDrawn.total)} drawn` : ''}`],
       ['Trees', mp.trees ? `${n0(mp.trees.count)}, canopy ${pct(mp.trees.canopyCoverShareOfSite)} of the site` : '–'],
     ]));
     out.push(note(mp.note));

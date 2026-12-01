@@ -21,12 +21,12 @@ export const MasterplanDraft = z.object({
   summary: z.string().describe('One or two sentences on what the drawing shows'),
   streets: z.array(z.object({
     name: z.string().describe('The street name if labelled, else a short description'),
-    type: z.enum(['primary', 'residential', 'shared', 'mews', 'path']),
+    type: z.enum(['primary', 'residential', 'parking', 'shared', 'mews', 'path']),
     points: z.array(Point).describe('The centreline, in order, at least 2 points'),
   })),
   open_spaces: z.array(z.object({
     name: z.string(),
-    type: z.enum(['park', 'amenity', 'natural', 'play', 'suds', 'allotment']),
+    type: z.enum(['park', 'amenity', 'natural', 'play', 'suds', 'allotment', 'parking']),
     outline: z.array(Point).describe('The boundary, in order, at least 3 points'),
   })),
   blocks: z.array(z.object({
@@ -69,8 +69,8 @@ const SYSTEM = `You read urban design masterplan drawings (hand-drawn sketches, 
 Coordinates: give every point on a 0–1000 grid laid over the whole image, x across from the left edge and y down from the top edge. Measure against the full image, including any margins, title block or key.
 
 What to record:
-- streets: proposed roads, lanes and paths, as centrelines. Type them as primary (main through-routes), residential, shared (shared surfaces), mews (narrow lanes serving a few homes) or path (foot and cycle routes).
-- open_spaces: parks, greens, play areas, SuDS ponds and swales, allotments and natural areas, as outlines.
+- streets: proposed roads, lanes and paths, as centrelines. Type them as primary (main through-routes), residential, parking (streets lined with parking bays), shared (shared surfaces), mews (narrow lanes serving a few homes) or path (foot and cycle routes).
+- open_spaces: parks, greens, play areas, SuDS ponds and swales, allotments and natural areas, as outlines. Record car parks and parking courts here too, typed parking.
 - blocks: proposed buildings and building groups, as footprint outlines. Draw a terrace or a perimeter block as one outline rather than each house. Take use and storeys from the key, labels or colours; where nothing says, use residential at 2 storeys for houses and 4 for apartment blocks.
 - trees: proposed tree positions as points. For dense planting, give a representative scatter rather than every tree.
 
