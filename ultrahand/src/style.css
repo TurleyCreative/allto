@@ -508,3 +508,7 @@ body.mp-mode #toast { bottom: 22px; }
 }
 .pd .solid, .pd .ghost { width: auto; flex: none; }
 .pd-count { white-space: nowrap; }
+
+/* Space between text and the buttons under it, the same everywhere in the panels and dialogs */
+:root { --text-to-btn: 14px; }
+:is(#side, #info, .pd, .mp-tools, .mp-right, .mp-ctx) :not(.row, .seg, .mp-tabs, .pp-toolbar) > :is(p, ul, ol, details, fieldset, div.muted, div.hint) + :is(button, .row, a.solid, a.ghost) { margin-top: var(--text-to-btn); }
