@@ -353,6 +353,7 @@ body.mp-mode #side, body.mp-mode #info, body.mp-mode #leader, body.mp-mode #walk
 .mp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px; color: var(--muted); }
 .mp-grid label { display: flex; flex-direction: column; gap: 3px; }
 .mp-grid span { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); }
+.mp-grid .span2 { grid-column: 1 / -1; }
 .mp-grid input { width: 60px; padding: 4px 6px; border: 1px solid var(--line); }
 .mp-grid select { padding: 4px 6px; }
 .mp-tools .row .solid { flex: 1; width: auto; padding: 10px; }

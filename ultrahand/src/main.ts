@@ -18,7 +18,7 @@ import { computeMetrics, pct, ratio, type Metrics } from './metrics';
 import { siteDXF, siteOBJ, type ExportLine, type ExportBlock } from './export3d';
 import { createPen, type Snap, type SnapSources, type Editable, type Guide } from './pen';
 import { bezierPath, autoHandles, nearestOnPath, splitAt, samePlace, cloneNodes, node as penNode, type PenNode } from './bezier';
-import { clearAreas, TREE_TYPES, treeType, newTree, canopyR, treeSlices, plantAlong, fillWithTrees, treesGeoJSON, canopyShape, type Tree, type TreeType, roundedShape, sketchGeoJSON, setStreetNodes, setOpenNodes, type HouseType, STREET_TYPES, OPEN_TYPES, HOUSE_TYPES, parkingBays, ROUNDABOUTS, AFFORDABLE_COLOUR, DEFAULT_TARGETS, streetType, openType, houseType, houseHeight, houseEave, emptyPlan, upgradePlan, newId, newStreet, newRoundabout, streetLine, snapEnds, streetPieces, streetLand, roundaboutIsland, homePartyLines, corridor, lineStreet, placeHome, spreadAffordable, schedule, planGeoJSON, type Plan, type Street, type OpenSpace, type Home, type HomeOpts, type Tenure, type Targets, type StreetType, type OpenType, type HouseTypeId, type Obstacles } from './masterplan';
+import { clearAreas, TREE_TYPES, treeType, newTree, canopyR, treeSlices, plantAlong, fillWithTrees, treesGeoJSON, canopyShape, type Tree, type TreeType, roundedShape, sketchGeoJSON, setStreetNodes, setOpenNodes, type HouseType, STREET_TYPES, OPEN_TYPES, HOUSE_TYPES, HOME_PARKING, type HomeParking, parkingBays, ROUNDABOUTS, AFFORDABLE_COLOUR, DEFAULT_TARGETS, streetType, openType, houseType, houseHeight, houseEave, emptyPlan, upgradePlan, newId, newStreet, newRoundabout, streetLine, snapEnds, streetPieces, streetLand, roundaboutIsland, homePartyLines, corridor, lineStreet, placeHome, spreadAffordable, schedule, planGeoJSON, type Plan, type Street, type OpenSpace, type Home, type HomeOpts, type Tenure, type Targets, type StreetType, type OpenType, type HouseTypeId, type Obstacles } from './masterplan';
 import { initAgentPanel } from './agent';
 import { loadPixels, siteMask, palette, swatchImage, traceRegions, labelWith, traceRoads, type Pixels, type Roads } from './trace';
 import { fetchLidar, measureBuilding, groundLevels, profile, contourLines, type Lidar } from './lidar';
@@ -302,7 +302,7 @@ const growExpr = (prop: string, T: number): any => [
 function addLayers() {
   styleBase();
   map.setFog(null as any); // fog greys out the pitched views; drawings want a clean white ground
-  for (const id of ['mask', 'red', 'study', 'walk', 'walkpt', 'model', 'pois', 'selected', 'massing', 'blocks', 'contours', 'section-line', 'imd', 'atlas-labels', 'mp-streets', 'mp-land', 'mp-islands', 'mp-open', 'mp-homes', 'mp-plots', 'mp-gardens', 'mp-bays', 'mp-sk-lines', 'mp-sk-hatch', 'mp-paper', 'mp-trees', 'mp-trees-stroke', 'mp-clear']) map.addSource(id, { type: 'geojson', data: empty });
+  for (const id of ['mask', 'red', 'study', 'walk', 'walkpt', 'model', 'pois', 'selected', 'massing', 'blocks', 'contours', 'section-line', 'imd', 'atlas-labels', 'mp-streets', 'mp-land', 'mp-islands', 'mp-open', 'mp-homes', 'mp-plots', 'mp-gardens', 'mp-drives', 'mp-bays', 'mp-sk-lines', 'mp-sk-hatch', 'mp-paper', 'mp-trees', 'mp-trees-stroke', 'mp-clear']) map.addSource(id, { type: 'geojson', data: empty });
   sentKey.clear(); // fresh, empty sources: send everything again
 
   // Sketch mode lays paper over the base map, under everything Ultrahand draws.
@@ -342,6 +342,7 @@ function addLayers() {
   // map gives its own streets (so they sit with the streets around them) over a faint outline of the
   // land the streets take.
   map.addLayer({ id: 'mp-gardens', type: 'fill', source: 'mp-gardens', paint: { 'fill-color': '#e3ecd8', 'fill-opacity': 0.9 } });
+  map.addLayer({ id: 'mp-drives', type: 'fill', source: 'mp-drives', paint: { 'fill-color': '#dcd9d2', 'fill-opacity': 0.95 } });
   map.addLayer({ id: 'mp-plots', type: 'line', source: 'mp-plots', minzoom: 15.5, paint: { 'line-color': '#b9b8b2', 'line-width': 0.6 } });
   map.addLayer({ id: 'mp-open-f', type: 'fill', source: 'mp-open', paint: { 'fill-color': ['get', 'colour'], 'fill-opacity': 0.75 } });
   map.addLayer({ id: 'mp-open-l', type: 'line', source: 'mp-open', paint: { 'line-color': ['case', ['get', 'selected'], '#2433e0', ['get', 'colour']], 'line-width': ['case', ['get', 'selected'], 2.5, 1] } });
@@ -787,10 +788,15 @@ const stNote = () => {
 };
 const hoNote = () => {
   const t = houseType($<HTMLSelectElement>('#hoType').value as HouseTypeId);
-  $('#hoNote').textContent = `${t.frontageM} m frontage, ${t.depthM} m deep, ${t.storeys} storey${t.storeys > 1 ? 's' : ''}, ${houseHeight(t).toFixed(1)} m to the ridge${t.homes > 1 ? `, ${t.homes} homes` : ''}; ${t.gapM ? `${t.gapM} m between` : 'joined in a row'}.`;
+  const typical = HOME_PARKING.find((p) => p.id === t.typical)!.label.toLowerCase();
+  $('#hoNote').textContent = `${t.frontageM} m frontage, ${t.depthM} m deep, ${t.storeys} storey${t.storeys > 1 ? 's' : ''}, ${houseHeight(t).toFixed(1)} m to the ridge${t.homes > 1 ? `, ${t.homes} homes` : ''}; ${t.gapM ? `${t.gapM} m between` : 'joined in a row'}. Usually parked: ${typical}${t.integral === 2 ? (t.id === 'coach' ? ' (two garages below)' : ' (double garage)') : ''}.`;
+  const p = HOME_PARKING.find((x) => x.id === $<HTMLSelectElement>('#hoParking').value);
+  $('#hoParkNote').textContent = p ? p.note + '.' : '';
 };
 $<HTMLSelectElement>('#stType').onchange = stNote;
+fillSelect('#hoParking', HOME_PARKING, 'type');
 $<HTMLSelectElement>('#hoType').onchange = hoNote;
+$<HTMLSelectElement>('#hoParking').onchange = hoNote;
 stNote();
 hoNote();
 
@@ -1336,6 +1342,7 @@ const homeOpts = (): HomeOpts => {
     side: $<HTMLSelectElement>('#hoSide').value as 'both' | 'left' | 'right',
     setbackM: Math.max(0, +$<HTMLInputElement>('#hoSetback').value || 0),
     gardenM: Math.max(0, +$<HTMLInputElement>('#hoGarden').value || 0),
+    parking: ($<HTMLSelectElement>('#hoParking').value || 'type') as HomeParking,
     gapM: gap === '' ? undefined : Math.max(0, +gap),
   };
 };
@@ -1480,6 +1487,7 @@ function renderPlanMap() {
     setSrc('mp-homes', g.homes);
     setSrc('mp-plots', g.plots);
     setSrc('mp-gardens', g.gardens);
+    setSrc('mp-drives', g.drives);
     setSrc('mp-bays', { type: 'FeatureCollection', features: parkingBays(S.plan).map((b) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: b.line }, properties: { kind: b.kind } })) });
   });
   sendTrees();
@@ -1665,7 +1673,12 @@ function renderSchedule() {
   }
   if (s.homes) homes.push(`<tr><th>People, about</th><td>${s.population.toLocaleString('en-GB')}</td></tr>`, `<tr><th>Parking needed, about</th><td>${s.parking} spaces</td></tr>`);
   if (s.parkingDrawn.total)
-    homes.push(`<tr><th>Parking drawn</th><td${s.homes ? ` class="${s.parkingDrawn.total >= s.parking ? 'met' : 'short'}"` : ''}>${s.parkingDrawn.total} spaces</td></tr>`, ...(s.parkingDrawn.courts && s.parkingDrawn.bays ? [`<tr><th class="ind">In courts</th><td>${s.parkingDrawn.courts}</td></tr>`, `<tr><th class="ind">In street bays</th><td>${s.parkingDrawn.bays}</td></tr>`] : []));
+    homes.push(
+      `<tr><th>Parking drawn</th><td${s.homes ? ` class="${s.parkingDrawn.total >= s.parking ? 'met' : 'short'}"` : ''}>${s.parkingDrawn.total} spaces</td></tr>`,
+      ...([['On plots', s.parkingDrawn.onPlot], ['In courts', s.parkingDrawn.courts], ['In street bays', s.parkingDrawn.bays]] as [string, number][])
+        .filter(([, n]) => n && n !== s.parkingDrawn.total)
+        .map(([k, n]) => `<tr><th class="ind">${k}</th><td>${n}</td></tr>`),
+    );
   const ok = (good: boolean) => (good ? 'met' : 'short');
   const a = s.affordable;
   const targets = s.homes
@@ -2000,8 +2013,8 @@ const tileIcon = {
   roundabout: `<svg viewBox="0 0 40 26"><path d="M0 13h40M20 0v26" stroke="#c4c3be" stroke-width="7"/><path d="M0 13h40M20 0v26" stroke="#fff" stroke-width="5"/><circle cx="20" cy="13" r="8" fill="#fff" stroke="#c4c3be" stroke-width="7"/><circle cx="20" cy="13" r="8" fill="none" stroke="#fff" stroke-width="5"/><circle cx="20" cy="13" r="4" fill="#d3e2c4"/></svg>`,
   space: (c: string, round: boolean) => `<svg viewBox="0 0 40 26"><rect x="6" y="3" width="28" height="20" rx="${round ? 9 : 0}" fill="${c}" stroke="${darkerHex(c)}" stroke-width="1"/></svg>`,
   house: (t: HouseType) => {
-    const n = t.homes > 1 ? 2 : t.id.startsWith('terrace') || t.id === 'townhouse' ? 3 : 1;
-    const w = t.id === 'bungalow' ? 22 : t.id === 'detached' ? 18 : n === 3 ? 10 : 12;
+    const n = t.homes > 1 ? 2 : t.id.startsWith('terrace') || t.id.startsWith('townhouse') ? 3 : 1;
+    const w = t.id.startsWith('bungalow') ? 22 : t.id === 'executive' ? 24 : n === 1 ? 18 : n === 3 ? 10 : 12;
     const h = t.storeys === 1 ? 8 : t.storeys === 3 ? 15 : 11.5;
     const x0 = 20 - (n * w) / 2;
     let d = '';
@@ -2491,7 +2504,7 @@ function applyVisibility() {
   if (wp && walkMarker) wp.hidden = atlas;
   vis('pois', flat && S.visible.has('pois'));
   vis('pois-label', flat && S.visible.has('pois'));
-  for (const id of ['red-fill', 'red-line', 'study-line', 'massing-3d', 'selected-line', 'blocks-3d', 'blocks-line', 'mp-gardens', 'mp-plots', 'mp-open-f', 'mp-open-l', 'mp-land', 'mp-street-sel', 'mp-path-sel', 'mp-street-case', 'mp-street', 'mp-path', 'mp-islands', 'mp-homes-3d', 'mp-trees-3d', 'mp-trees-stroke-3d']) vis(id, !atlas);
+  for (const id of ['red-fill', 'red-line', 'study-line', 'massing-3d', 'selected-line', 'blocks-3d', 'blocks-line', 'mp-gardens', 'mp-drives', 'mp-plots', 'mp-open-f', 'mp-open-l', 'mp-land', 'mp-street-sel', 'mp-path-sel', 'mp-street-case', 'mp-street', 'mp-path', 'mp-islands', 'mp-homes-3d', 'mp-trees-3d', 'mp-trees-stroke-3d']) vis(id, !atlas);
   [...blockMarkers, ...streetMarkers].forEach((mk) => (mk.getElement().style.display = atlas ? 'none' : ''));
   vis('mp-homes-flat', false);
   applyMpStyle();
@@ -3776,7 +3789,7 @@ function siteContext() {
                 netDwellingsPerHa: sc.netDph != null ? r0(sc.netDph) : null,
                 populationEstimate: sc.population,
                 parkingSpacesEstimate: sc.parking,
-                parkingSpacesDrawn: { inCourts: sc.parkingDrawn.courts, inStreetBays: sc.parkingDrawn.bays, total: sc.parkingDrawn.total },
+                parkingSpacesDrawn: { onPlots: sc.parkingDrawn.onPlot, inCourts: sc.parkingDrawn.courts, inStreetBays: sc.parkingDrawn.bays, total: sc.parkingDrawn.total },
               },
               affordable: { homes: sc.affordable.homes, share: Math.round(sc.affordable.share * 100) / 100, targetPct: sc.affordable.targetPct },
               bedroomMix: sc.mix.map((m) => ({ bedrooms: m.beds === 4 ? '4+' : m.beds, homes: m.homes, share: Math.round(m.share * 100) / 100, targetPct: m.targetPct })),

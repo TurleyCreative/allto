@@ -94,17 +94,33 @@ export function parkingBays(plan: Plan): { id: string; kind: 'kerb' | 'tick'; li
 export const isOpenSpace = (t: OpenType) => t !== 'parking';
 export const openType = (id: OpenType) => OPEN_TYPES.find((t) => t.id === id) ?? OPEN_TYPES[0];
 
-export type HouseTypeId = 'terrace2' | 'terrace' | 'semi' | 'detached' | 'townhouse' | 'bungalow';
-export interface HouseType { id: HouseTypeId; label: string; frontageM: number; depthM: number; storeys: number; homes: number; beds: number; gapM: number; colour: string; parking: number }
+export type HouseTypeId =
+  | 'coach' | 'terrace2' | 'semi2' | 'bungalow' | 'terrace' | 'semi' | 'detached3' | 'townhouseInt' | 'bungalow3'
+  | 'detached' | 'detachedInt' | 'townhouse' | 'executive';
+/**
+ * Typical UK new-build house types, as volume housebuilders draw them. parking: spaces a home needs;
+ * typical: how it is usually parked; integral: garage spaces built into the footprint (not floor area).
+ */
+export interface HouseType {
+  id: HouseTypeId; label: string; frontageM: number; depthM: number; storeys: number; homes: number; beds: number; gapM: number; colour: string;
+  parking: number; typical: Exclude<HomeParking, 'type'>; integral?: number;
+}
 export const HOUSE_TYPES: HouseType[] = [
-  { id: 'terrace2', label: 'Terrace, 2 bed', frontageM: 4.8, depthM: 8.5, storeys: 2, homes: 1, beds: 2, gapM: 0, colour: '#f07d6e', parking: 1 },
-  { id: 'terrace', label: 'Terrace, 3 bed', frontageM: 5.5, depthM: 9, storeys: 2, homes: 1, beds: 3, gapM: 0, colour: '#e6262e', parking: 2 },
-  { id: 'semi', label: 'Semi-detached pair, 3 bed', frontageM: 11, depthM: 9, storeys: 2, homes: 2, beds: 3, gapM: 3, colour: '#ef5f5f', parking: 2 },
-  { id: 'detached', label: 'Detached, 4 bed', frontageM: 9.5, depthM: 9.5, storeys: 2, homes: 1, beds: 4, gapM: 3.5, colour: '#c43a3f', parking: 2 },
-  { id: 'townhouse', label: 'Townhouse, 4 bed, 3 storey', frontageM: 5.5, depthM: 10, storeys: 3, homes: 1, beds: 4, gapM: 0, colour: '#9c1c22', parking: 2 },
-  { id: 'bungalow', label: 'Bungalow, 2 bed', frontageM: 10, depthM: 8, storeys: 1, homes: 1, beds: 2, gapM: 3, colour: '#f7b6b6', parking: 1 },
+  { id: 'coach', label: 'Coach house, 1 bed over garages', frontageM: 6.5, depthM: 6.5, storeys: 2, homes: 1, beds: 1, gapM: 0, colour: '#f9c9b8', parking: 1, typical: 'integral', integral: 2 },
+  { id: 'terrace2', label: 'Terrace, 2 bed', frontageM: 4.8, depthM: 8.5, storeys: 2, homes: 1, beds: 2, gapM: 0, colour: '#f07d6e', parking: 1, typical: 'front' },
+  { id: 'semi2', label: 'Semi-detached pair, 2 bed', frontageM: 9.8, depthM: 8, storeys: 2, homes: 2, beds: 2, gapM: 2, colour: '#f49a8c', parking: 1, typical: 'side' },
+  { id: 'bungalow', label: 'Bungalow, 2 bed', frontageM: 10, depthM: 8, storeys: 1, homes: 1, beds: 2, gapM: 3, colour: '#f7b6b6', parking: 1, typical: 'side' },
+  { id: 'terrace', label: 'Terrace, 3 bed', frontageM: 5.5, depthM: 9, storeys: 2, homes: 1, beds: 3, gapM: 0, colour: '#e6262e', parking: 2, typical: 'front' },
+  { id: 'semi', label: 'Semi-detached pair, 3 bed', frontageM: 11, depthM: 9, storeys: 2, homes: 2, beds: 3, gapM: 3, colour: '#ef5f5f', parking: 2, typical: 'side' },
+  { id: 'detached3', label: 'Detached, 3 bed', frontageM: 8.5, depthM: 8.5, storeys: 2, homes: 1, beds: 3, gapM: 2, colour: '#d9534f', parking: 2, typical: 'side' },
+  { id: 'townhouseInt', label: 'Townhouse, 3 bed, integral garage', frontageM: 6, depthM: 10, storeys: 3, homes: 1, beds: 3, gapM: 0, colour: '#b5252b', parking: 2, typical: 'integral', integral: 1 },
+  { id: 'bungalow3', label: 'Bungalow, 3 bed', frontageM: 12, depthM: 9.5, storeys: 1, homes: 1, beds: 3, gapM: 3, colour: '#f3a3a3', parking: 2, typical: 'side' },
+  { id: 'detached', label: 'Detached, 4 bed', frontageM: 9.5, depthM: 9.5, storeys: 2, homes: 1, beds: 4, gapM: 3.5, colour: '#c43a3f', parking: 2, typical: 'garage' },
+  { id: 'detachedInt', label: 'Detached, 4 bed, integral garage', frontageM: 10.5, depthM: 9.5, storeys: 2, homes: 1, beds: 4, gapM: 2, colour: '#a8323a', parking: 2, typical: 'integral', integral: 1 },
+  { id: 'townhouse', label: 'Townhouse, 4 bed, 3 storey', frontageM: 5.5, depthM: 10, storeys: 3, homes: 1, beds: 4, gapM: 0, colour: '#9c1c22', parking: 2, typical: 'front' },
+  { id: 'executive', label: 'Detached, 5 bed, double garage', frontageM: 13.5, depthM: 10.5, storeys: 2, homes: 1, beds: 5, gapM: 4, colour: '#7a141a', parking: 3, typical: 'integral', integral: 2 },
 ];
-export const houseType = (id: HouseTypeId) => HOUSE_TYPES.find((t) => t.id === id) ?? HOUSE_TYPES[1];
+export const houseType = (id: HouseTypeId) => HOUSE_TYPES.find((t) => t.id === id) ?? HOUSE_TYPES.find((t) => t.id === 'terrace')!;
 /** Typical new-build: 2.5 m a storey plus a 0.3 m plinth (eaves 5.3 m for two storeys); a 35° gable roof spans the depth. */
 export const houseEave = (t: HouseType) => t.storeys * 2.5 + 0.3;
 export const houseRise = (t: HouseType) => (t.depthM / 2) * Math.tan((35 * Math.PI) / 180);
@@ -134,6 +150,9 @@ export interface Home {
   ridge: [Position, Position] | null; // ends of the roof ridge (null: a flat roof)
   streetId: string | null;
   tenure: Tenure;
+  drives?: Feature<Polygon>[]; // hard standing for cars on the plot
+  garages?: Feature<Polygon>[];
+  spaces?: number; // parking spaces on the plot (a garage counts as one)
 }
 /** clearRed / clear: where the existing roads, paths and buildings are taken away (the red line, drawn areas). */
 export interface Plan { streets: Street[]; open: OpenSpace[]; homes: Home[]; trees: Tree[]; clearRed: boolean; clear: { id: string; shape: Feature<Polygon> }[] }
@@ -327,7 +346,7 @@ export function upgradePlan(p: any): Plan {
   plan.clearRed = !!plan.clearRed;
   plan.clear = plan.clear ?? [];
   plan.trees = (plan.trees ?? []).map((t: any) => ({ ...t, scale: t.scale ?? 1 }));
-  plan.homes = plan.homes.map((h: any) => ({ ...h, type: HOUSE_TYPES.some((t) => t.id === h.type) ? h.type : 'terrace', plot: h.plot ?? h.shape, garden: h.garden ?? null, ridge: h.ridge ?? null, tenure: h.tenure ?? 'market' }));
+  plan.homes = plan.homes.map((h: any) => ({ ...h, type: HOUSE_TYPES.some((t) => t.id === h.type) ? h.type : 'terrace', plot: h.plot ?? h.shape, garden: h.garden ?? null, ridge: h.ridge ?? null, tenure: h.tenure ?? 'market', drives: h.drives ?? [], garages: h.garages ?? [], spaces: h.spaces ?? 0 }));
   return plan;
 }
 
@@ -502,20 +521,65 @@ function box(c: Position, axis: number, along: number, across: number): Feature<
   return turf.polygon([[...ring, ring[0]]]);
 }
 
-export interface HomeOpts { side: 'both' | 'left' | 'right'; setbackM: number; gardenM: number; gapM?: number }
+export type HomeParking = 'type' | 'none' | 'front' | 'side' | 'garage' | 'integral';
+export const HOME_PARKING: { id: HomeParking; label: string; note: string }[] = [
+  { id: 'type', label: 'As the house type', note: 'Each house type parks as it usually would: frontage parking for terraces, side drives for semis, garages for larger detached homes' },
+  { id: 'none', label: 'On street or in courts', note: 'No parking on the plot' },
+  { id: 'front', label: 'Driveway in front', note: 'Frontage parking: 2.6 m a space, at least 5.5 m deep (the front garden grows to fit)' },
+  { id: 'side', label: 'Driveway at the side', note: 'A 3.2 m drive beside each home, two cars nose to tail (the plot widens to fit)' },
+  { id: 'garage', label: 'Side driveway and garage', note: 'A side drive to a 3.2 × 6 m garage beside the home; the garage counts as a space' },
+  { id: 'integral', label: 'Integral garage and drive', note: 'A garage in the house, with a drive in front of it; the garage counts as a space' },
+];
+export interface HomeOpts { side: 'both' | 'left' | 'right'; setbackM: number; gardenM: number; gapM?: number; parking?: HomeParking }
+const DRIVE_W = 3.2, BAY_W = 2.6, BAY_L = 5, GARAGE_L = 6;
+/** Front gardens deep enough for a car when parking is in front. */
+const parkingOf = (t: HouseType, o: HomeOpts): Exclude<HomeParking, 'type'> => (!o.parking || o.parking === 'type' ? t.typical : o.parking);
+const setbackOf = (t: HouseType, o: HomeOpts) => (parkingOf(t, o) === 'front' || parkingOf(t, o) === 'integral' ? Math.max(o.setbackM, BAY_L + 0.5) : o.setbackM);
+/** Side drives add to each home's width: one per home (a pair has one each side). */
+const drivesWidth = (t: HouseType, o: HomeOpts) => (parkingOf(t, o) === 'side' || parkingOf(t, o) === 'garage' ? DRIVE_W * t.homes : 0);
 
 /** A home centred on c, its front facing `front` (a bearing), with its plot and rear garden. */
-function makeHome(c: Position, front: number, t: HouseType, o: HomeOpts, gap: number): Omit<Home, 'id' | 'streetId' | 'tenure'> {
-  const width = t.frontageM + gap;
+function makeHome(at: Position, front: number, t: HouseType, o: HomeOpts, gap: number): Omit<Home, 'id' | 'streetId' | 'tenure'> {
+  const setback = setbackOf(t, o), extra = drivesWidth(t, o), mode = parkingOf(t, o);
+  const width = t.frontageM + gap + extra;
+  // A point u metres towards the front and v metres across (to the right, facing the street) from the plot's centre line.
+  const pt = (base: Position, u: number, v: number) => {
+    const p = u ? turf.destination(base, Math.abs(u), u > 0 ? front : front + 180, { units: 'meters' }).geometry.coordinates : base;
+    return v ? turf.destination(p, Math.abs(v), v > 0 ? front + 90 : front - 90, { units: 'meters' }).geometry.coordinates : p;
+  };
+  // With one side drive, the home sits to one side of its plot and the drive takes the other.
+  const c = t.homes === 1 && extra ? pt(at, 0, -extra / 2) : at;
   const shape = box(c, front, t.depthM, t.frontageM);
-  const plotC = turf.destination(c, (o.setbackM - o.gardenM) / 2, front, { units: 'meters' }).geometry.coordinates;
-  const plot = box(plotC, front, o.setbackM + t.depthM + o.gardenM, width);
-  const garden = o.gardenM > 0.5 ? box(turf.destination(c, t.depthM / 2 + o.gardenM / 2, front + 180, { units: 'meters' }).geometry.coordinates, front, o.gardenM, width) : null;
+  const plotC = pt(at, (setback - o.gardenM) / 2, 0);
+  const plot = box(plotC, front, setback + t.depthM + o.gardenM, width);
+  const garden = o.gardenM > 0.5 ? box(pt(at, -(t.depthM / 2 + o.gardenM / 2), 0), front, o.gardenM, width) : null;
+  const drives: Feature<Polygon>[] = [], garages: Feature<Polygon>[] = [];
+  let spaces = 0;
+  const unitW = t.frontageM / t.homes;
+  for (let k = 0; k < t.homes; k++) {
+    // Each home's outer side: the right for a single home, the left then the right for a pair.
+    const dir = t.homes === 1 ? 1 : k === 0 ? -1 : 1;
+    if (mode === 'front' || mode === 'integral') {
+      // In front of the home (an integral garage's drive leads to its door); a wider drive takes two cars.
+      const n = mode === 'integral' ? Math.max(1, t.integral ?? 1) : unitW >= 6.5 ? 2 : 1, w = Math.min(unitW, n * BAY_W);
+      drives.push(box(pt(c, t.depthM / 2 + setback / 2, dir * (t.frontageM / 2 - w / 2)), front, setback, w));
+      spaces += n + (mode === 'integral' ? t.integral ?? 1 : 0);
+    } else if (mode === 'side' || mode === 'garage') {
+      const v = dir * (t.frontageM / 2 + DRIVE_W / 2);
+      const len = setback + t.depthM - (mode === 'garage' ? GARAGE_L : 0);
+      drives.push(box(pt(c, t.depthM / 2 + setback - len / 2, v), front, len, DRIVE_W));
+      spaces += Math.min(2, Math.max(1, Math.floor(len / BAY_L)));
+      if (mode === 'garage') {
+        garages.push(box(pt(c, -t.depthM / 2 + GARAGE_L / 2, v), front, GARAGE_L, DRIVE_W));
+        spaces += 1;
+      }
+    }
+  }
   const ridge: [Position, Position] = [
     turf.destination(c, t.frontageM / 2, front - 90, { units: 'meters' }).geometry.coordinates,
     turf.destination(c, t.frontageM / 2, front + 90, { units: 'meters' }).geometry.coordinates,
   ];
-  return { type: t.id, shape, plot, garden, ridge };
+  return { type: t.id, shape, plot, garden, ridge, drives, garages, spaces };
 }
 
 export interface Obstacles {
@@ -546,8 +610,8 @@ function blocked(plot: Feature<Polygon>, o: Obstacles, extra: Feature<Polygon>[]
 export function lineStreet(street: Street, streets: Street[], typeId: HouseTypeId, opts: HomeOpts, o: Obstacles, existing: Home[]): Home[] {
   const t = houseType(typeId);
   const gap = opts.gapM ?? t.gapM;
-  const step = t.frontageM + gap;
-  const offset = streetType(street.type).widthM / 2 + opts.setbackM + t.depthM / 2;
+  const step = t.frontageM + gap + drivesWidth(t, opts);
+  const offset = streetType(street.type).widthM / 2 + setbackOf(t, opts) + t.depthM / 2;
   const sides = street.roundabout ? [1] : opts.side === 'both' ? [1, -1] : opts.side === 'left' ? [-1] : [1];
   const placed: Home[] = [];
   const shapes = o.shapes.map((g) => ({ ...g, bbox: turf.bbox(g) }));
@@ -585,7 +649,7 @@ export function placeHome(at: Position, typeId: HouseTypeId, streets: Street[], 
       if (dist >= best || dist < 0.01) continue;
       best = dist;
       front = turf.bearing(at, np);
-      c = turf.destination(np, streetType(s.type).widthM / 2 + opts.setbackM + t.depthM / 2, front + 180, { units: 'meters' }).geometry.coordinates;
+      c = turf.destination(np, streetType(s.type).widthM / 2 + setbackOf(t, opts) + t.depthM / 2, front + 180, { units: 'meters' }).geometry.coordinates;
       // Square the home to the street: face straight across it.
       const i = Math.min(np.properties.index ?? 0, piece.length - 2);
       const along = turf.bearing(piece[i], piece[i + 1]);
@@ -633,7 +697,7 @@ export interface Schedule {
   /** Spaces needed for the homes (house types, apartments, visitors). */
   parking: number;
   /** Spaces drawn: in parking courts and in bays along streets with parking bays. */
-  parkingDrawn: { courts: number; bays: number; total: number };
+  parkingDrawn: { courts: number; bays: number; onPlot: number; total: number };
   affordable: { homes: number; share: number; targetPct: number; targetHomes: number };
   mix: { beds: 1 | 2 | 3 | 4; homes: number; share: number; targetPct: number }[];
   openVsBenchmark: { type: OpenType; label: string; providedHa: number; benchmarkHa: number }[];
@@ -677,13 +741,14 @@ function scheduleNow(plan: Plan, site: PolyF | null, apartmentHomes: number, apa
   for (const o of plan.open) openM2[o.type] = (openM2[o.type] ?? 0) + inSite(o.shape);
   const openTotal = Object.values(openM2).reduce((a, b) => a + (b ?? 0), 0); // parking courts are land too: they come off the net area
   const courts = Math.floor((openM2.parking ?? 0) / COURT_M2_PER_SPACE);
+  const onPlot = plan.homes.reduce((n, h) => n + (h.spaces ?? 0), 0);
   const bays = plan.streets.some((x) => x.type === 'parking') ? parkingBays(plan).filter((b) => b.kind === 'tick').length : 0; // a bay for each marking
   const siteM2 = site ? turf.area(site) : null;
   const netM2 = siteM2 != null ? Math.max(0, siteM2 - streetsM2 - openTotal) : null;
 
   const houses = HOUSE_TYPES.map((t) => {
     const n = plan.homes.filter((h) => h.type === t.id).length;
-    return { type: t.id, label: t.label, buildings: n, homes: n * t.homes, beds: t.beds, giaM2: n * t.frontageM * t.depthM * t.storeys };
+    return { type: t.id, label: t.label, buildings: n, homes: n * t.homes, beds: t.beds, giaM2: n * (t.frontageM * t.depthM * t.storeys - (t.integral ?? 0) * 3 * 6) }; // integral garages aren't floor area
   }).filter((h) => h.buildings);
   const houseHomes = houses.reduce((s, h) => s + h.homes, 0);
   const homes = houseHomes + apartmentHomes;
@@ -705,7 +770,7 @@ function scheduleNow(plan: Plan, site: PolyF | null, apartmentHomes: number, apa
     grossDph: siteM2 ? homes / (siteM2 / 10000) : null,
     netDph: netM2 ? homes / (netM2 / 10000) : null,
     parking,
-    parkingDrawn: { courts, bays, total: courts + bays },
+    parkingDrawn: { courts, bays, onPlot, total: courts + bays + onPlot },
     affordable: { homes: affHomes, share: homes ? affHomes / homes : 0, targetPct: targets.affordablePct, targetHomes: Math.ceil((homes * targets.affordablePct) / 100) },
     mix,
     openVsBenchmark,
@@ -755,15 +820,17 @@ export function planGeoJSON(plan: Plan, selected: string | null) {
       const colour = h.tenure === 'affordable' ? AFFORDABLE_COLOUR : t.colour;
       const props = { id: h.id, colour, wash: wash(colour), selected: h.id === selected, tenure: h.tenure };
       const walls = { ...h.shape, properties: { ...props, base: 0, top: h.ridge ? houseEave(t) : houseHeight(t) } };
-      return [walls, ...roofSlices(h, t).map((r) => ({ ...r.shape, properties: { ...props, base: r.base, top: r.top } }))];
+      const garages = (h.garages ?? []).map((g) => ({ ...g, properties: { ...props, colour: '#c9c4ba', wash: wash('#c9c4ba'), base: 0, top: 2.6 } }));
+      return [walls, ...roofSlices(h, t).map((r) => ({ ...r.shape, properties: { ...props, base: r.base, top: r.top } })), ...garages];
     }),
   );
+  const drives = fc(plan.homes.flatMap((h) => (h.drives ?? []).map((d) => ({ ...d, properties: { id: h.id } }))));
   const plots = fc([
     ...plan.homes.map((h) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: h.plot.geometry.coordinates[0] }, properties: { id: h.id } })),
     ...plan.homes.flatMap((h) => partyLines(h).map((l) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: l }, properties: { id: h.id } }))),
   ]);
   const gardens = fc(plan.homes.filter((h) => h.garden).map((h) => ({ ...h.garden!, properties: { id: h.id } })));
-  return { streets, land: fc(land ? [land] : []), islands, open, homes, plots, gardens };
+  return { streets, land: fc(land ? [land] : []), islands, open, homes, plots, gardens, drives };
 }
 
 /** Plot dividers for pairs, for the drawings and CAD. */
@@ -923,6 +990,8 @@ export function sketchGeoJSON(plan: Plan, extra: Feature<Polygon>[] = []) {
   for (const h of plan.homes) {
     outline([h.plot.geometry.coordinates[0]], h.id + 'p', { amp: 0.15, over: 0.6, passes: 1, w: 0.45 });
     outline([h.shape.geometry.coordinates[0]], h.id, { amp: 0.12, over: 0.9, passes: 2, w: 1 });
+    for (const [i, d] of (h.drives ?? []).entries()) outline([d.geometry.coordinates[0]], h.id + 'd' + i, { amp: 0.1, over: 0.5, passes: 1, w: 0.5 });
+    for (const [i, g] of (h.garages ?? []).entries()) outline([g.geometry.coordinates[0]], h.id + 'g' + i, { amp: 0.1, over: 0.7, passes: 2, w: 0.9 });
     if (h.ridge) {
       const F = frameAt(h.ridge[0]);
       add(lines, wobble([F.to(h.ridge[0]), F.to(h.ridge[1])], rng(hashOf(h.id + 'r')), 0.1, 0.5).map(F.from), 0.7, 0.7);
