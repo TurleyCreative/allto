@@ -19,7 +19,7 @@ ACCESS_TEAM_DOMAIN = "tbg-mands-stonehaven.cloudflareaccess.com"
 ACCESS_AUD = "a44614a48b6d41fb4f9241151152240545f00c786aaaefff9dfa95701a20f7ff"
 
 # Landstack's MCP server address (from Landstack), for planning and market data in Ultrahand. Its key is the secret LANDSTACK_KEY.
-# LANDSTACK_MCP_URL = "https://…"
+LANDSTACK_MCP_URL = "https://mcp.landstack.co.uk/mcp"
 # The header the key goes in, if not "Authorization: Bearer …":
 # LANDSTACK_AUTH_HEADER = "X-API-Key"
 

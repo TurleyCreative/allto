@@ -38,7 +38,11 @@ export class Mcp {
     }
     const sid = r.headers.get('mcp-session-id');
     if (sid) this.sid = sid;
-    if (r.status === 401 || r.status === 403) throw new Error('Landstack didn’t accept the key. Check LANDSTACK_KEY in the Worker’s secrets.');
+    if (r.status === 401 || r.status === 403) {
+      // How the server wants to be signed in to helps tell a wrong key from the wrong kind of key (an OAuth sign-in).
+      const how = r.headers.get('www-authenticate');
+      throw new Error(`Landstack didn’t accept the key. Check LANDSTACK_KEY in the Worker’s secrets.${how ? ` Landstack asks for: ${how.slice(0, 200)}` : ''}`);
+    }
     if (notify) return null;
     if (!r.ok) throw new Error(`Landstack answered ${r.status}`);
     const type = r.headers.get('content-type') || '';
