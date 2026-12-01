@@ -412,3 +412,34 @@ body.mp-mode #toast { bottom: 22px; }
 .ls-ref summary { cursor: pointer; color: var(--muted); }
 .ls-ref .row { margin-top: 6px; gap: 6px; }
 .ls-ref input { flex: 1 1 140px; min-width: 0; }
+
+/* ---------------------------------------------------------------- button sizes
+   Two heights, the same everywhere. Panel buttons (solid, ghost, outline): 38 px, 13 px text, 14 px each side.
+   Toolbar buttons (segments, view and tool tabs, map and viewer buttons, small card buttons): 32 px, 12.5 px text.
+   The rules above set colours and borders; these set the size. */
+:root { --btn-h: 38px; --btn-h-sm: 32px; --btn-pad: 14px; --btn-pad-sm: 10px; }
+.solid, .ghost, .outline,
+.mp-tools .row .solid, .mp-tools .row .ghost, .mp-ctx .ghost {
+  box-sizing: border-box; min-height: var(--btn-h); padding: 0 var(--btn-pad); font-size: 13px; line-height: 18px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center;
+}
+.solid { border: 1px solid var(--ink); }
+.solid.redbtn { border-color: var(--red); }
+.solid.picking { border-color: var(--blue); }
+.solid:disabled { border-color: transparent; }
+.mp-tools .row .solid, .mp-tools .row .ghost { flex: 1 1 auto; white-space: nowrap; }
+/* Small: one height for every toolbar-style button. */
+.walkbtn, .mp-btn, .pp-toolbar button, #card .nav .ghost, .ag-ctx .row .ghost, .rot .ask {
+  box-sizing: border-box; min-height: var(--btn-h-sm); height: auto; padding: 0 var(--btn-pad-sm); font-size: 12.5px; line-height: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.rot button { width: var(--btn-h-sm); height: var(--btn-h-sm); }
+.rot .ask { width: auto; }
+.mp-tabs button { box-sizing: border-box; min-height: var(--btn-h-sm); padding: 0 4px; line-height: 18px; }
+/* Segments sit inside a 1 px frame, so each button is 2 px shorter to come out at 32 px. */
+.seg button, .mp-bar .seg button { box-sizing: border-box; min-height: calc(var(--btn-h-sm) - 2px); padding: 0 var(--btn-pad-sm); line-height: 18px; }
+#mpUndo, #mpRedo { box-sizing: border-box; min-width: var(--btn-h-sm); min-height: var(--btn-h-sm); }
+/* Masterplan mode: the tool tabs keep their narrow sides so all six fit, and the side panels start below the top
+   toolbar (14 px + 46 px tall + 10 px), which is wider than the gap between them on most screens. */
+.mp-tabs button { padding-left: 2px; padding-right: 2px; }
+.mp-tools, .mp-right { top: 70px; }
