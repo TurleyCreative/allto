@@ -3908,6 +3908,11 @@ var landstack: ReturnType<typeof createLandstack> | undefined = createLandstack(
     if (el && landstack) ((el.innerHTML = landstack.html()), landstack.bind());
   },
 });
+// Back from connecting Landstack: say so, and tidy the address.
+if (new URLSearchParams(location.search).get('landstack') === 'connected') {
+  setTimeout(() => Allto?.notify?.('Landstack connected. Analyse a site, then Read from Landstack.'), 800);
+  history.replaceState(null, '', location.pathname + location.hash);
+}
 let mpExportT = 0;
 const r6 = (c: any): any => (typeof c[0] === 'number' ? [+c[0].toFixed(6), +c[1].toFixed(6)] : c.map(r6));
 function writeMpExport() {

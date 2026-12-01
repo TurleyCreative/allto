@@ -41,9 +41,22 @@ globalThis.fetch = async (url, init = {}) => {
     return Response.json({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', stop_reason: claudeStop, stop_sequence: null,
       content: [{ type: 'text', text: JSON.stringify(lastClaude.body.messages[0].content.length > 2 ? claudeTraced : claudeDraft) }], usage: { input_tokens: 1200, output_tokens: 300 } });
   }
+  // A stand-in Landstack sign-in service (OAuth with dynamic registration).
+  if (u === 'https://mcp.landstack.test/.well-known/oauth-protected-resource/mcp') return Response.json({ resource: 'https://mcp.landstack.test/mcp', authorization_servers: ['https://auth.landstack.test'] });
+  if (u === 'https://auth.landstack.test/.well-known/oauth-authorization-server') return Response.json({ issuer: 'https://auth.landstack.test', authorization_endpoint: 'https://auth.landstack.test/authorize', token_endpoint: 'https://auth.landstack.test/token', registration_endpoint: 'https://auth.landstack.test/register', scopes_supported: ['mcp'], code_challenge_methods_supported: ['S256'] });
+  if (u === 'https://auth.landstack.test/register') { oauth.registered = JSON.parse(init.body); return Response.json({ client_id: 'client-123', ...oauth.registered }, { status: 201 }); }
+  if (u === 'https://auth.landstack.test/token') {
+    const f = new URLSearchParams(String(init.body));
+    oauth.tokenCalls.push(Object.fromEntries(f));
+    if (f.get('grant_type') === 'authorization_code') {
+      const ok = f.get('code') === 'code-1' && f.get('client_id') === 'client-123' && f.get('code_verifier') && f.get('resource') === 'https://mcp.landstack.test/mcp';
+      return ok ? Response.json({ access_token: 'at-1', refresh_token: 'rt-1', expires_in: 3600, token_type: 'Bearer' }) : Response.json({ error: 'invalid_grant' }, { status: 400 });
+    }
+    if (f.get('grant_type') === 'refresh_token') return f.get('refresh_token') === 'rt-1' ? Response.json({ access_token: 'at-2', refresh_token: 'rt-2', expires_in: 3600 }) : Response.json({ error: 'invalid_grant' }, { status: 400 });
+  }
   if (u === 'https://mcp.landstack.test/mcp') {
     // A stand-in Landstack MCP server. Made-up figures in Landstack's answer shapes (real answers are licensed).
-    if (new Headers(init.headers).get('authorization') !== 'Bearer ls-test') return new Response('no', { status: 401 });
+    if (!['Bearer ls-test', 'Bearer at-1', 'Bearer at-2'].includes(new Headers(init.headers).get('authorization'))) return new Response('no', { status: 401, headers: { 'WWW-Authenticate': 'Bearer resource_metadata="https://mcp.landstack.test/.well-known/oauth-protected-resource/mcp"' } });
     const m = JSON.parse(init.body);
     if (m.method === 'initialize') return Response.json({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'stand-in' } } }, { headers: { 'Mcp-Session-Id': 'sess-1' } });
     if (!m.id) return new Response(null, { status: 202 });
@@ -58,6 +71,8 @@ globalThis.fetch = async (url, init = {}) => {
   return new Response('?', { status: 500 });
 };
 let landstackCalls = [];
+const oauth = { registered: null, tokenCalls: [] };
+const memoryKV = () => { const m = new Map(); return { get: async (k) => m.get(k) ?? null, put: async (k, v) => void m.set(k, v), delete: async (k) => void m.delete(k), _m: m }; };
 const LANDSTACK = {
   analyse_site: {
     location: { district_id: 7, district: 'Exampleshire', wards: ['Canal Ward'], wards_and_parishes: 'One ward.' },
@@ -297,6 +312,66 @@ await test('/landstack reads a red line from Landstack, digested, and only once 
   // other sites can't use it
   const other = await worker.fetch(req('/landstack', { method: 'POST', body, origin: 'https://evil.example' }), env);
   assert.equal(other.status, 403);
+});
+
+await test('Landstack sign-in: an admin connects once, everyone reads, the sign-in refreshes itself', async () => {
+  const kv = memoryKV();
+  const env = { ...base, LANDSTACK_MCP_URL: 'https://mcp.landstack.test/mcp', LANDSTACK_KV: kv };
+  const body = JSON.stringify({ wkt: 'POLYGON((404700 286900, 405000 286900, 405000 287200, 404700 287200, 404700 286900))' });
+  // nobody connected yet: Ultrahand is told, and who can connect
+  let r = await worker.fetch(req('/landstack', { method: 'POST', body }), env);
+  assert.equal(r.status, 401);
+  assert.deepEqual([(await r.json()).needsConnect, 1], [true, 1]);
+  const { cookie } = await unlock(env);
+  r = await worker.fetch(req('/landstack', { method: 'POST', body, cookie }), env);
+  assert.equal((await r.json()).canConnect, true);
+  // without the team key, no connecting
+  r = await worker.fetch(req('/landstack/connect?next=/ultrahand/index.html', { origin: null }), env);
+  assert.equal(r.status, 403);
+  // the admin starts the sign-in: allto registers its callback and sends them to Landstack
+  r = await worker.fetch(req('/landstack/connect?next=/ultrahand/index.html', { origin: null, cookie }), env);
+  assert.equal(r.status, 302);
+  const loc = new URL(r.headers.get('Location'));
+  assert.equal(loc.origin + loc.pathname, 'https://auth.landstack.test/authorize');
+  assert.deepEqual(oauth.registered.redirect_uris, [`${APP}/landstack/callback`]);
+  assert.equal(oauth.registered.token_endpoint_auth_method, 'none');
+  for (const [k, v] of [['client_id', 'client-123'], ['code_challenge_method', 'S256'], ['resource', 'https://mcp.landstack.test/mcp'], ['scope', 'mcp'], ['redirect_uri', `${APP}/landstack/callback`]]) assert.equal(loc.searchParams.get(k), v, k);
+  const stateCookie = r.headers.get('Set-Cookie').split(';')[0];
+  assert.match(r.headers.get('Set-Cookie'), /HttpOnly; Secure; SameSite=Lax/);
+  // a wrong state is refused
+  r = await worker.fetch(req(`/landstack/callback?code=code-1&state=nope`, { origin: null, cookie: `${cookie}; ${stateCookie}` }), env);
+  assert.equal(r.status, 400);
+  // Landstack sends them back: tokens stored (sealed), back to Ultrahand
+  r = await worker.fetch(req(`/landstack/callback?code=code-1&state=${loc.searchParams.get('state')}`, { origin: null, cookie: `${cookie}; ${stateCookie}` }), env);
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('Location'), `${APP}/ultrahand/index.html?landstack=connected`);
+  const stored = kv._m.get('shared-connection');
+  assert.ok(stored && !stored.includes('at-1') && !stored.includes('rt-1'), 'tokens are encrypted at rest');
+  assert.ok(oauth.tokenCalls[0].code_verifier);
+  // now anyone signed in to allto reads Landstack, without the key
+  landstackCalls = [];
+  r = await worker.fetch(req('/landstack', { method: 'POST', body }), env);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).site.district, 'Exampleshire');
+  const st = await (await worker.fetch(req('/landstack/status'), env)).json();
+  assert.deepEqual([st.connected, st.canConnect], [true, false]);
+  // when the access token runs out, it is refreshed and saved
+  const { unseal, seal } = await import('./src/landstack-auth.js');
+  const conn = await unseal(env, kv._m.get('shared-connection'));
+  kv._m.set('shared-connection', await seal(env, { ...conn, expires_at: Date.now() - 1000 }));
+  r = await worker.fetch(req('/landstack', { method: 'POST', body: JSON.stringify({ title_number: 'EX1' }) }), env);
+  assert.equal(r.status, 200);
+  assert.equal(oauth.tokenCalls.at(-1).grant_type, 'refresh_token');
+  assert.equal((await unseal(env, kv._m.get('shared-connection'))).access_token, 'at-2');
+  // only an admin can disconnect; then it's gone
+  r = await worker.fetch(req('/landstack/disconnect', { method: 'POST' }), env);
+  assert.equal(r.status, 403);
+  r = await worker.fetch(req('/landstack/disconnect', { method: 'POST', cookie }), env);
+  assert.equal(r.status, 200);
+  assert.equal(kv._m.size, 0);
+  // the client document for servers that take an https client id
+  const doc = await (await worker.fetch(req('/landstack/client.json', { origin: null }), env)).json();
+  assert.equal(doc.client_id, `${APP}/landstack/client.json`);
 });
 
 await test('health reports configuration without secrets', async () => {

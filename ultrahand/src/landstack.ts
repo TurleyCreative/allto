@@ -30,6 +30,7 @@ type State =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'off' }
+  | { status: 'connect'; canConnect: boolean; storeReady: boolean }
   | { status: 'error'; error: string }
   | { status: 'done'; data: LandstackDigest };
 
@@ -75,6 +76,7 @@ export function createLandstack(opts: { siteId: () => string; redLine: () => Fea
       const res = await fetch(new URL('../landstack', location.href).href, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
       const j = await res.json().catch(() => ({}));
       if (res.status === 503 && j.notConfigured) state = { status: 'off' };
+      else if (res.status === 401 && j.needsConnect) state = { status: 'connect', canConnect: !!j.canConnect, storeReady: j.storeReady !== false };
       else if (!res.ok || !j.ok) state = { status: 'error', error: j.error || `The allto Worker answered ${res.status}.` };
       else {
         state = { status: 'done', data: j };
@@ -101,7 +103,13 @@ export function createLandstack(opts: { siteId: () => string; redLine: () => Fea
     let body = '';
     if (state.status === 'idle') body = intro + ask;
     else if (state.status === 'loading') body = `<p class="muted">Reading Landstack… this usually takes 10 to 30 seconds.</p>`;
-    else if (state.status === 'off') body = `<p class="muted">Landstack isn’t connected to allto yet. Once the Worker has the Landstack address and key, this reads the site in one click.</p>`;
+    else if (state.status === 'off') body = `<p class="muted">Landstack isn’t set up on allto yet.</p>`;
+    else if (state.status === 'connect')
+      body = !state.storeReady
+        ? `<p class="muted">Landstack can’t be connected until the allto Worker has its store for the connection (see the setup notes).</p>`
+        : state.canConnect
+          ? `<p class="muted">Landstack isn’t connected yet. Connect it once with your Landstack login and everyone at Turley can read sites here.</p><div class="row wrap"><button class="solid" id="lsConnect">Connect Landstack</button></div>`
+          : `<p class="muted">Landstack isn’t connected yet. Ask an allto admin to connect it.</p>`;
     else if (state.status === 'error') body = `<p class="muted">${esc(state.error)}</p>` + ask;
     else {
       const red = redBody();
@@ -112,6 +120,18 @@ export function createLandstack(opts: { siteId: () => string; redLine: () => Fea
   }
 
   function bind() {
+    document.getElementById('lsConnect')?.addEventListener('click', () => {
+      location.href = new URL(`../landstack/connect?next=${encodeURIComponent(location.pathname)}`, location.href).href;
+    });
+    document.getElementById('lsManage')?.addEventListener('click', async () => {
+      const st = await fetch(new URL('../landstack/status', location.href).href, { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+      if (!st) return;
+      if (!st.canConnect) return alert(`Landstack is connected${st.by ? ` by ${st.by}` : ''}. Only an allto admin can change it.`);
+      if (!confirm(`Landstack is connected${st.by ? ` with ${st.by}’s login` : ''}${st.at ? ` since ${new Date(st.at).toLocaleDateString('en-GB')}` : ''}. Disconnect it? Nobody can read Landstack here until it’s connected again.`)) return;
+      await fetch(new URL('../landstack/disconnect', location.href).href, { method: 'POST', credentials: 'same-origin' });
+      state = { status: 'idle' };
+      opts.onChange();
+    });
     document.getElementById('lsRead')?.addEventListener('click', () => {
       const b = redBody();
       if (b) read(b);
@@ -201,6 +221,6 @@ function render(d: LandstackDigest): string {
     out.push(`<h5>Ownership</h5><p>${d.ownership.titles} Land Registry title${d.ownership.titles > 1 ? 's' : ''}${d.ownership.owners.length ? `, including ${d.ownership.owners.map((o) => esc(o.name)).join(', ')}` : ''}.</p>`);
 
   const errs = Object.keys(d.errors || {});
-  out.push(`<p class="fine muted">Landstack, read ${new Date(d.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${d.cached ? ' (from earlier today)' : ''}${errs.length ? `. Not available this time: ${errs.join(', ')}` : ''}. Licensed to Turley: for internal use, not for consultation pages.</p>`);
+  out.push(`<p class="fine muted">Landstack, read ${new Date(d.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${d.cached ? ' (from earlier today)' : ''}${errs.length ? `. Not available this time: ${errs.join(', ')}` : ''}. Licensed to Turley: for internal use, not for consultation pages. <button class="link" id="lsManage">Manage the Landstack connection</button></p>`);
   return out.join('');
 }

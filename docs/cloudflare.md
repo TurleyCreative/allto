@@ -40,14 +40,18 @@ The Worker also checks the Access login itself before issuing agent tokens, so n
 5. **Mapbox.** In your Mapbox account, add `https://allto.chris-hemsley.workers.dev` to the token's allowed URLs.
 6. **Landstack in Ultrahand** (optional). Ultrahand's *Planning and market · Landstack* panel reads planning history,
    policy, constraints, connectivity, people, market, energy, biodiversity baseline and ownership for the red line,
-   through the Worker's `/landstack` route, which talks to Landstack's MCP server. From Landstack, ask for:
-   the **MCP server address** for your account and a **key** for server-to-server use (not a personal sign-in that
-   expires), and which header the key goes in. Then:
-   - In `workers/allto/wrangler.toml`, set `LANDSTACK_MCP_URL` to the address (it is not secret). If the key does not
-     go in `Authorization: Bearer …`, also set `LANDSTACK_AUTH_HEADER` (e.g. `X-API-Key`). Push; the action redeploys.
-   - Cloudflare: add the secret `LANDSTACK_KEY` (as in step 2).
-   `/health` shows `landstack: ready` once both are in. Answers are cached for a day per site. Landstack's data is
-   licensed to Turley: the panel is for staff, and nothing from it goes into exports or consultation pages.
+   through the Worker, from Landstack's MCP server (`LANDSTACK_MCP_URL`, already set to `https://mcp.landstack.co.uk/mcp`).
+   Landstack signs in with OAuth only (no keys). An admin connects once with their Landstack login and the whole team
+   uses that connection; the tokens are kept, encrypted, in a Workers KV store and refresh themselves.
+   - **The store.** Cloudflare: *Storage & Databases > Workers KV > Create*, name `allto-landstack`. Copy its **ID**
+     into `workers/allto/wrangler.toml` where it says `LANDSTACK_KV` (uncomment those three lines) and push.
+   - **Who may connect** (optional): a secret `LANDSTACK_ADMINS` with the admins' emails, comma separated. Without it,
+     anyone who has unlocked allto with the team key can connect or disconnect Landstack.
+   - **Connect.** In Ultrahand, analyse any site, then *Read from Landstack > Connect Landstack*, and sign in to
+     Landstack. You come back to Ultrahand; from then on anyone at Turley can read sites.
+   - `/health` shows `landstack: sign-in (store ready)` once the store is bound. *Manage the Landstack connection*
+     (under the panel) shows who connected it and disconnects. Answers are cached for a day per site. Nothing from
+     Landstack goes into exports or consultation pages.
 7. **Retire the public copy.** Once allto works on Cloudflare: GitHub *allto > Settings > Pages* > unpublish, so the
    GitHub Pages copy (open to anyone) goes away. The old `allto-agent-token` Worker can then be deleted.
 

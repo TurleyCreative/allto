@@ -1,3 +1,5 @@
+import { accessToken, canConnect } from './landstack-auth.js';
+
 /**
  * Landstack for Ultrahand: planning history, policy, constraints, connectivity, people, market, energy,
  * biodiversity baseline and ownership for a red line, read from Landstack's MCP server.
@@ -6,8 +8,9 @@
  *                  { application_number, district? } or { title_number }   a site Landstack already knows
  *  -> { ok, at, site, sections: { planning, policy, constraints, movement, people, market, energy, nature, ownership }, errors }
  *
- * Settings: LANDSTACK_MCP_URL (var: the MCP server address Landstack gives you), LANDSTACK_KEY (secret).
- * The key goes in "Authorization: Bearer …" unless LANDSTACK_AUTH_HEADER names another header (e.g. X-API-Key).
+ * Settings: LANDSTACK_MCP_URL (var). Sign-in: the shared connection an admin makes through /landstack/connect
+ * (src/landstack-auth.js, kept in the LANDSTACK_KV store). A static key (LANDSTACK_KEY secret, sent as
+ * "Authorization: Bearer …" or in LANDSTACK_AUTH_HEADER) is used instead when set, for servers that issue keys.
  *
  * Landstack's data is licensed to the account: this route only serves signed-in Turley staff (the Worker's
  * Access check runs first), answers are cached for a day so repeat looks don't cost more calls, and nothing
@@ -41,7 +44,7 @@ export class Mcp {
     if (r.status === 401 || r.status === 403) {
       // How the server wants to be signed in to helps tell a wrong key from the wrong kind of key (an OAuth sign-in).
       const how = r.headers.get('www-authenticate');
-      throw new Error(`Landstack didn’t accept the key. Check LANDSTACK_KEY in the Worker’s secrets.${how ? ` Landstack asks for: ${how.slice(0, 200)}` : ''}`);
+      throw Object.assign(new Error(`Landstack didn’t accept the sign-in.${how ? ` Landstack asks for: ${how.slice(0, 200)}` : ''}`), { unauthorised: true });
     }
     if (notify) return null;
     if (!r.ok) throw new Error(`Landstack answered ${r.status}`);
@@ -186,9 +189,10 @@ async function cacheKey(ref) {
   return new Request(`https://landstack.allto.cache/${[...h].map((b) => b.toString(16).padStart(2, '0')).join('')}`);
 }
 
-export async function landstackSite(request, env, json, headers) {
+export async function landstackSite(request, env, json, headers, { login = {}, unlocked = false } = {}) {
   if (request.method !== 'POST') return json({ error: 'Use POST' }, 405, headers);
-  if (!env.LANDSTACK_MCP_URL || !env.LANDSTACK_KEY) return json({ error: 'Landstack isn’t connected to allto yet.', notConfigured: true }, 503, headers);
+  if (!env.LANDSTACK_MCP_URL) return json({ error: 'Landstack isn’t set up on allto yet.', notConfigured: true }, 503, headers);
+  const notConnected = () => json({ error: 'Landstack isn’t connected yet.', needsConnect: true, canConnect: canConnect(env, login, unlocked), storeReady: !!env.LANDSTACK_KV }, 401, headers);
   const ref = siteRef(await request.json().catch(() => null));
   if (!ref) return json({ error: 'Send a red line as a British National Grid polygon (wkt), or a planning reference or title number.' }, 400, headers);
 
@@ -199,14 +203,28 @@ export async function landstackSite(request, env, json, headers) {
     if (hit) return json({ ...(await hit.json()), cached: true }, 200, headers);
   }
 
-  const mcp = new Mcp(env.LANDSTACK_MCP_URL, env.LANDSTACK_KEY, env.LANDSTACK_AUTH_HEADER || 'Authorization');
-  const errors = {};
-  const call = (section, name, args) => mcp.tool(name, args).catch((e) => ((errors[section] = e.message || String(e)), null));
+  // The token: a static key if the Worker has one, else the shared connection (refreshed when it runs out).
+  const tokenNow = async (force) => (env.LANDSTACK_KEY ? env.LANDSTACK_KEY : env.LANDSTACK_KV ? accessToken(env, { force }) : null);
+  let token = await tokenNow(false);
+  if (!token) return notConnected();
+  const header = env.LANDSTACK_KEY ? env.LANDSTACK_AUTH_HEADER || 'Authorization' : 'Authorization';
+  let mcp = new Mcp(env.LANDSTACK_MCP_URL, token, header);
   try {
     await mcp.init();
   } catch (e) {
-    return json({ error: e.message || String(e) }, 502, headers);
+    if (!e.unauthorised) return json({ error: e.message || String(e) }, 502, headers);
+    // Refused: refresh the sign-in once and try again.
+    token = env.LANDSTACK_KEY ? null : await tokenNow(true);
+    if (!token) return env.LANDSTACK_KEY ? json({ error: 'Landstack didn’t accept the key. Check LANDSTACK_KEY in the Worker’s secrets.' }, 502, headers) : notConnected();
+    mcp = new Mcp(env.LANDSTACK_MCP_URL, token, header);
+    try {
+      await mcp.init();
+    } catch (e2) {
+      return e2.unauthorised ? notConnected() : json({ error: e2.message || String(e2) }, 502, headers);
+    }
   }
+  const errors = {};
+  const call = (section, name, args) => mcp.tool(name, args).catch((e) => ((errors[section] = e.message || String(e)), null));
   const [site, transport, people, nature, energy, lnrs] = await Promise.all([
     call('site', 'analyse_site', { ...ref, comparables_radius_m: 500 }),
     call('movement', 'get_transport', { ...ref, kinds: ['public_transport', 'national_connectivity'], limit: 8 }),
