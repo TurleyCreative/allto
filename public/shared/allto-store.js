@@ -90,6 +90,14 @@
     flush: function () { return new Promise(function (r) { if (pending === 0) r(); else flushWaiters.push(r); }); },
     /** True when the big entries are in IndexedDB. */
     get usingDB() { return !!db; },
+    /**
+     * Stop any writes to the project's entries (keys matching `re`) until the page reloads, so a pending
+     * autosave can't put back a project that has just been cleared or replaced.
+     */
+    freeze: function (re) {
+      var set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (this === ls && re.test(String(k))) return; return set.call(this, k, v); };
+    },
   };
 
   if (!ls || !proto || !window.indexedDB || !lenGet) return ready();

@@ -38,7 +38,17 @@ The Worker also checks the Access login itself before issuing agent tokens, so n
 4. **Let the Worker check the login too.** In `workers/allto/wrangler.toml`, set `ACCESS_TEAM_DOMAIN` and
    `ACCESS_AUD` (they are not secret) and push; the action redeploys.
 5. **Mapbox.** In your Mapbox account, add `https://allto.chris-hemsley.workers.dev` to the token's allowed URLs.
-6. **Retire the public copy.** Once allto works on Cloudflare: GitHub *allto > Settings > Pages* > unpublish, so the
+6. **Landstack in Ultrahand** (optional). Ultrahand's *Planning and market · Landstack* panel reads planning history,
+   policy, constraints, connectivity, people, market, energy, biodiversity baseline and ownership for the red line,
+   through the Worker's `/landstack` route, which talks to Landstack's MCP server. From Landstack, ask for:
+   the **MCP server address** for your account and a **key** for server-to-server use (not a personal sign-in that
+   expires), and which header the key goes in. Then:
+   - In `workers/allto/wrangler.toml`, set `LANDSTACK_MCP_URL` to the address (it is not secret). If the key does not
+     go in `Authorization: Bearer …`, also set `LANDSTACK_AUTH_HEADER` (e.g. `X-API-Key`). Push; the action redeploys.
+   - Cloudflare: add the secret `LANDSTACK_KEY` (as in step 2).
+   `/health` shows `landstack: ready` once both are in. Answers are cached for a day per site. Landstack's data is
+   licensed to Turley: the panel is for staff, and nothing from it goes into exports or consultation pages.
+7. **Retire the public copy.** Once allto works on Cloudflare: GitHub *allto > Settings > Pages* > unpublish, so the
    GitHub Pages copy (open to anyone) goes away. The old `allto-agent-token` Worker can then be deleted.
 
 ## Day to day

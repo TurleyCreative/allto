@@ -1,6 +1,7 @@
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
+import { createLandstack } from './landstack';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 import * as turf from '@turf/turf';
 import * as SunCalc from 'suncalc';
@@ -2517,6 +2518,7 @@ function renderSummary() {
     ${accessHTML()}
     ${terrainHTML()}
     ${peopleHTML()}
+    <div id="lsWrap">${landstack ? landstack.html() : ''}</div>
     <h4>On the red line</h4>
     ${onRed.length ? onRed.map((f) => `<div class="desig"><span class="sw" style="background:${colorOf(f.properties?.dataset)}"></span><a href="${entityUrl(f)}" target="_blank">${esc(describe(f))}</a></div>`).join('') : `<p class="muted">${S.red ? 'No designations touch the red line.' : 'No red line drawn.'}</p>`}
     <h4>Getting about</h4>
@@ -2524,6 +2526,7 @@ function renderSummary() {
     <p>${buses} bus stops within 400 m</p>`;
   $('#drawAnother').onclick = () => resetAll(false);
   bindTerrain();
+  landstack?.bind();
 }
 
 // ---------------------------------------------------------------- surface water and public transport access
@@ -3711,7 +3714,8 @@ function siteContext() {
             };
           })()
         : null,
-    sources: ['Heights and ground levels: Environment Agency LIDAR 1 m (where measured)', 'Buildings and streets: OpenStreetMap via Mapbox', 'Designations: planning.data.gov.uk', 'Places: OpenStreetMap', 'Walking: street network at 4.8 km/h'],
+    planningAndMarket: landstack?.context() ?? null,
+    sources: ['Heights and ground levels: Environment Agency LIDAR 1 m (where measured)', 'Buildings and streets: OpenStreetMap via Mapbox', 'Designations: planning.data.gov.uk', 'Places: OpenStreetMap', 'Walking: street network at 4.8 km/h', ...(landstack?.status === 'done' ? ['Planning history, policy, market, energy, biodiversity baseline and ownership: Landstack (licensed to Turley; internal use)'] : [])],
     caveats: ['Heights are from OpenStreetMap where recorded; others are drawn at 6 m.', 'Floor areas and plot ratios are estimates at 3.2 m a storey.', 'Drawn from open data: not a measured survey or a flood risk assessment.'],
   };
 }
@@ -3893,6 +3897,17 @@ $('#siteDel').onclick = () => {
   loadSite(ix.current);
 };
 renderSites();
+// Planning and market from Landstack, kept per site (the panel sits in the analysis summary).
+// var, not let: the summary can be drawn before this line runs, and then simply has no panel yet.
+// eslint-disable-next-line no-var
+var landstack: ReturnType<typeof createLandstack> | undefined = createLandstack({
+  siteId: () => sitesIdx().current,
+  redLine: () => S.red,
+  onChange: () => {
+    const el = document.getElementById('lsWrap');
+    if (el && landstack) ((el.innerHTML = landstack.html()), landstack.bind());
+  },
+});
 let mpExportT = 0;
 const r6 = (c: any): any => (typeof c[0] === 'number' ? [+c[0].toFixed(6), +c[1].toFixed(6)] : c.map(r6));
 function writeMpExport() {

@@ -64,6 +64,7 @@ The example site in `public/examples/` keeps its Mapbox token out of git as `__M
 - **Building passport**, selection with a leader line, sun and shadow, **sun study sheet** (21 March, June, December at 9, 12, 15) with a sun-path diagram
 - **Drawings:** axonometric, atlas sheet, plan and sun study (SVG); site section (SVG); CAD plan (DXF on British National Grid); 3D model (OBJ)
 - **Land Registry parcels** (INSPIRE index polygons) as a layer, through the allto Worker
+- **Planning and market from Landstack** (once connected, see [docs/cloudflare.md](docs/cloudflare.md)): planning history, policy, constraints, connectivity, people, market, energy, biodiversity baseline and ownership for the red line
 - **Ask about this site:** a Copilot Studio agent with the site already in hand. Setup: [docs/agent](docs/agent/README.md); Worker: [workers/agent-token](workers/agent-token)
 
 Open data used: OpenStreetMap (via Mapbox), planning.data.gov.uk, Environment Agency LIDAR and surface water (OGL), ONS and Nomis (Census 2021, OGL), MHCLG English Indices of Deprivation 2019 (OGL), HM Land Registry INSPIRE Index Polygons.

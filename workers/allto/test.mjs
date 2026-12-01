@@ -41,7 +41,46 @@ globalThis.fetch = async (url, init = {}) => {
     return Response.json({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', stop_reason: claudeStop, stop_sequence: null,
       content: [{ type: 'text', text: JSON.stringify(lastClaude.body.messages[0].content.length > 2 ? claudeTraced : claudeDraft) }], usage: { input_tokens: 1200, output_tokens: 300 } });
   }
+  if (u === 'https://mcp.landstack.test/mcp') {
+    // A stand-in Landstack MCP server. Made-up figures in Landstack's answer shapes (real answers are licensed).
+    if (new Headers(init.headers).get('authorization') !== 'Bearer ls-test') return new Response('no', { status: 401 });
+    const m = JSON.parse(init.body);
+    if (m.method === 'initialize') return Response.json({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'stand-in' } } }, { headers: { 'Mcp-Session-Id': 'sess-1' } });
+    if (!m.id) return new Response(null, { status: 202 });
+    assert.equal(new Headers(init.headers).get('mcp-session-id'), 'sess-1');
+    landstackCalls.push([m.params.name, m.params.arguments]);
+    const out = LANDSTACK[m.params.name] ?? {};
+    const body = { jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } };
+    // Some answers come as server-sent events, some as plain JSON.
+    if (m.params.name === 'analyse_site') return new Response(`event: message\ndata: ${JSON.stringify(body)}\n\n`, { headers: { 'Content-Type': 'text/event-stream' } });
+    return Response.json(body);
+  }
   return new Response('?', { status: 500 });
+};
+let landstackCalls = [];
+const LANDSTACK = {
+  analyse_site: {
+    location: { district_id: 7, district: 'Exampleshire', wards: ['Canal Ward'], wards_and_parishes: 'One ward.' },
+    subject_site: { area_ha: 12.5 },
+    planning_applications: { on_site_count: 9, on_site_major_count: 1, surrounding_major_count: 2, surrounding_minor_count: 30,
+      on_site_major: [{ application_reference: '20/00001/OUT', notes: 'Outline for up to 300 homes and a park', application_type: 'Outline', decision: 'GRANTED', decision_date: '2021-03-01', residential_units_to_be_built: 300, url: 'https://planning.example/20-00001' }],
+      surrounding_major: [{ application_reference: '24/00002/FUL', notes: 'A school extension', application_type: 'Full', decision: 'PENDING' }] },
+    planning_policy: { by_category: { Allocations: [{ title: 'Adopted Allocations — Canal Quarter', local_plan_name: 'Example Local Plan', site_coverage_pct: 96.5 }], 'Open / Green Space': [{ title: 'Green Corridor', local_plan_name: 'Example Local Plan', site_coverage_pct: 8 }] } },
+    constraints: { by_type: { listed_buildings: [{ name: 'Lock keeper’s cottage', grade: 'II' }], aqma: [{ name: 'Example AQMA', site_coverage_pct: 100 }], floodzone_3: [] } },
+    settlement_boundaries: { within_boundary: true, total: 1 },
+    article_4_directions: [{ title: 'Citywide HMO' }],
+    cil_charging_areas: { summary: 'In Example — Zone B.' },
+    titles: [{ name: 'EXAMPLE HOMES LIMITED' }, { name: 'EXAMPLE HOMES LIMITED' }, { name: 'CANAL TRUST' }, { name: null }],
+    comparables: { residential: { radius_m: 500, summary: { count: 120, median_per_sqft: '310.5', earliest_date: '2023-12-01' } }, listings: { radius_m: 500, summary: { count: 80, median_per_sqm: '3100' } } },
+  },
+  get_transport: { summary: 'Bus stop on the site.', stops_by_mode: { bus_coach: 40 }, rail_stations: [{ name: 'Example Central', mode: 'rail', distance_m: 900.4, trains_per_hour: 12 }],
+    national_connectivity: [{ output_area: 'E0001', geometry_coverage_pct: 70, overall: { overall: 80.1 }, walking: { overall: 77, education: 60.5, shopping: 70 } }, { output_area: 'E0002', geometry_coverage_pct: 0.4, overall: { overall: 70 }, walking: { overall: 60 } }] },
+  get_demographics: { areas: [{ loc_code: 'E02000001', name: 'Example 001', site_coverage_pct: 100, population_total: 9000, median_household_income: 41000, employment_rate: 58.2, household_single_parent_family: 12.1, deprivation_none: 40 }] },
+  get_site_bng: { habitats: [{ habitat_type: 'Urban - Developed land; sealed surface', distinctiveness_band: 'very low', area_ha: 10, share_of_geometry_pct: 80 }], hedgerows_and_watercourses: [{ form: 'canal', distinctiveness_band: 'medium', length_m: 210.6 }] },
+  get_energy_infrastructure: { summary: 'Two cables cross the site.', dno: { name: 'Example DNO' }, items: [{ kind: 'substations', name: 'Example Primary', distance_m: 1200, demand_headroom: 25.5 }, { kind: 'power_lines', distance_m: 0 }, { kind: 'power_lines', distance_m: 0 }, { kind: 'power_lines', distance_m: 40 }] },
+  get_nature_recovery_strategies: { strategies: [{ name: 'Example LNRS', status: 'In preparation' }] },
+  get_five_year_supply: { published_supply: [{ projected_supply: 5.4, supply_date: '2025-04-01' }], housing_delivery: [{ year_range: '2023-24', delivery_pct: 90 }, { year_range: '2024-25', delivery_pct: 70, consequence: 'Buffer' }] },
+  get_affordable_housing_policy: { items: [{ above_dwelling_threshold: 30, policy: 'Policy H5' }] },
 };
 const ASSETS = { fetch: async (req) => new Response(`file ${new URL(req.url).pathname}`, { headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public, max-age=60' } }) };
 const base = { ALLOWED_ORIGINS: PAGES, DIRECTLINE_DOMAIN: 'https://europe.directline.botframework.com', DIRECTLINE_SECRET: 's3cret', TEAM_KEY: 'open sesame', ASSETS };
@@ -215,6 +254,49 @@ await test('/draft-masterplan reads a drawing through Claude, and only with the 
   assert.match(content[2].text, /0 #fdfefc 17%; 1 #7fc0b4 3%$/);
   assert.match(lastClaude.body.system, /numbered swatches/);
   assert.ok(lastClaude.body.output_config.format.schema.properties.colours);
+});
+
+await test('/landstack reads a red line from Landstack, digested, and only once it is connected', async () => {
+  const wkt = 'POLYGON((404700 286900, 405000 286900, 405000 287200, 404700 287200, 404700 286900))';
+  const body = JSON.stringify({ wkt });
+  const off = await worker.fetch(req('/landstack', { method: 'POST', body }), base);
+  assert.equal(off.status, 503);
+  assert.equal((await off.json()).notConfigured, true);
+  const env = { ...base, LANDSTACK_MCP_URL: 'https://mcp.landstack.test/mcp', LANDSTACK_KEY: 'ls-test' };
+  const bad = await worker.fetch(req('/landstack', { method: 'POST', body: JSON.stringify({ wkt: 'POLYGON((-2.2 53.4, -2.1 53.4, -2.1 53.5, -2.2 53.4))' }) }), env);
+  assert.equal(bad.status, 400, 'latitude and longitude are refused');
+  landstackCalls = [];
+  const r = await worker.fetch(req('/landstack', { method: 'POST', body }), env);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.deepEqual(Object.keys(j.errors), []);
+  assert.equal(j.site.district, 'Exampleshire');
+  assert.equal(j.planning.major[0].ref, '20/00001/OUT');
+  assert.equal(j.planning.major[0].homes, 300);
+  assert.equal(j.policy.policies[0].name, 'Adopted Allocations — Canal Quarter');
+  assert.equal(j.policy.settlement, 'within');
+  assert.deepEqual([j.policy.affordable.pct, j.policy.supply.years, j.policy.delivery.pct], [30, 5.4, 70]);
+  assert.deepEqual(j.constraints.map((c) => c.type), ['listed_buildings', 'aqma']);
+  assert.equal(j.movement.connectivity.length, 1, 'slivers under 1% left out');
+  assert.deepEqual(j.movement.connectivity[0].weakest, ['education', 60.5]);
+  assert.equal(j.people[0].income, 41000);
+  assert.deepEqual([j.market.sales.medianPerSqft, j.market.listings.medianPerSqm], [310.5, 3100]);
+  assert.deepEqual([j.energy.crossing, j.energy.substations[0].headroomMVA], [2, 25.5]);
+  assert.equal(j.nature.linear[0].m, 211);
+  assert.deepEqual(j.ownership, { titles: 4, owners: [{ name: 'EXAMPLE HOMES LIMITED', titles: 2 }, { name: 'CANAL TRUST', titles: 1 }] });
+  const names = landstackCalls.map((c) => c[0]).sort();
+  assert.deepEqual(names, ['analyse_site', 'get_affordable_housing_policy', 'get_demographics', 'get_energy_infrastructure', 'get_five_year_supply', 'get_nature_recovery_strategies', 'get_site_bng', 'get_transport']);
+  assert.equal(landstackCalls.find((c) => c[0] === 'analyse_site')[1].wkt, wkt);
+  assert.equal(landstackCalls.find((c) => c[0] === 'get_five_year_supply')[1].district_id, 7);
+  // a planning reference works too; a wrong key is reported plainly
+  const byRef = await worker.fetch(req('/landstack', { method: 'POST', body: JSON.stringify({ application_number: '20/00001/OUT' }) }), env);
+  assert.equal((await byRef.json()).ref, '20/00001/OUT');
+  const wrong = await worker.fetch(req('/landstack', { method: 'POST', body }), { ...env, LANDSTACK_KEY: 'nope' });
+  assert.equal(wrong.status, 502);
+  assert.match((await wrong.json()).error, /didn’t accept the key/);
+  // other sites can't use it
+  const other = await worker.fetch(req('/landstack', { method: 'POST', body, origin: 'https://evil.example' }), env);
+  assert.equal(other.status, 403);
 });
 
 await test('health reports configuration without secrets', async () => {

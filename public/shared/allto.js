@@ -47,6 +47,35 @@
   var FILE_KEYS = ['allto:project', 'consultation_builder_project', 'ultrahand:last', 'ultrahand:mp-export'];
   var FILE_PREFIXES = ['present:project', 'ultrahand:site', 'ultrahand:mp-export:', 'ultrahand:ref:'];
   var flushers = [];
+  // Everything that belongs to a project, for starting a new one (fileKeys plus caches that aren't saved in files).
+  var PROJECT_KEY_RE = /^(allto:project$|consultation_builder_project$|ultrahand:last$|ultrahand:mp-export|ultrahand:site|ultrahand:ref:|ultrahand:landstack:|present:project)/;
+  function extraProjectKeys() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && /^ultrahand:landstack:/.test(k)) out.push(k); }
+    } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  /** The New project question: save first, start new without saving, or cancel. */
+  var DIALOG_CSS = '.allto-dialog { position: fixed; inset: 0; z-index: 10000; background: rgba(20, 20, 20, 0.45); display: grid; place-items: center; padding: 16px; font-family: \'Plus Jakarta Sans\', system-ui, sans-serif; } .allto-dialog__card { background: #fff; color: #141414; max-width: 440px; width: 100%; border-radius: 10px; padding: 22px 22px 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25); } .allto-dialog__card h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; } .allto-dialog__card p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: #4a4946; } .allto-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; } .allto-dialog__actions button { font: inherit; font-size: 13.5px; font-weight: 600; padding: 8px 14px; border-radius: 7px; border: 1px solid #d6d5d0; background: #fff; color: #141414; cursor: pointer; } .allto-dialog__actions button.primary { background: #141414; color: #fff; border-color: #141414; } .allto-dialog__actions button:focus-visible { outline: 2px solid #2433e0; outline-offset: 2px; }';
+  function askNew() {
+    if (!document.getElementById('allto-dialog-css')) { var st = document.createElement('style'); st.id = 'allto-dialog-css'; st.textContent = DIALOG_CSS; document.head.appendChild(st); }
+    return new Promise(function (resolve) {
+      var box = document.createElement('div');
+      box.className = 'allto-dialog';
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'alltoNewTitle');
+      box.innerHTML = '<div class="allto-dialog__card"><h2 id="alltoNewTitle">Start a new project?</h2>'
+        + '<p>This clears the project in Consultation, Present and Ultrahand (all its sites) in this browser. Your settings stay.</p>'
+        + '<div class="allto-dialog__actions"><button type="button" data-a="save" class="primary">Save this one, then start new</button>'
+        + '<button type="button" data-a="discard">Start new without saving</button><button type="button" data-a="cancel">Cancel</button></div></div>';
+      var done = function (a) { box.remove(); document.removeEventListener('keydown', esc, true); resolve(a); };
+      var esc = function (e) { if (e.key === 'Escape') { e.stopPropagation(); done('cancel'); } };
+      box.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b) done(b.getAttribute('data-a')); else if (e.target === box) done('cancel'); });
+      document.addEventListener('keydown', esc, true);
+      document.body.appendChild(box);
+      box.querySelector('[data-a=save]').focus();
+    });
+  }
   /** The big project entries load from IndexedDB (allto-store.js): read or write the file only once they have. */
   function storeReady() { return window.alltoStore ? window.alltoStore.ready : Promise.resolve(); }
   function fileKeys() {
@@ -159,11 +188,12 @@
         html += '<a href="' + ROOT + p.path + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + p.label + '</a>';
       });
       html += '</span>';
-      if (opts.file !== false) html += '<span class="allto-switch__file"><button type="button" data-allto-file="save" title="Save the whole project (Consultation, Present and Ultrahand) as one .allto file">Save project</button><button type="button" data-allto-file="open" title="Open a .allto project file">Open</button></span>';
+      if (opts.file !== false) html += '<span class="allto-switch__file"><button type="button" data-allto-file="new" title="Start a new, empty project (offers to save this one first)">New</button><button type="button" data-allto-file="save" title="Save the whole project (Consultation, Present and Ultrahand) as one .allto file">Save project</button><button type="button" data-allto-file="open" title="Open a .allto project file">Open</button></span>';
       nav.innerHTML = html;
       nav.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-allto-file]'); if (!b) return;
-        if (b.getAttribute('data-allto-file') === 'save') Allto.saveFile(); else Allto.pickFile();
+        var act = b.getAttribute('data-allto-file');
+        if (act === 'save') Allto.saveFile(); else if (act === 'new') Allto.newProject(); else Allto.pickFile();
       });
       host.appendChild(nav);
       Allto.whoAmI().then(function (me) {
@@ -321,6 +351,27 @@
       });
     },
 
+    /**
+     * Start a new, empty project: offer to save this one as a .allto file first, then clear the project in
+     * every product (Consultation, Present, Ultrahand and its sites) and reload. Personal settings stay.
+     */
+    newProject: function () {
+      return storeReady().then(function () {
+        return askNew().then(function (choice) {
+          if (choice === 'cancel') return false;
+          var saved = choice === 'save' ? Allto.saveFile().then(function () { return new Promise(function (r) { setTimeout(r, 1200); }); }) : Promise.resolve();
+          return saved.then(function () {
+            // Nothing may write the old project back while it is cleared (a pending autosave, say).
+            var keys = fileKeys().concat(extraProjectKeys());
+            keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+            if (window.alltoStore && alltoStore.freeze) alltoStore.freeze(PROJECT_KEY_RE);
+            try { sessionStorage.setItem('allto:opened', '\u0001new'); } catch (e) { /* ignore */ }
+            return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { location.reload(); return true; });
+          });
+        });
+      });
+    },
+
     /** Ask for a project file and open it. */
     pickFile: function () {
       var inp = document.createElement('input');
@@ -363,6 +414,6 @@
   window.Allto = Allto;
   try {
     var opened = sessionStorage.getItem('allto:opened');
-    if (opened) { sessionStorage.removeItem('allto:opened'); setTimeout(function () { Allto.notify('Opened ' + opened); }, 600); }
+    if (opened) { sessionStorage.removeItem('allto:opened'); setTimeout(function () { Allto.notify(opened === '\u0001new' ? 'Started a new project' : 'Opened ' + opened); }, 600); }
   } catch (e) { /* ignore */ }
 })();
