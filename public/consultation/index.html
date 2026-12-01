@@ -4763,6 +4763,8 @@ function cdGroupBodyHTML(g, gi) {
     + '<div class="f"><label class="fl">Introduction</label><textarea id="cfg-cd-pintro-' + gi + '" style="min-height:70px" placeholder="What the plots are, what you’d like people to do, and that it’s anonymous.">' + h(g.poll.intro || '') + '</textarea></div>'
     + '<div class="f"><label class="fl">Poll page web address' + infoBtn('Where the poll page will live once uploaded, e.g. https://yoursite.com/poll.html. The results screen’s QR code points here. Leave blank if you open the poll page itself with ?results.') + '</label><input type="text" id="cfg-cd-purl-' + gi + '" value="' + h(g.poll.url || '') + '" placeholder="https://…/poll.html"/></div>'
     + '<div class="lr"><span class="ll">Show results to voters after they vote</span><button class="tg' + (g.poll.showResults !== false ? ' on' : '') + '" id="cfg-cd-pres-' + gi + '"></button></div>'
+    + '<div class="lr"><span class="ll">Ask for a name first' + infoBtn('The poll opens by asking for a name. It is optional: people can skip it. Names go to your sheet with the picks (a name column) and never appear on the results screen, the individual responses or the CSV.') + '</span><button class="tg' + (g.poll.askName !== false ? ' on' : '') + '" id="cfg-cd-pname-' + gi + '"></button></div>'
+    + '<div class="lr"><span class="ll">Go building by building' + infoBtn('Phones show one plot at a time: people pick a use, send it, then wait for the next. The results screen opens on the first plot; move to the next with the arrow keys or a clicker when the room is ready, and tell people to tap Next on their phones. After the last plot come everyone’s results and the anonymous individual responses.') + '</span><button class="tg' + (g.poll.sequential ? ' on' : '') + '" id="cfg-cd-pseq-' + gi + '"></button></div>'
     + '</details>';
   return html;
 }
@@ -4798,6 +4800,8 @@ function bindCdGroupBodies() {
     tg('cfg-cd-showmoney-' + gi, function() { g.money.showVoters = g.money.showVoters === false; });
     tg('cfg-cd-block-' + gi, function() { g.money.blockOverCap = !g.money.blockOverCap; });
     tg('cfg-cd-pres-' + gi, function() { g.poll.showResults = g.poll.showResults === false; });
+    tg('cfg-cd-pname-' + gi, function() { g.poll.askName = g.poll.askName === false; });
+    tg('cfg-cd-pseq-' + gi, function() { g.poll.sequential = !g.poll.sequential; });
     bindInput('cfg-cd-cur-' + gi, function(v) { g.money.currency = v || '£'; });
     var md = el('cfg-cd-mode-' + gi);
     if (md) md.addEventListener('change', function() { g.money.mode = this.value; redraw(); });
@@ -4839,6 +4843,7 @@ function pollConfig(gi) {
       options: (g.options || []).map(function(o) { return { id: o.id, label: o.label, color: o.color, categoryId: o.categoryId || null, costM2: cdNum(o.costM2), valueM2: cdNum(o.valueM2), groundOnly: !!o.groundOnly }; }),
       money: { on: !!g.money.on, mode: g.money.mode || 'erv', target: cdNum(g.money.target), heritage: cdNum(g.money.heritage) || 1, storeyMult: g.money.storeyMult || {}, currency: g.money.currency || '£', cap: cdNum(g.money.cap), blockOverCap: !!g.money.blockOverCap, showVoters: g.money.showVoters !== false },
       showResults: g.poll.showResults !== false,
+      sequential: !!g.poll.sequential, askName: g.poll.askName !== false,
     },
     voteUrl: g.poll.url || '',
     plots: plots,
@@ -4964,6 +4969,37 @@ var POLL_CSS = [
   '.r-foot button{background:none;border:1px solid var(--mid);border-radius:4px;padding:6px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--ink)}',
   '@media (max-width:900px){.r{grid-template-columns:1fr;height:auto}.r-left{border:0}.r-panes{height:auto}.r-pane{position:static}.r-pane.off{display:none}#pane1{position:relative;height:60vh}.dash,.r-right .dash{grid-template-columns:1fr;padding:20px 16px}.r-tabs{padding:0 16px;flex-wrap:wrap}}',
   '.r-right .dash{grid-template-columns:1fr;padding:0;gap:18px}',
+  '.nm-f{padding:4px 24px 48px}.nm-f label{display:block;font-size:9px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;margin:10px 0 10px}.nm-f label em{font-style:normal;font-weight:400;opacity:.7}',
+  '.nm-f input{width:100%;font:inherit;font-size:17px;padding:14px;border:1.5px solid rgba(15,14,13,.2);border-radius:6px;background:#fff;color:var(--ink)}.nm-f input:focus{outline:2px solid var(--ink);outline-offset:1px}',
+  '.nm-f p{font-size:12.5px;line-height:1.55;color:var(--ghost);margin:10px 0 24px}.nm-f .clear{display:block;margin:6px auto 0}',
+  '.seq-dots{display:flex;gap:5px;margin:2px 2px 18px}.seq-dots i{flex:1;height:4px;border-radius:2px;background:var(--mid)}.seq-dots i.on{background:var(--ink)}.seq-dots i.cur{background:var(--accent)}',
+  '.seq-h{margin:0 2px 8px}.seq-h .n{font-size:9px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;color:var(--accent)}.seq-h h2{font-size:26px;font-weight:600;line-height:1.15;margin:6px 0 4px}.seq-h .sub{font-size:12px;color:var(--ghost)}',
+  '.seq-p{font-size:15px;line-height:1.7;color:#3a3733;margin-top:10px}.seq-opts{margin-top:4px}.bar .clear{display:block;margin:4px auto -6px}',
+  '.r-tab em{font-style:normal;font-weight:400;letter-spacing:.1em;opacity:.8}',
+  '.ib{margin:12px 0 2px}.ib-w{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}.ib-k{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ghost)}',
+  '.ib-w b{font-size:14px;font-weight:600;text-align:right}.ib-w b.ok{color:var(--teal)}.ib-w b.warn{color:#9a5d05}.ib-w b.bad{color:var(--accent)}',
+  '.ib-t{position:relative;height:14px;border-radius:7px;background:rgba(15,14,13,.08)}.ib-t i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}',
+  '.ib-t i.none{background:repeating-linear-gradient(135deg,var(--accent) 0 6px,rgba(192,57,43,.55) 6px 12px)}',
+  '.ib-t s{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);z-index:1}.ib-t.thin{height:4px}.ib-t.thin s{top:-6px;bottom:-6px}',
+  '.ib-ax{position:relative;display:flex;justify-content:space-between;font-size:10.5px;color:var(--ghost);margin-top:7px}.ib-ax .tg{position:absolute;top:0;transform:translateX(-50%);color:var(--ink);font-weight:600}',
+  '.ib.sm{margin-top:10px}.ib.sm .ib-t{height:8px}.ib.sm .ib-w{margin-bottom:6px}.ib.sm .ib-w b{font-size:12px}.ib.sm .ib-ax{font-size:9.5px;margin-top:5px}',
+  '.ds{margin-top:4px}.ds-d{position:relative;margin-bottom:6px}.ds-d i{position:absolute;width:12px;height:12px;border-radius:50%;border:1.5px solid #fff;box-sizing:border-box}',
+  '.pb-card{grid-column:1/-1;background:#fff;border:1px solid var(--mid);border-top:2px solid var(--accent);border-radius:6px;padding:18px 20px}',
+  '.pb-row{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);gap:28px;align-items:start}.pb-plan .mplan{max-height:220px}',
+  '.mplan{display:block;width:100%;height:auto}',
+  '.bld{padding:28px 32px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px 44px;align-content:start}',
+  '.bld-h{grid-column:1/-1;display:flex;align-items:flex-end;gap:16px}.bld-h .n{font-size:9px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;color:var(--accent)}.bld-h h2{font-size:clamp(28px,3vw,46px);font-weight:600;line-height:1.05;margin-top:8px}',
+  '.bld-nav{margin-left:auto;display:flex;gap:8px}.bld-nav button{width:42px;height:42px;border-radius:50%;border:1px solid var(--mid);background:#fff;font-size:22px;line-height:1}.bld-nav button:disabled{opacity:.3;cursor:default}',
+  '.bld-plan{background:#fff;border:1px solid var(--mid);border-radius:6px;padding:14px}.bld-plan .mplan{max-height:56vh}',
+  '.bld-win{margin-bottom:22px}.bld-win small{display:block;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ghost);margin-bottom:8px}.bld-win b{display:flex;align-items:center;gap:12px;font-size:clamp(26px,2.6vw,40px);font-weight:600;line-height:1.1}.bld-win b i{width:18px;height:18px;border-radius:50%;flex:none}.bld-win span{display:block;font-size:13px;color:#3a3733;margin-top:8px}',
+  '.bld .hb{font-size:14px}.bld .hb .tr{height:20px}.bld .ib{margin-top:8px}',
+  '.ppl{padding:28px 32px 40px}.ppl-h{display:flex;align-items:baseline;gap:16px;margin-bottom:16px}.ppl-h .d-h{margin:0}.ppl-h p{font-size:12px;color:var(--ghost)}',
+  '.ppl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.pp{background:#fff;border:1px solid var(--mid);border-radius:6px;padding:14px 16px}',
+  '.pp h4{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ghost);font-weight:400;margin-bottom:10px}.pp .mplan{max-height:120px}',
+  '.pp ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:12.5px}.pp li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}.pp li i{width:9px;height:9px;border-radius:50%}',
+  '.pp li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp li em{font-style:normal;color:var(--ghost);margin-right:6px}',
+  '.pc .ib{margin-top:12px}',
+  '@media (max-width:900px){.bld{grid-template-columns:1fr;padding:20px 16px}.ppl{padding:20px 16px}.pb-row{grid-template-columns:1fr}}',
 ].join('\n');
 
 /* The page's own code: runs in the exported file, so it uses nothing from the editor. */
@@ -5039,10 +5075,10 @@ function pollRuntime(C) {
     return b[0] <= b[2] ? [[b[0], b[1]], [b[2], b[3]]] : null;
   };
   var centroid = function(ring) { var x = 0, y = 0; ring.forEach(function(c) { x += c[0]; y += c[1]; }); return [x / ring.length, y / ring.length]; };
-  var plotsFC = function(colourOf, labelOf) {
+  var plotsFC = function(colourOf, labelOf, hlOf) {
     return {
       type: 'FeatureCollection',
-      features: C.plots.map(function(p) { return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [p.ring] }, properties: { id: p.id, colour: colourOf(p), label: labelOf(p) } }; })
+      features: C.plots.map(function(p) { return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [p.ring] }, properties: { id: p.id, colour: colourOf(p), label: labelOf(p), hl: hlOf ? !!hlOf(p) : false } }; })
         .concat(C.plots.map(function(p) { return { type: 'Feature', geometry: { type: 'Point', coordinates: centroid(p.ring) }, properties: { id: p.id, label: labelOf(p), pt: true } }; })),
     };
   };
@@ -5062,6 +5098,7 @@ function pollRuntime(C) {
       m.addSource('plots', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addLayer({ id: 'plots-f', type: 'fill', source: 'plots', filter: ['!', ['has', 'pt']], paint: { 'fill-color': ['get', 'colour'], 'fill-opacity': 0.72 } });
       m.addLayer({ id: 'plots-l', type: 'line', source: 'plots', filter: ['!', ['has', 'pt']], paint: { 'line-color': '#ffffff', 'line-width': 2 } });
+      m.addLayer({ id: 'plots-hl', type: 'line', source: 'plots', filter: ['all', ['!', ['has', 'pt']], ['==', ['get', 'hl'], true]], paint: { 'line-color': '#0f0e0d', 'line-width': 3.5 } });
       m.addLayer({ id: 'plots-t', type: 'symbol', source: 'plots', filter: ['has', 'pt'], layout: { 'text-field': ['get', 'label'], 'text-size': interactive ? 13 : 20, 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'], 'text-max-width': 9 }, paint: { 'text-color': '#111', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
       onReady && onReady(m);
     });
@@ -5076,51 +5113,124 @@ function pollRuntime(C) {
   var DONE_KEY = 'allto:poll:' + G.id + ':picks';
 
   // ------------------------------------------------------------------ voting
+  // Two ways through: every plot on one page and one submit, or (G.sequential) building by building,
+  // where each plot's pick is sent as it is made and the phone waits for the room before the next.
+  var SEQ = !!G.sequential, SEQ_KEY = DONE_KEY + ':seq';
   function vote() {
-    var picks = {}, storeys = {}, done = false;
+    var picks = {}, storeys = {}, done = false, voterName = '', named = !G.askName;
+    var seq = { step: 0, sub: '', waiting: false };
     try { var saved = JSON.parse(localStorage.getItem(DONE_KEY) || 'null'); if (saved) { if (saved.picks) { picks = saved.picks; storeys = saved.storeys || {}; } else picks = saved; done = true; } } catch (e) {}
+    if (SEQ && !done) try {
+      var ss = JSON.parse(localStorage.getItem(SEQ_KEY) || 'null');
+      if (ss && ss.sub) { seq = { step: Math.min(ss.step || 0, C.plots.length - 1), sub: ss.sub, waiting: !!ss.waiting }; picks = ss.picks || {}; storeys = ss.storeys || {}; voterName = ss.name || ''; named = true; }
+    } catch (e) {}
+    var saveSeq = function() { try { localStorage.setItem(SEQ_KEY, JSON.stringify({ step: seq.step, sub: seq.sub, waiting: seq.waiting, picks: picks, storeys: storeys, name: voterName })); } catch (e) {} };
+    var finish = function() {
+      try { localStorage.setItem(DONE_KEY, JSON.stringify({ picks: picks, storeys: storeys })); localStorage.removeItem(SEQ_KEY); } catch (e) {}
+      done = true; render();
+    };
     var map = null, built = false;
+    var head = function() { return '<div class="v-head"><div class="tag"><i></i><span>' + esc(C.project || G.label) + '</span></div><div class="v-title">' + esc(C.title) + '</div>'; };
+    function askName() {
+      app.innerHTML = head() + (C.intro ? '<div class="v-intro">' + esc(C.intro) + '</div>' : '') + '</div>'
+        + '<form class="nm-f" id="nmf"><label for="nm">Your name <em>(optional)</em></label><input id="nm" type="text" autocomplete="name" maxlength="80" value="' + esc(voterName) + '"/>'
+        + '<p>Only the organisers see it. It isn’t shown on the screen or with the results, and you can skip it.</p>'
+        + '<button class="go" type="submit">Start</button><button class="clear" type="button" id="nmskip">Skip</button></form>';
+      var go = function(v) { voterName = String(v || '').trim().slice(0, 80); named = true; render(); };
+      document.getElementById('nmf').onsubmit = function(e) { e.preventDefault(); go(document.getElementById('nm').value); };
+      document.getElementById('nmskip').onclick = function() { go(''); };
+    }
     function render() {
       if (done) { if (map) map.remove(); map = null; built = false; return thanks(); }
+      if (!named) return askName();
       if (!built) {
-        app.innerHTML = '<div class="v-head"><div class="tag"><i></i><span>' + esc(C.project || G.label) + '</span></div><div class="v-title">' + esc(C.title) + '</div>'
-          + (C.intro ? '<div class="v-intro">' + esc(C.intro) + '</div>' : '')
-          + '<div class="v-anon">Anonymous: no names or contact details are asked for or kept.</div></div>'
-          + '<div class="mapwrap"><div id="vmap"></div><div class="map-label">Tap a plot to choose its use</div></div><div class="v-list" id="vlist"></div><div class="bar" id="vbar"></div>';
+        app.innerHTML = head()
+          + (C.intro && !(SEQ && G.askName) ? '<div class="v-intro">' + esc(C.intro) + '</div>' : '')
+          + '<div class="v-anon">' + (G.askName ? 'Your name, if you gave one, isn’t shown with the results.' : 'Anonymous: no names or contact details are asked for or kept.') + '</div></div>'
+          + '<div class="mapwrap"><div id="vmap"></div><div class="map-label" id="vlabel">' + (SEQ ? '' : 'Tap a plot to choose its use') + '</div></div><div class="v-list" id="vlist"></div><div class="bar" id="vbar"></div>';
         built = true;
         map = makeMap(document.getElementById('vmap'), true, function(m) {
           paint(m);
-          m.on('click', 'plots-f', function(e) { var f = e.features && e.features[0]; if (f) pick(f.properties.id); });
-          m.on('mouseenter', 'plots-f', function() { m.getCanvas().style.cursor = 'pointer'; });
-          m.on('mouseleave', 'plots-f', function() { m.getCanvas().style.cursor = ''; });
+          m.on('click', 'plots-f', function(e) { var f = e.features && e.features[0]; if (f && !SEQ) pick(f.properties.id); });
+          if (!SEQ) {
+            m.on('mouseenter', 'plots-f', function() { m.getCanvas().style.cursor = 'pointer'; });
+            m.on('mouseleave', 'plots-f', function() { m.getCanvas().style.cursor = ''; });
+          }
         });
       }
-      var t = scenario(picks, storeys), st = status(t), over = overCap(t);
+      return SEQ ? renderStep() : renderAll();
+    }
+    /** The running total, big: what the picks so far add up to, and whether they pay back. */
+    function moneyBox() {
+      var t = scenario(picks, storeys), st = status(t);
+      if (!showMoney || !t.n) return '';
+      var stMain = st.text.split(': ')[0], stMore = st.text.split(': ').slice(1).join(': ');
+      return '<div class="money ' + st.cls + '"><div class="mt">Your picks so far · ' + t.n + ' of ' + C.plots.length + ' plots</div><div class="ms">' + esc(stMain) + '</div>'
+        + '<div class="md">Cost ' + money(t.cost) + (ERV ? (t.rent ? ' · earn ' + money(t.rent) + ' a year' : '') : t.value ? ' · value ' + money(t.value) : '') + (stMore ? ' · ' + esc(stMore) : '') + '</div></div>';
+    }
+    function renderAll() {
+      var t = scenario(picks, storeys), over = overCap(t);
       document.getElementById('vlist').innerHTML = '<h3>Choose a use for each plot</h3>'
         + C.plots.map(function(p) {
           var o = optById[picks[p.id]];
           return '<button class="plot" data-p="' + esc(p.id) + '"><span class="sw" style="background:' + esc(o ? o.color : '#ddd') + '"></span><span><div class="nm">' + esc(p.name) + '</div><div class="sub">' + plotFacts(p, storeys[p.id]) + '</div></span>'
             + '<span class="pick' + (o ? '' : ' none') + '">' + (o ? esc(o.label) + (showMoney ? '<div class="sub">' + esc(status(fin(o, p, storeys[p.id]), true).text) + '</div>' : '') : 'Choose') + '</span></button>';
         }).join('');
-      // The running total, big: what the picks so far add up to, and whether they pay back.
-      var stMain = st.text.split(': ')[0], stMore = st.text.split(': ').slice(1).join(': ');
-      document.getElementById('vbar').innerHTML = (showMoney && t.n ? '<div class="money ' + st.cls + '"><div class="mt">Your picks so far · ' + t.n + ' of ' + C.plots.length + ' plots</div><div class="ms">' + esc(stMain) + '</div>'
-        + '<div class="md">Cost ' + money(t.cost) + (ERV ? (t.rent ? ' · earn ' + money(t.rent) + ' a year' : '') : t.value ? ' · value ' + money(t.value) : '') + (stMore ? ' · ' + esc(stMore) : '') + '</div></div>' : '')
+      document.getElementById('vbar').innerHTML = moneyBox()
         + '<button class="go" id="send"' + (t.n && !(over && M.blockOverCap) ? '' : ' disabled') + '>' + (over && M.blockOverCap ? 'Over the subsidy available' : t.n ? 'Submit my picks (' + t.n + ' of ' + C.plots.length + ')' : 'Pick a use for a plot to start') + '</button>';
       app.querySelectorAll('.plot').forEach(function(b) { b.onclick = function() { pick(b.dataset.p); }; });
-      document.getElementById('send').onclick = send;
+      document.getElementById('send').onclick = function() {
+        var btn = this;
+        if (!seq.sub) seq.sub = String(Date.now());
+        submit(C.plots.filter(function(p) { return picks[p.id]; }), btn, 'Sending…').then(function(ok) { if (ok) finish(); });
+      };
+      paint();
+    }
+    /** Building by building: this plot's uses right on the page, then send, then wait for the room. */
+    function renderStep() {
+      var N = C.plots.length, p = C.plots[seq.step], last = seq.step >= N - 1, next = C.plots[seq.step + 1];
+      var dots = '<div class="seq-dots" aria-hidden="true">' + C.plots.map(function(x, i) { return '<i class="' + (i < seq.step || (i === seq.step && seq.waiting) ? 'on' : i === seq.step ? 'cur' : '') + '"></i>'; }).join('') + '</div>';
+      document.getElementById('vlabel').textContent = 'Building ' + (seq.step + 1) + ' of ' + N;
+      var list = document.getElementById('vlist'), bar = document.getElementById('vbar');
+      if (seq.waiting) {
+        var o = optById[picks[p.id]];
+        list.innerHTML = dots + '<div class="seq-h"><div class="n">Building ' + (seq.step + 1) + ' of ' + N + ' · sent</div><h2>' + esc(p.name) + '</h2>'
+          + '<p class="seq-p">' + (o ? 'You picked <b>' + esc(o.label) + '</b>. ' : 'You skipped this one. ') + (last ? 'That was the last building.' : 'Look up at the screen for what the room picked. When the next building comes up, tap below.') + '</p></div>';
+        bar.innerHTML = moneyBox() + '<button class="go" id="next">' + (last ? 'Finish' : 'Next: ' + esc(next.name)) + '</button>';
+        document.getElementById('next').onclick = function() {
+          if (last) return finish();
+          seq.step++; seq.waiting = false; saveSeq(); renderStep(); window.scrollTo(0, 0);
+        };
+      } else {
+        list.innerHTML = dots + '<div class="seq-h"><div class="n">Building ' + (seq.step + 1) + ' of ' + N + '</div><h2>' + esc(p.name) + '</h2><div class="sub">' + plotFacts(p, storeys[p.id]) + '</div></div>'
+          + '<div class="seq-opts">' + optionsHTML(p) + '</div>';
+        var t = scenario(picks, storeys), over = overCap(t), o2 = optById[picks[p.id]];
+        bar.innerHTML = moneyBox() + '<button class="go" id="send"' + (o2 && !(over && M.blockOverCap) ? '' : ' disabled') + '>' + (over && M.blockOverCap ? 'Over the subsidy available' : o2 ? 'Send: ' + esc(o2.label) : 'Pick a use for ' + esc(p.name)) + '</button>'
+          + '<button class="clear" id="skip">Skip this building</button>';
+        bindOptions(list, p, function() { renderStep(); });
+        var sent = function() { seq.waiting = true; saveSeq(); renderStep(); window.scrollTo(0, 0); };
+        document.getElementById('send').onclick = function() {
+          if (!seq.sub) seq.sub = String(Date.now());
+          submit([p], this, 'Sending…').then(function(ok) { if (ok) sent(); });
+        };
+        document.getElementById('skip').onclick = function() { delete picks[p.id]; sent(); };
+      }
       paint();
     }
     function paint(m) {
       m = m || map;
       if (!m || !m.getSource('plots')) return;
-      m.getSource('plots').setData(plotsFC(function(p) { var o = optById[picks[p.id]]; return o ? o.color : p.color; }, function(p) { var o = optById[picks[p.id]]; return p.name + (o ? '\n' + o.label : ''); }));
+      var cur = SEQ ? C.plots[seq.step] : null;
+      m.getSource('plots').setData(plotsFC(function(p) {
+        var o = optById[picks[p.id]];
+        if (o) return o.color;
+        return cur && p.id !== cur.id ? '#d9d5cd' : p.color;
+      }, function(p) { var o = optById[picks[p.id]]; return p.name + (o ? '\n' + o.label : ''); }, function(p) { return !!cur && p.id === cur.id; }));
     }
-    function pick(pid) {
-      var p = C.plots.filter(function(x) { return x.id === pid; })[0];
-      if (!p) return;
+    /** The storeys stepper and the uses allowed on plot p, grouped by category. */
+    function optionsHTML(p) {
+      var pid = p.id, html = '';
       var cats = G.categories.concat([{ id: null, label: G.categories.length ? 'Other' : '', color: '#999' }]);
-      var html = '<div class="sheet-bg"></div><div class="sheet" role="dialog" aria-label="Choose a use"><h2>' + esc(p.name) + '</h2><div class="sub">' + plotFacts(p, storeys[pid]) + '</div>';
       if (p.chooseStoreys && p.storeys > 1) {
         var ns = Math.min(p.storeys, storeys[pid] || 1), mult = storeyMult(ns);
         // Build cost sits left of the stepper so the − / + buttons never move as it appears.
@@ -5138,42 +5248,53 @@ function pollRuntime(C) {
             + (s ? '<span class="m ' + s.cls + '">' + esc(ERV ? (s.cls === 'bad' ? 'No rent' : s.text.replace('Pays back in ', '')) : s.cls === 'ok' ? 'Pays for itself' : 'Needs ' + money(-fo.net)) + '</span>' : '') + '</button>';
         });
       });
-      html += (picks[pid] ? '<button class="clear" data-o="">Clear this plot</button>' : '') + '</div>';
+      return html;
+    }
+    /** Wire up the uses and the storeys stepper in box; after() runs once a choice changes. */
+    function bindOptions(box, p, after, toggle) {
+      box.querySelectorAll('[data-o]').forEach(function(b) {
+        b.onclick = function() { if (b.dataset.o && !(toggle && picks[p.id] === b.dataset.o)) picks[p.id] = b.dataset.o; else delete picks[p.id]; after(); };
+      });
+      box.querySelectorAll('[data-s]').forEach(function(b) {
+        b.onclick = function() { storeys[p.id] = Math.max(1, Math.min(p.storeys, (storeys[p.id] || 1) + +b.dataset.s)); after(true); };
+      });
+    }
+    function pick(pid) {
+      var p = C.plots.filter(function(x) { return x.id === pid; })[0];
+      if (!p) return;
+      var html = '<div class="sheet-bg"></div><div class="sheet" role="dialog" aria-label="Choose a use"><h2>' + esc(p.name) + '</h2><div class="sub">' + plotFacts(p, storeys[pid]) + '</div>'
+        + optionsHTML(p) + (picks[pid] ? '<button class="clear" data-o="">Clear this plot</button>' : '') + '</div>';
       var box = document.createElement('div');
       box.innerHTML = html;
       document.body.appendChild(box);
       var close = function() { box.remove(); };
       box.querySelector('.sheet-bg').onclick = close;
-      box.querySelectorAll('[data-o]').forEach(function(b) {
-        b.onclick = function() { if (b.dataset.o) picks[pid] = b.dataset.o; else delete picks[pid]; close(); render(); };
-      });
-      box.querySelectorAll('[data-s]').forEach(function(b) {
-        b.onclick = function() { storeys[pid] = Math.max(1, Math.min(p.storeys, (storeys[pid] || 1) + +b.dataset.s)); close(); render(); pick(pid); };
-      });
+      bindOptions(box, p, function(stepper) { close(); render(); if (stepper) pick(pid); });
     }
-    function send() {
-      var t = scenario(picks, storeys), sub = String(Date.now()), ts = new Date().toISOString();
-      var rows = C.plots.filter(function(p) { return picks[p.id]; }).map(function(p) {
+    /** Send the picks on these plots as rows (one per plot) under seq.sub; resolves true once the flow takes them. */
+    function submit(plots, btn, busy) {
+      var t = scenario(picks, storeys), sub = seq.sub, ts = new Date().toISOString();
+      var rows = plots.filter(function(p) { return picks[p.id]; }).map(function(p) {
         var o = optById[picks[p.id]], f = fin(o, p, storeys[p.id]), c = catById[o.categoryId];
-        return { id: sub + '-' + p.id, submissionId: sub, visitorId: vid, zoneId: p.id, zoneName: p.name, choice: o.label, category: c ? c.label : '', areaM2: Math.round(p.areaM2),
+        return { id: sub + '-' + p.id, submissionId: sub, visitorId: vid, name: voterName || null, zoneId: p.id, zoneName: p.name, choice: o.label, category: c ? c.label : '', areaM2: Math.round(p.areaM2),
           storeys: f.floors, floorAreaM2: Math.round(f.area), heritageMultiplier: +p.heritage || 1, storeyMultiplier: storeyMult(f.floors),
           cost: Math.round(f.cost), value: ERV ? null : Math.round(f.value), net: ERV ? null : Math.round(f.net), annualRent: ERV ? Math.round(f.rent) : null, paybackYears: f.rent ? Math.round((f.cost / f.rent) * 10) / 10 : null,
           scenarioCost: Math.round(t.cost), scenarioValue: ERV ? null : Math.round(t.value), scenarioNet: ERV ? null : Math.round(t.net), scenarioAnnualRent: ERV ? Math.round(t.rent) : null, scenarioShortfall: shortfall(t) != null ? Math.round(shortfall(t)) : null, scenarioPaybackYears: t.rent ? Math.round((t.cost / t.rent) * 10) / 10 : null, source: 'poll', timestamp: ts };
       });
       // Leave out empty figures rather than sending null: flows whose schema types them as numbers reject null.
       rows.forEach(function(r) { Object.keys(r).forEach(function(k) { if (r[k] == null) delete r[k]; }); });
-      var btn = document.getElementById('send');
-      btn.disabled = true; btn.textContent = 'Sending…';
-      var post = G.submitUrl ? fetch(G.submitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: rows }) }) : Promise.resolve();
-      post.then(function(r) {
+      var label = btn.textContent;
+      btn.disabled = true; btn.textContent = busy;
+      var post = G.submitUrl && rows.length ? fetch(G.submitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: rows }) }) : Promise.resolve();
+      return post.then(function(r) {
         if (r && !r.ok) throw new Error('flow ' + r.status);
-        try { localStorage.setItem(DONE_KEY, JSON.stringify({ picks: picks, storeys: storeys })); } catch (e) {}
-        done = true; render();
+        return true;
       }).catch(function(err) {
         // A status means the flow answered with an error; no status means the reply never reached the page (network, or blocked by the browser).
         var m = /^flow (\d+)/.exec(err && err.message || '');
         btn.disabled = false; btn.textContent = m ? 'The flow replied ' + m[1] + ' — try again' : 'Couldn’t reach the flow — try again';
-        if (window.console) console.warn('Poll submit failed', err);
+        if (window.console) console.warn('Poll submit failed', err, label);
+        return false;
       });
     }
     function thanks() {
@@ -5194,7 +5315,7 @@ function pollRuntime(C) {
     rows.filter(function(r) { return r && r.choice && plotIds[r.zoneId]; }).forEach(function(r) {
       var who = r.visitorId || r.submissionId || r.id, sub = String(r.submissionId || r.timestamp || '');
       var cur = latest[who];
-      if (!cur || sub > cur.sub) latest[who] = { sub: sub, picks: {}, storeys: {} };
+      if (!cur || sub > cur.sub) latest[who] = { who: String(who), sub: sub, picks: {}, storeys: {} };
       if (latest[who].sub === sub) { var o = optByLabel[r.choice]; if (o) { latest[who].picks[r.zoneId] = o.id; if (+r.storeys) latest[who].storeys[r.zoneId] = +r.storeys; } }
     });
     var ballots = Object.keys(latest).map(function(k) { return latest[k]; }).filter(function(b) { return Object.keys(b.picks).length; });
@@ -5212,36 +5333,98 @@ function pollRuntime(C) {
       if (ns.length) topStoreys[p.id] = ns[Math.floor((ns.length - 1) / 2)];
     });
     var selfFunding = ballots.filter(function(b) { return paysItself(scenario(b.picks, b.storeys)); }).length;
-    return { voters: voters.length, ballots: ballots, counts: counts, cats: cats, top: top, topStoreys: topStoreys, selfFunding: selfFunding };
+    // Individual responses go up in a shuffled but steady order, so nobody can tell whose is whose by when they voted.
+    var hash = function(s) { var x = 5381; for (var i = 0; i < s.length; i++) x = ((x * 33) ^ s.charCodeAt(i)) >>> 0; return x; };
+    var shuffled = ballots.slice().sort(function(a, b) { return hash(a.who + a.sub) - hash(b.who + b.sub); });
+    return { voters: voters.length, ballots: ballots, shuffled: shuffled, counts: counts, cats: cats, top: top, topStoreys: topStoreys, selfFunding: selfFunding };
   }
+
+  /**
+   * Payback, shown on the screens people see: no figures, just where it falls between 0 and 100+ years.
+   * p is the position along the bar (0–100), cls its colour and word the one-line reading.
+   */
+  var payPos = function(t) {
+    if (!t.cost) return { p: 0, cls: 'ok', word: 'No cost' };
+    if (!t.rent) return { p: 100, cls: 'bad', word: 'No rent: fully subsidised', short: 'No rent', none: true };
+    var y = t.cost / t.rent, T = M.target;
+    return { p: Math.min(100, y), cls: T == null || y <= T ? 'ok' : 'warn', word: T == null ? 'Earns rent' : y <= T ? 'Pays back within the target' : 'Takes longer than the target', short: T == null ? 'Earns rent' : y <= T ? 'Within target' : 'Beyond target' };
+  };
+  var hasTarget = function() { return M.target != null && M.target > 0 && M.target < 100; };
+  var axis = function(small) {
+    return '<div class="ib-ax"><span>0 years</span>' + (hasTarget() && !small ? '<span class="tg" style="left:' + M.target + '%">Target</span>' : '') + '<span>100+ years</span></div>';
+  };
+  var payBar = function(t, small) {
+    var q = payPos(t);
+    return '<div class="ib' + (small ? ' sm' : '') + '"><div class="ib-w"><span class="ib-k">Indicative payback</span><b class="' + q.cls + '">' + esc(small && q.short || q.word) + '</b></div>'
+      + '<div class="ib-t" role="img" aria-label="' + esc('Indicative payback: ' + q.word) + '">' + (hasTarget() ? '<s style="left:' + M.target + '%"></s>' : '') + '<i class="' + q.cls + (q.none ? ' none' : '') + '" style="width:' + Math.max(2, q.p) + '%"></i></div>'
+      + axis(small) + '</div>';
+  };
+  /** Each person's own scenario as a dot on the same 0–100+ scale; dots that would overlap stack up. */
+  var payDots = function(list) {
+    var stack = {}, D = 12, html = '', top = 1;
+    list.forEach(function(t) {
+      var q = payPos(t), k = Math.round(q.p / 3), lvl = stack[k] = (stack[k] || 0) + 1;
+      top = Math.max(top, lvl);
+      html += '<i class="' + q.cls + '" style="left:calc(' + q.p + '% - ' + (q.p * D / 100).toFixed(1) + 'px);bottom:' + (lvl - 1) * (D + 2) + 'px"></i>';
+    });
+    return '<div class="ds"><div class="ds-d" style="height:' + top * (D + 2) + 'px">' + html + '</div><div class="ib-t thin">' + (hasTarget() ? '<s style="left:' + M.target + '%"></s>' : '') + '</div>' + axis() + '</div>';
+  };
+  /** Not a figure: whether a capital-value scenario pays for itself. */
+  var fundWord = function(t) { return t.net >= 0 ? { cls: 'ok', word: 'Self-funding' } : { cls: 'warn', word: 'Needs subsidy' }; };
+  /** A small plan of the plots, each coloured by colourOf(p) (null leaves it pale), with hl outlined. */
+  var planSVG = function(colourOf, hl) {
+    var b = bounds();
+    if (!b) return '';
+    var k = Math.cos((b[0][1] + b[1][1]) / 2 * Math.PI / 180), w = (b[1][0] - b[0][0]) * k || 1e-6, hgt = (b[1][1] - b[0][1]) || 1e-6;
+    var W = 300, pad = 10, s = (W - 2 * pad) / Math.max(w, hgt), H = Math.round(hgt * s + 2 * pad), Wd = Math.round(w * s + 2 * pad);
+    var pt = function(c) { return ((c[0] - b[0][0]) * k * s + pad).toFixed(1) + ',' + ((b[1][1] - c[1]) * s + pad).toFixed(1); };
+    var poly = function(p, extra) { return '<polygon points="' + p.ring.map(pt).join(' ') + '" ' + extra + '/>'; };
+    var out = C.plots.map(function(p) { var c = colourOf(p); return poly(p, 'fill="' + esc(c || '#e4e0d8') + '" stroke="#fff" stroke-width="2"'); }).join('');
+    var h = C.plots.filter(function(p) { return p.id === hl; })[0];
+    if (h) out += poly(h, 'fill="none" stroke="#0f0e0d" stroke-width="3" stroke-linejoin="round"');
+    return '<svg class="mplan" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Plan of the plots">' + out + '</svg>';
+  };
 
   function results(inline) {
     var map = null, A = null, last = null;
     // The QR points at the poll page: its set address, else this page itself (when it is the poll page opened with ?results).
     var url = C.voteUrl || (window.__POLL_MODE ? '' : location.href.replace(/[?#].*$/, ''));
     if (/^file:/.test(url)) url = '';
+    // The slides a clicker steps through. Building by building starts on the first plot; otherwise on everyone's results.
+    var TABS = ['Everyone', 'Buildings', 'Individual', 'Map'];
+    var slides = [], plotSlides = C.plots.map(function(p, i) { return { tab: 1, bi: i }; });
+    if (SEQ) slides = plotSlides.concat([{ tab: 0 }, { tab: 2 }, { tab: 3 }]);
+    else slides = [{ tab: 0 }].concat(plotSlides, [{ tab: 2 }, { tab: 3 }]);
+    var cur = 0, bi = 0;
     app.innerHTML = inline
       ? '<div class="r-right" style="border:0;padding:20px 16px"><h2>What everyone picked</h2><div id="rbody" class="dash">Loading…</div><button class="link" id="back">Back</button></div>'
       : '<div class="r"><div class="r-left"><div class="tag"><i></i><span>Live results</span></div><h1>' + esc(C.title) + '</h1>'
         + '<div class="r-qr" id="qr"></div><div class="r-scan">Scan to have your say</div><div class="r-url">' + esc(url) + '</div>'
         + '<div class="r-count"><b id="nv">0</b><span>people have voted</span></div></div>'
-        + '<div class="r-main"><div class="r-tabs" role="tablist"><button class="r-tab on" role="tab" data-tab="0">Results</button><button class="r-tab" role="tab" data-tab="1">Map</button>'
+        + '<div class="r-main"><div class="r-tabs" role="tablist">' + TABS.map(function(t, i) { return '<button class="r-tab" role="tab" data-tab="' + i + '">' + (i === 2 ? 'Individual <em>(anonymous)</em>' : t) + '</button>'; }).join('')
         + '<div class="r-foot"><span id="upd"></span><button id="csv">Download results (CSV)</button></div></div>'
         + '<div class="r-panes"><div class="r-pane" id="pane0"><div id="rbody" class="dash">Loading…</div></div>'
-        + '<div class="r-pane off" id="pane1"><div id="rmap"></div><div class="map-label">Most popular use on each plot</div></div></div></div></div>';
+        + '<div class="r-pane off" id="pane1"><div id="rbld" class="bld"></div></div>'
+        + '<div class="r-pane off" id="pane2"><div id="rppl" class="ppl"></div></div>'
+        + '<div class="r-pane off" id="pane3"><div id="rmap"></div><div class="map-label">Most popular use on each plot</div></div></div></div></div>';
     if (inline) document.getElementById('back').onclick = function() { vote(); };
-    // Tabs: click, or 1/2, arrow keys and a presentation clicker (Page Up/Down).
-    var tab = 0, tabs = app.querySelectorAll('.r-tab');
+    var tabs = app.querySelectorAll('.r-tab');
     var show = function(i) {
-      tab = i;
-      tabs.forEach(function(b, k) { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
-      [0, 1].forEach(function(k) { var el = document.getElementById('pane' + k); if (el) el.classList.toggle('off', k !== i); });
-      if (map && i === 1) { map.resize(); var bb = bounds(); if (bb) map.fitBounds(bb, { padding: 70, duration: 0 }); }
+      cur = Math.max(0, Math.min(slides.length - 1, i));
+      var s = slides[cur];
+      if (s.tab === 1) bi = s.bi;
+      tabs.forEach(function(b, k) { b.classList.toggle('on', k === s.tab); b.setAttribute('aria-selected', k === s.tab ? 'true' : 'false'); });
+      [0, 1, 2, 3].forEach(function(k) { var el = document.getElementById('pane' + k); if (el) el.classList.toggle('off', k !== s.tab); });
+      if (map && s.tab === 3) { map.resize(); var bb = bounds(); if (bb) map.fitBounds(bb, { padding: 70, duration: 0 }); }
+      if (s.tab === 1) drawBuilding();
     };
-    tabs.forEach(function(b) { b.onclick = function() { show(+b.dataset.tab); }; });
+    var slideOf = function(tab) { for (var i = 0; i < slides.length; i++) if (slides[i].tab === tab && (tab !== 1 || slides[i].bi === bi)) return i; return 0; };
+    tabs.forEach(function(b) { b.onclick = function() { show(slideOf(+b.dataset.tab)); }; });
+    // Tabs: click, or 1–4; the arrow keys and a presentation clicker (Page Up/Down) step through the slides in order.
     if (!inline) document.addEventListener('keydown', function(e) {
-      if (e.key === '1') show(0); else if (e.key === '2') show(1);
-      else if (/^(ArrowRight|ArrowLeft|PageDown|PageUp)$/.test(e.key)) { e.preventDefault(); show(tab ? 0 : 1); }
+      if (/^[1-4]$/.test(e.key)) show(slideOf(+e.key - 1));
+      else if (/^(ArrowRight|PageDown|ArrowDown| )$/.test(e.key)) { e.preventDefault(); show(cur + 1); }
+      else if (/^(ArrowLeft|PageUp|ArrowUp)$/.test(e.key)) { e.preventDefault(); show(cur - 1); }
     });
     var qr = document.getElementById('qr');
     if (qr && !url) qr.innerHTML = '<p style="font-size:12px;line-height:1.5;padding:12px">Add the poll page’s web address in Settings › Co-Design › Presentation poll, then download this screen again, for a QR code here.</p>';
@@ -5262,114 +5445,130 @@ function pollRuntime(C) {
         if (ERV) L.push(['Most popular scenario: cost', Math.round(t.cost)], ['Most popular scenario: rent a year', Math.round(t.rent)], ['Most popular scenario: payback (years)', t.rent ? Math.round((t.cost / t.rent) * 10) / 10 : 'never'], ['Subsidy to pay back within ' + (M.target != null ? M.target + ' years' : 'the target'), shortfall(t) != null ? Math.round(shortfall(t)) : ''], ['Scenarios paying back within the target', A.selfFunding + ' of ' + A.voters]);
         else L.push(['Most popular scenario: cost', Math.round(t.cost)], ['Most popular scenario: value', Math.round(t.value)], ['Most popular scenario: net (negative = subsidy needed)', Math.round(t.net)], ['Scenarios that are self-funding', A.selfFunding + ' of ' + A.voters]);
       }
+      // Each person's picks, anonymous (no names, no IDs), in the same order as the Individual tab.
+      L.push([], ['Individual responses (anonymous)'], ['Response'].concat(C.plots.map(function(p) { return p.name; })));
+      A.shuffled.forEach(function(b, i) { L.push([i + 1].concat(C.plots.map(function(p) { var o = optById[b.picks[p.id]]; return o ? o.label + (b.storeys[p.id] > 1 ? ' (' + b.storeys[p.id] + ' storeys)' : '') : ''; }))); });
       var text = L.map(function(r) { return r.map(function(c) { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
       a.download = (C.title || 'results').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-results.csv';
       a.click();
     };
-    function draw() {
+    var sum = function(o) { return Object.keys(o).reduce(function(s, k) { return s + o[k]; }, 0); };
+    var pct = function(n, d) { return d ? Math.round(n / d * 100) + '%' : ''; };
+    var tile = function(label, big, sub, hero) { return '<div class="kpi' + (hero ? ' hero' : '') + '"><small>' + esc(label) + '</small><b>' + esc(big) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>'; };
+    // A ranked horizontal bar list: [{label, color, n}], scaled to the largest.
+    var bars = function(items, total) {
+      var max = Math.max.apply(null, items.map(function(x) { return x.n; }).concat([1]));
+      return '<div class="hb">' + items.map(function(x) {
+        return '<div class="lb"><i style="background:' + esc(x.color) + '"></i><span>' + esc(x.label) + '</span></div>'
+          + '<div class="tr" title="' + esc(x.label + ': ' + x.n + ' (' + pct(x.n, total) + ')') + '"><i style="width:' + (x.n / max * 100) + '%;background:' + esc(x.color) + '"></i></div>'
+          + '<div class="v">' + x.n + ' <em>' + pct(x.n, total) + '</em></div>';
+      }).join('') + '</div>';
+    };
+    // A donut: one ring segment per item, 2px gaps like the stacked bars, legend with counts beside it.
+    var donut = function(items, total, unit) {
+      var R = 74, W = 16, S = 2 * (R + W / 2) + 4, C0 = 2 * Math.PI * R, gap = items.length > 1 ? 2 : 0, at = 0;
+      var ring = items.map(function(x) {
+        var len = x.n / total * C0, d = Math.max(0.5, len - gap);
+        var c = '<circle cx="' + S / 2 + '" cy="' + S / 2 + '" r="' + R + '" fill="none" stroke="' + esc(x.color) + '" stroke-width="' + W + '" stroke-dasharray="' + d.toFixed(2) + ' ' + (C0 - d).toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '"><title>' + esc(x.label + ': ' + x.n + ' (' + pct(x.n, total) + ')') + '</title></circle>';
+        at += len; return c;
+      }).join('');
+      return '<div class="dn"><svg viewBox="0 0 ' + S + ' ' + S + '" width="' + S + '" height="' + S + '" role="img" aria-label="' + esc(items.map(function(x) { return x.label + ' ' + pct(x.n, total); }).join(', ')) + '">'
+        + '<g transform="rotate(-90 ' + S / 2 + ' ' + S / 2 + ')">' + ring + '</g>'
+        + '<text x="50%" y="48%" text-anchor="middle" class="dn-n">' + total + '</text><text x="50%" y="62%" text-anchor="middle" class="dn-u">' + esc(unit) + '</text></svg>'
+        + '<ul>' + items.map(function(x) { return '<li><i style="background:' + esc(x.color) + '"></i><span>' + esc(x.label) + '</span><b>' + x.n + ' <em>' + pct(x.n, total) + '</em></b></li>'; }).join('') + '</ul></div>';
+    };
+    /** How a scenario reads, with no figures: the indicative payback bar, or self-funding or not. */
+    var reading = function(t, small) {
+      if (!M.on) return '';
+      if (ERV) return payBar(t, small);
+      var f = fundWord(t);
+      return '<div class="ib' + (small ? ' sm' : '') + '"><div class="ib-w"><span class="ib-k">Indicative</span><b class="' + f.cls + '">' + f.word + '</b></div></div>';
+    };
+    /** One plot's result: the winning use and the share of the votes for each use. */
+    var plotOrder = function(p) { var c = A.counts[p.id]; return G.options.filter(function(x) { return c[x.id]; }).sort(function(a, b) { return c[b.id] - c[a.id]; }); };
+    var plotFin = function(p) { var o = optById[A.top[p.id]]; return o ? fin(o, p, A.topStoreys[p.id]) : null; };
+    function drawEveryone() {
       var body = document.getElementById('rbody');
       if (!body) return;
-      if (!A) return;
-      var nv = document.getElementById('nv');
-      if (nv) nv.textContent = A.voters;
-      if (map && map.getSource('plots')) map.getSource('plots').setData(plotsFC(function(p) { var o = optById[A.top[p.id]]; return o ? o.color : '#cfcac2'; }, function(p) {
-        var o = optById[A.top[p.id]], tot = Object.keys(A.counts[p.id]).reduce(function(s, k) { return s + A.counts[p.id][k]; }, 0);
-        return p.name + (o ? '\n' + o.label + ' ' + Math.round((A.counts[p.id][o.id] / tot) * 100) + '%' : '');
-      }));
       if (!A.voters) { body.innerHTML = '<p class="r-note">No votes yet. Scan the code to be the first.</p>'; return; }
-      var sum = function(o) { return Object.keys(o).reduce(function(s, k) { return s + o[k]; }, 0); };
-      var pct = function(n, d) { return d ? Math.round(n / d * 100) + '%' : ''; };
-      var tile = function(label, big, sub, hero) { return '<div class="kpi' + (hero ? ' hero' : '') + '"><small>' + esc(label) + '</small><b>' + esc(big) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>'; };
-      // A ranked horizontal bar list: [{label, color, n, title}], scaled to the largest.
-      var bars = function(items, total) {
-        var max = Math.max.apply(null, items.map(function(x) { return x.n; }).concat([1]));
-        return '<div class="hb">' + items.map(function(x) {
-          return '<div class="lb"><i style="background:' + esc(x.color) + '"></i><span>' + esc(x.label) + '</span></div>'
-            + '<div class="tr" title="' + esc(x.label + ': ' + x.n + ' (' + pct(x.n, total) + ')') + '"><i style="width:' + (x.n / max * 100) + '%;background:' + esc(x.color) + '"></i></div>'
-            + '<div class="v">' + x.n + ' <em>' + pct(x.n, total) + '</em></div>';
-        }).join('') + '</div>';
-      };
-      // A donut: one ring segment per item, 2px gaps like the stacked bars, legend with counts beside it.
-      var donut = function(items, total, unit) {
-        var R = 74, W = 16, S = 2 * (R + W / 2) + 4, C0 = 2 * Math.PI * R, gap = items.length > 1 ? 2 : 0, at = 0;
-        var ring = items.map(function(x) {
-          var len = x.n / total * C0, d = Math.max(0.5, len - gap);
-          var c = '<circle cx="' + S / 2 + '" cy="' + S / 2 + '" r="' + R + '" fill="none" stroke="' + esc(x.color) + '" stroke-width="' + W + '" stroke-dasharray="' + d.toFixed(2) + ' ' + (C0 - d).toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '"><title>' + esc(x.label + ': ' + x.n + ' (' + pct(x.n, total) + ')') + '</title></circle>';
-          at += len; return c;
-        }).join('');
-        return '<div class="dn"><svg viewBox="0 0 ' + S + ' ' + S + '" width="' + S + '" height="' + S + '" role="img" aria-label="' + esc(items.map(function(x) { return x.label + ' ' + pct(x.n, total); }).join(', ')) + '">'
-          + '<g transform="rotate(-90 ' + S / 2 + ' ' + S / 2 + ')">' + ring + '</g>'
-          + '<text x="50%" y="48%" text-anchor="middle" class="dn-n">' + total + '</text><text x="50%" y="62%" text-anchor="middle" class="dn-u">' + esc(unit) + '</text></svg>'
-          + '<ul>' + items.map(function(x) { return '<li><i style="background:' + esc(x.color) + '"></i><span>' + esc(x.label) + '</span><b>' + x.n + ' <em>' + pct(x.n, total) + '</em></b></li>'; }).join('') + '</ul></div>';
-      };
       var picks = 0, optTotals = {};
       C.plots.forEach(function(p) { Object.keys(A.counts[p.id]).forEach(function(k) { optTotals[k] = (optTotals[k] || 0) + A.counts[p.id][k]; picks += A.counts[p.id][k]; }); });
       var ranked = G.options.filter(function(o) { return optTotals[o.id]; }).sort(function(a, b) { return optTotals[b.id] - optTotals[a.id]; });
-      var h = '<div class="kpis">';
+      var topCat = G.categories.filter(function(c) { return A.cats[c.id]; }).sort(function(a, b) { return A.cats[b.id] - A.cats[a.id]; })[0];
+      var h = '<div class="kpis">' + tile('People who voted', String(A.voters), '', true)
+        + (ranked[0] ? tile('Most picked use', ranked[0].label, pct(optTotals[ranked[0].id], picks) + ' of picks') : '')
+        + (topCat ? tile('Most picked category', topCat.label, pct(A.cats[topCat.id], sum(A.cats)) + ' of picks') : '') + '</div>';
       if (M.on) {
-        var t = scenario(A.top, A.topStoreys), st = status(t);
-        if (ERV) {
-          var y = t.rent ? t.cost / t.rent : Infinity, sh = shortfall(t);
-          h += tile('The room’s scenario', !t.cost ? 'No cost' : t.rent ? 'Pays back in ' + years(y) : 'No rent', st.cls === 'ok' ? (M.target != null ? 'Within the ' + M.target + '-year target' : 'The most popular use on every plot') : sh ? 'Needs ' + money(sh) + ' to pay back in ' + M.target + ' years' : 'The most popular use on every plot', true)
-            + tile('Build cost', money(t.cost), 'The most popular use on every plot')
-            + tile('Rent a year', money(t.rent), t.rent ? money(t.rent / 12) + ' a month' : 'None of the winning uses earn rent')
-            + tile(M.target != null ? 'Pay back within ' + M.target + ' years' : 'Earn rent', A.selfFunding + ' of ' + A.voters, 'People’s own picks');
-        } else {
-          h += tile('The room’s scenario', t.net >= 0 ? 'Self-funding' : 'Needs ' + money(-t.net), 'The most popular use on every plot', true)
-            + tile('Build cost', money(t.cost)) + tile('Value', money(t.value))
-            + tile('Self-funding', A.selfFunding + ' of ' + A.voters, 'People’s own picks');
-        }
-      } else {
-        var topCat = G.categories.filter(function(c) { return A.cats[c.id]; }).sort(function(a, b) { return A.cats[b.id] - A.cats[a.id]; })[0];
-        h += tile('People who voted', String(A.voters), '', true) + (ranked[0] ? tile('Most picked use', ranked[0].label, optTotals[ranked[0].id] + ' of ' + picks + ' picks') : '')
-          + (topCat ? tile('Most picked category', topCat.label, pct(A.cats[topCat.id], sum(A.cats)) + ' of picks') : '');
+        var t = scenario(A.top, A.topStoreys);
+        h += '<div class="pb-card"><h2 class="d-h">The room’s scenario: the most popular use on every plot</h2><div class="pb-row"><div class="pb-plan">' + planSVG(function(p) { var o = optById[A.top[p.id]]; return o && o.color; }) + '</div><div class="pb-bar">' + reading(t)
+          + (ERV ? '<h2 class="d-h" style="margin-top:22px">Each person’s own picks</h2>' + payDots(A.ballots.map(function(b) { return scenario(b.picks, b.storeys); }))
+            + '<div class="leg">' + (hasTarget() ? '<span><i class="ok"></i>Within the target</span><span><i class="warn"></i>Longer</span>' : '<span><i class="ok"></i>Earns rent</span>') + '<span><i class="bad"></i>No rent</span></div>'
+            : '<p class="r-note" style="margin-top:12px">' + A.selfFunding + ' of ' + A.voters + ' people’s own picks are self-funding.</p>') + '</div></div></div>';
       }
-      h += '</div><div class="d-col"><h2 class="d-h">Each plot</h2>';
+      h += '<div class="d-col"><h2 class="d-h">Each plot</h2>';
       C.plots.forEach(function(p) {
-        var c = A.counts[p.id], tot = sum(c), o = optById[A.top[p.id]];
-        var order = G.options.filter(function(x) { return c[x.id]; }).sort(function(a, b) { return c[b.id] - c[a.id]; });
-        var facts = plotFacts(p, A.topStoreys[p.id]);
-        if (p.chooseStoreys && o) {
-          var ns = A.ballots.filter(function(b) { return b.picks[p.id] === o.id && b.storeys[p.id]; }).map(function(b) { return b.storeys[p.id]; });
-          if (ns.length > 1 && Math.min.apply(null, ns) !== Math.max.apply(null, ns)) facts += ' · voters chose ' + Math.min.apply(null, ns) + '–' + Math.max.apply(null, ns);
-        }
-        var pf = o && M.on ? status(fin(o, p, A.topStoreys[p.id]), true) : null;
-        h += '<div class="pc"><div class="t"><div><div class="nm">' + esc(p.name) + '</div><div class="facts">' + facts + '</div></div>'
-          + '<div class="win">' + (o ? esc(o.label) + ' ' + pct(c[o.id], tot) + (pf ? '<em class="' + pf.cls + '">' + esc(pf.text) + '</em>' : '') : '<em>No votes yet</em>') + '</div></div>'
+        var c = A.counts[p.id], tot = sum(c), o = optById[A.top[p.id]], order = plotOrder(p);
+        h += '<div class="pc"><div class="t"><div><div class="nm">' + esc(p.name) + '</div></div>'
+          + '<div class="win">' + (o ? esc(o.label) + ' ' + pct(c[o.id], tot) : '<em>No votes yet</em>') + '</div></div>'
           + '<div class="stack">' + order.map(function(x) { return '<i title="' + esc(x.label + ': ' + c[x.id] + ' (' + pct(c[x.id], tot) + ')') + '" style="flex:' + c[x.id] + ' 1 0;background:' + esc(x.color) + '"></i>'; }).join('') + '</div>'
-          + '<ol>' + order.slice(0, 4).map(function(x) { return '<li><i style="background:' + esc(x.color) + '"></i>' + esc(x.label) + ' <b>' + c[x.id] + '</b></li>'; }).join('') + (order.length > 4 ? '<li>+' + (order.length - 4) + ' more</li>' : '') + '</ol></div>';
+          + '<ol>' + order.slice(0, 4).map(function(x) { return '<li><i style="background:' + esc(x.color) + '"></i>' + esc(x.label) + ' <b>' + c[x.id] + '</b></li>'; }).join('') + (order.length > 4 ? '<li>+' + (order.length - 4) + ' more</li>' : '') + '</ol>'
+          + (o ? reading(plotFin(p), true) : '') + '</div>';
       });
       h += '</div><div class="d-col">';
       var useItems = ranked.slice(0, ranked.length > 8 ? 7 : 8).map(function(o) { return { label: o.label, color: o.color, n: optTotals[o.id] }; });
       if (ranked.length > 8) useItems.push({ label: (ranked.length - 7) + ' other uses', color: '#cfcac2', n: ranked.slice(7).reduce(function(s, o) { return s + optTotals[o.id]; }, 0) });
       h += '<h2 class="d-h">Most picked uses</h2>' + donut(useItems, picks, 'picks');
       if (G.categories.length) {
-        var ct = sum(A.cats);
-        h += '<h2 class="d-h">By category</h2>' + donut(G.categories.filter(function(c) { return A.cats[c.id]; }).sort(function(a, b) { return A.cats[b.id] - A.cats[a.id]; }).map(function(c) { return { label: c.label, color: c.color, n: A.cats[c.id] }; }), ct, 'picks');
-      }
-      if (M.on && ERV) {
-        // Each person's own scenario: how long it takes to pay back.
-        var T = M.target, edges = [5, 10, 15, 20, 25, 30, 40], bins = edges.map(function(e, i) { return { label: (i ? edges[i - 1] : 0) + '–' + e, hi: e, n: 0 }; });
-        bins.push({ label: edges[edges.length - 1] + '+', hi: Infinity, n: 0 }, { label: 'No rent', hi: null, n: 0 });
-        A.ballots.forEach(function(b) {
-          var s = scenario(b.picks, b.storeys);
-          if (!s.rent) { if (s.cost) bins[bins.length - 1].n++; else bins[0].n++; return; }
-          var yy = s.cost / s.rent;
-          for (var i = 0; i < bins.length - 1; i++) if (yy < bins[i].hi || bins[i].hi === Infinity) { bins[i].n++; break; }
-        });
-        var bmax = Math.max.apply(null, bins.map(function(x) { return x.n; }).concat([1]));
-        var kind = function(x) { return x.hi === null ? 'bad' : T == null || x.hi <= T ? 'ok' : 'warn'; };
-        h += '<h2 class="d-h">How long people’s picks take to pay back</h2><div class="hist">' + bins.map(function(x) {
-          return '<div class="col" title="' + esc(x.label + (x.hi === null ? '' : ' years') + ': ' + x.n + (x.n === 1 ? ' person' : ' people')) + '"><span class="n">' + (x.n || '') + '</span><i class="' + kind(x) + '" style="height:' + (x.n / bmax * 100) + '%"></i><span class="x">' + esc(x.label) + '</span></div>';
-        }).join('') + '</div><div class="leg">' + (T != null ? '<span><i class="ok"></i>Within ' + T + ' years</span><span><i class="warn"></i>Longer</span>' : '<span><i class="ok"></i>Earns rent</span>') + '<span><i class="bad"></i>No rent: fully subsidised</span></div>';
-      } else if (M.on) {
-        var nOk = A.selfFunding, nNo = A.voters - nOk;
-        h += '<h2 class="d-h">People’s own picks</h2>' + bars([{ label: 'Self-funding', color: 'var(--teal)', n: nOk }, { label: 'Need subsidy', color: 'var(--amber)', n: nNo }], A.voters);
+        h += '<h2 class="d-h">By category</h2>' + donut(G.categories.filter(function(c) { return A.cats[c.id]; }).sort(function(a, b) { return A.cats[b.id] - A.cats[a.id]; }).map(function(c) { return { label: c.label, color: c.color, n: A.cats[c.id] }; }), sum(A.cats), 'picks');
       }
       h += '</div>';
       body.innerHTML = h;
+    }
+    /** One building, big, for going through them in turn: where it is, what the room picked, how that reads. */
+    function drawBuilding() {
+      var box = document.getElementById('rbld');
+      if (!box || !A) return;
+      var p = C.plots[bi];
+      if (!p) { box.innerHTML = ''; return; }
+      var c = A.counts[p.id], tot = sum(c), o = optById[A.top[p.id]], order = plotOrder(p);
+      var h = '<div class="bld-h"><div><div class="n">Building ' + (bi + 1) + ' of ' + C.plots.length + '</div><h2>' + esc(p.name) + '</h2></div>'
+        + '<div class="bld-nav"><button id="bprev" aria-label="Previous building"' + (bi ? '' : ' disabled') + '>‹</button><button id="bnext" aria-label="Next building"' + (bi < C.plots.length - 1 ? '' : ' disabled') + '>›</button></div></div>'
+        + '<div class="bld-plan">' + planSVG(function(x) { var w = optById[A.top[x.id]]; return x.id === p.id ? (w ? w.color : '#cfcac2') : null; }, p.id) + '</div><div>';
+      if (!tot) h += '<p class="r-note">No picks for this building yet. Scan the code and choose a use.</p>';
+      else {
+        h += '<div class="bld-win"><small>Most picked</small><b><i style="background:' + esc(o.color) + '"></i>' + esc(o.label) + '</b><span>' + pct(c[o.id], tot) + ' of ' + tot + ' ' + (tot === 1 ? 'person' : 'people') + '</span></div>'
+          + bars(order.map(function(x) { return { label: x.label, color: x.color, n: c[x.id] }; }), tot)
+          + reading(plotFin(p));
+      }
+      box.innerHTML = h + '</div>';
+      var nav = function(d) { var i = slideOf(1) + d; if (slides[i] && slides[i].tab === 1) show(i); else { bi = Math.max(0, Math.min(C.plots.length - 1, bi + d)); drawBuilding(); } };
+      document.getElementById('bprev').onclick = function() { nav(-1); };
+      document.getElementById('bnext').onclick = function() { nav(1); };
+    }
+    /** Every response as its own card, numbered in a shuffled order: no names, no times, no IDs. */
+    function drawPeople() {
+      var box = document.getElementById('rppl');
+      if (!box || !A) return;
+      if (!A.ballots.length) { box.innerHTML = '<p class="r-note">No responses yet.</p>'; return; }
+      box.innerHTML = '<div class="ppl-h"><h2 class="d-h">Individual responses</h2><p>Anonymous, in no particular order. No names are shown.</p></div><div class="ppl-g">'
+        + A.shuffled.map(function(b, i) {
+          return '<div class="pp"><h4>Response ' + (i + 1) + '</h4>' + planSVG(function(p) { var o = optById[b.picks[p.id]]; return o && o.color; })
+            + '<ul>' + C.plots.map(function(p) { var o = optById[b.picks[p.id]]; return '<li><i style="background:' + esc(o ? o.color : '#e4e0d8') + '"></i><span><em>' + esc(p.name) + '</em>' + (o ? esc(o.label) + (b.storeys[p.id] > 1 ? ' · ' + b.storeys[p.id] + ' storeys' : '') : '—') + '</span></li>'; }).join('') + '</ul>'
+            + reading(scenario(b.picks, b.storeys), true) + '</div>';
+        }).join('') + '</div>';
+    }
+    function draw() {
+      if (!A) return;
+      var nv = document.getElementById('nv');
+      if (nv) nv.textContent = A.voters;
+      if (map && map.getSource('plots')) map.getSource('plots').setData(plotsFC(function(p) { var o = optById[A.top[p.id]]; return o ? o.color : '#cfcac2'; }, function(p) {
+        var o = optById[A.top[p.id]], tot = sum(A.counts[p.id]);
+        return p.name + (o ? '\n' + o.label + ' ' + Math.round((A.counts[p.id][o.id] / tot) * 100) + '%' : '');
+      }));
+      drawEveryone();
+      if (!inline) { drawBuilding(); drawPeople(); }
       var upd = document.getElementById('upd');
       if (upd && last) upd.textContent = 'Updated ' + last.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
@@ -5381,8 +5580,9 @@ function pollRuntime(C) {
         draw();
       }).catch(function() { var b = document.getElementById('rbody'); if (b && !A) b.innerHTML = '<p>Couldn’t load results just now. Retrying…</p>'; });
     }
+    if (!inline) show(0);
     load();
-    if (!inline) setInterval(load, 10000);
+    if (!inline) setInterval(load, SEQ ? 6000 : 10000);
   }
 
   if (mode === 'results') results(false); else vote();
