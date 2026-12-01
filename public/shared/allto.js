@@ -45,10 +45,10 @@
   var FILE_FORMAT = 'allto-project';
   // What belongs to the project. Per-person preferences (theme, guides, snapping) stay out of it.
   var FILE_KEYS = ['allto:project', 'consultation_builder_project', 'ultrahand:last', 'ultrahand:mp-export'];
-  var FILE_PREFIXES = ['present:project', 'ultrahand:site', 'ultrahand:mp-export:', 'ultrahand:ref:'];
+  var FILE_PREFIXES = ['present:project', 'ultrahand:site', 'ultrahand:mp-export:', 'ultrahand:ref:', 'ultrahand:placediag:'];
   var flushers = [];
   // Everything that belongs to a project, for starting a new one (fileKeys plus caches that aren't saved in files).
-  var PROJECT_KEY_RE = /^(allto:project$|consultation_builder_project$|ultrahand:last$|ultrahand:mp-export|ultrahand:site|ultrahand:ref:|ultrahand:landstack:|present:project)/;
+  var PROJECT_KEY_RE = /^(allto:project$|consultation_builder_project$|ultrahand:last$|ultrahand:mp-export|ultrahand:site|ultrahand:ref:|ultrahand:landstack:|ultrahand:placediag:|present:project)/;
   function extraProjectKeys() {
     var out = [];
     try {

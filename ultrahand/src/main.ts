@@ -2,6 +2,7 @@ import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import { createLandstack } from './landstack';
+import { createPlaceDiagnostic } from './placediag';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 import * as turf from '@turf/turf';
 import * as SunCalc from 'suncalc';
@@ -46,6 +47,7 @@ interface AlltoApi {
   productLabel(id: string): string;
   mountSwitcher(host: HTMLElement | null, opts: { active?: string; theme?: string; logo?: boolean }): HTMLElement | null;
   mountProjectChip(host: HTMLElement | null, opts?: { theme?: string }): HTMLElement | null;
+  whoAmI?(): Promise<{ email?: string } | null>;
   notify(msg: string): void;
   beforeSave?(fn: () => void): void;
 }
@@ -3473,8 +3475,14 @@ function overlayPolys(): GroundPolys[] {
 const lookFor = (b: Bldg) => (b === S.selected ? LOOK.selected : b.listed.length ? LOOK.listed : b.inSite ? LOOK.site : LOOK.context);
 
 function exportDrawing(kind: 'axo' | 'plan') {
+  const svg = drawingSVG(kind);
+  if (svg) showExport(svg, `${slug(S.place || 'site')}-${kind}`);
+}
+
+/** The axonometric or plan drawing of the study area as SVG (also used by the Place Diagnostic). */
+function drawingSVG(kind: 'axo' | 'plan'): string | null {
   const m = S.model;
-  if (!m) return;
+  if (!m) return null;
   const mode = $<HTMLSelectElement>('#axoMode').value as 'ortho' | 'oblique';
   const s = sunNow();
   const buildings: AxoBuilding[] = m.buildings.filter((b) => b.cut).map((b) => ({ polys: b.cut!, z0: b.minH, z1: b.h, label: b.ref, look: lookFor(b) }));
@@ -3495,7 +3503,49 @@ function exportDrawing(kind: 'axo' | 'plan') {
       background: '#ffffff', north: true, scaleBar: kind === 'plan' || mode === 'oblique', labels: $<HTMLInputElement>('#optLabels').checked, sketch: S.sketch,
     },
   );
-  showExport(svg, `${slug(S.place || 'site')}-${kind}`);
+  return svg;
+}
+
+/**
+ * A picture of the map for reports: the plan, a 3D view, or one layer (deprivation, surface water, walking reach),
+ * framed on the study area. The view and layers are put back afterwards.
+ */
+async function captureFigure(kind: 'plan' | '3d' | 'imd' | 'flood' | 'walk'): Promise<{ src: string; w: number; h: number } | null> {
+  if (!S.model || !S.study) return null;
+  const prevView = S.view, prevVisible = new Set(S.visible);
+  const cam = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  const want: View = kind === '3d' ? '3d' : 'plan';
+  try {
+    if (S.view !== want) await setView(want, { quiet: true });
+    S.visible.delete('imd');
+    S.visible.delete('rofsw');
+    if (kind === 'imd') S.visible.add('imd');
+    if (kind === 'flood') S.visible.add('rofsw');
+    applyVisibility();
+    const area = kind === 'walk' ? (turf.buffer(S.red ?? S.study, 1000, { units: 'meters' }) as PolyF) : kind === 'imd' ? (turf.buffer(S.study, 250, { units: 'meters' }) as PolyF) : S.study;
+    // Frame the area in a 3:2 landscape box in the middle of the map, then crop to it: a note reads better
+    // with landscape figures, whatever shape the map pane is.
+    const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, R = 3 / 2;
+    const box = W / H < R ? { w: W, h: W / R } : { w: H * R, h: H };
+    const px = (W - box.w) / 2, py = (H - box.h) / 2;
+    map.fitBounds(turf.bbox(area) as [number, number, number, number], { padding: { top: py + 40, bottom: py + 40, left: px + 40, right: px + 40 }, pitch: kind === '3d' ? 55 : 0, bearing: kind === '3d' ? -25 : 0, duration: 0 });
+    await new Promise<void>((res) => {
+      const t = setTimeout(res, 9000);
+      map.once('idle', () => (clearTimeout(t), setTimeout(res, 300)));
+      map.triggerRepaint();
+    });
+    const c = map.getCanvas(), k = c.width / W;
+    const out = document.createElement('canvas');
+    out.width = Math.round(box.w * k);
+    out.height = Math.round(box.h * k);
+    out.getContext('2d')!.drawImage(c, Math.round(px * k), Math.round(py * k), out.width, out.height, 0, 0, out.width, out.height);
+    return { src: out.toDataURL('image/jpeg', 0.85), w: out.width, h: out.height };
+  } finally {
+    S.visible = prevVisible;
+    applyVisibility();
+    if (S.view !== prevView) await setView(prevView, { quiet: true });
+    map.jumpTo(cam);
+  }
 }
 
 /** Every building in the study area at the same scale, laid out in reference order. */
@@ -3908,6 +3958,28 @@ var landstack: ReturnType<typeof createLandstack> | undefined = createLandstack(
     if (el && landstack) ((el.innerHTML = landstack.html()), landstack.bind());
   },
 });
+// The Place Diagnostic: a guided briefing note for the site, from the analysis (src/placediag.ts).
+const placeDiagnostic = createPlaceDiagnostic({
+  siteId: () => sitesIdx().current,
+  siteName: () => currentSite()?.name || S.place || 'Site',
+  ready: () => !!S.model,
+  context: () => siteContext(),
+  axoSVG: () => drawingSVG('axo'),
+  capture: captureFigure,
+  status: () => ({ walk: !!lastWalk, lidar: !!lidarInfo, landstack: landstack?.status ?? 'idle', people: !!S.people }),
+  run: {
+    walk: async () => {
+      const c = turf.centroid(S.red ?? S.study!).geometry.coordinates as [number, number];
+      await walkFromPoint(c);
+    },
+    lidar: () => measureLidar(),
+    landstack: () => landstack?.readRedLine() ?? Promise.resolve(),
+  },
+  whoAmI: () => (Allto?.whoAmI ? Allto.whoAmI().then((m: any) => m?.email || '') : Promise.resolve('')),
+  toast,
+});
+$('#pdOpen').onclick = () => (S.model ? placeDiagnostic.open() : toast('Analyse the site first: step 3.'));
+
 // Back from connecting Landstack: say so, and tidy the address.
 if (new URLSearchParams(location.search).get('landstack') === 'connected') {
   setTimeout(() => Allto?.notify?.('Landstack connected. Analyse a site, then Read from Landstack.'), 800);
@@ -4013,4 +4085,4 @@ renderLayerList();
 renderLegend();
 applySun();
 // Exposed for debugging in the console.
-(window as any).ultrahand = { map, S, setView, select, analyse, resetAll };
+(window as any).ultrahand = { map, S, setView, select, analyse, resetAll, siteContext };

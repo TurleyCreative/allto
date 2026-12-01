@@ -154,7 +154,12 @@ export function createLandstack(opts: { siteId: () => string; redLine: () => Fea
     return { source: 'Landstack (licensed to Turley; internal use)', readAt: d.at, for: d.ref, site: d.site, planning: { ...d.planning, nearby: d.planning.nearby.slice(0, 4) }, policy: d.policy, constraints: d.constraints, movement: d.movement, people: d.people, market: d.market, energy: d.energy, nature: d.nature, ownership: d.ownership };
   }
 
-  return { html, bind, context, reload: () => (load(), opts.onChange()), get status() { return state.status; } };
+  /** Read the red line (for the Place Diagnostic); resolves when the answer is in. */
+  const readRedLine = async () => {
+    const b = redBody();
+    if (b) await read(b);
+  };
+  return { html, bind, context, readRedLine, reload: () => (load(), opts.onChange()), get status() { return state.status; }, get error() { return state.status === 'error' ? state.error : null; } };
 }
 
 // ------------------------------------------------------------------ drawing the digest
