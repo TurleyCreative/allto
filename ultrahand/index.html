@@ -154,19 +154,6 @@
               <p class="hint">Click for a corner, drag for a curve. Start or end on a street, a junction or an existing road to join it. Shift keeps to 15° steps; Space-drag pans.</p>
               <div class="mp-h">Junctions</div>
               <div class="row"><select id="raType"></select><button id="addRoundabout" class="ghost">Add a roundabout</button></div>
-              <div class="mp-h">Lay out the streets</div>
-              <label class="inline">Based on <select id="alFrom"><option value="rec">Recommended for the site</option><option value="drawing">The drawing on the map</option></select></label>
-              <div id="alRec">
-                <div class="mp-grid">
-                  <label>Longest block <span><input id="alBlock" type="number" min="40" max="300" step="10" value="120" /> m</span></label>
-                  <label>Access <select id="alAccess"><option value="auto">Nearest roads</option><option value="pick">Pick on the map</option></select></label>
-                </div>
-                <p class="hint">A loop street a plot depth in from the red line, so homes back onto the boundary; streets across it spaced for back-to-back plots; links where a block would run longer. Plot depth comes from the house type and gardens in Homes.</p>
-              </div>
-              <label class="inline"><input id="alReplace" type="checkbox" checked /> Replace the streets drawn so far (and their homes)</label>
-              <label class="inline"><input id="alHomes" type="checkbox" /> Line the new streets with homes</label>
-              <div class="row wrap"><button id="alGo" class="solid">Lay out the streets</button><button id="alPick" class="ghost" hidden>Pick access points</button></div>
-              <p class="hint" id="alNote"></p>
               <div class="mp-h">On the plan</div>
               <div id="streetList" class="mp-list"></div>
               <div class="mp-h">Existing on the site</div>

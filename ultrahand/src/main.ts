@@ -3,7 +3,6 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import { createLandstack } from './landstack';
 import { createPlaceDiagnostic } from './placediag';
-import { autoLayout } from './autolayout';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 import * as turf from '@turf/turf';
 import * as SunCalc from 'suncalc';
@@ -773,7 +772,7 @@ function lookForColour(c: string): import('./axo').Look {
 // ---------------------------------------------------------------- masterplan: streets, open space, homes
 type MpTool = 'streets' | 'open' | 'homes' | 'trees' | 'blocks' | 'ref';
 let mpTool: MpTool = 'streets';
-let mpPick: null | 'line' | 'place' | 'roundabout' | 'tree' | 'treeline' | 'access' = null; // waiting for a click on the map
+let mpPick: null | 'line' | 'place' | 'roundabout' | 'tree' | 'treeline' = null; // waiting for a click on the map
 let streetMarkers: mapboxgl.Marker[] = [];
 
 const fillSelect = (sel: string, items: { id: string; label: string }[], value: string) => {
@@ -1220,9 +1219,8 @@ function applyDraft(d: DraftPlan) {
   renderBlocks();
   return n;
 }
-/** Read the drawing on the map into the plan; with streetsOnly, just its streets (the auto layout). */
-async function draftFromDrawing(streetsOnly = false): Promise<number> {
-  if (!refDrawing) return 0;
+$('#refDraft').onclick = async () => {
+  if (!refDrawing) return;
   const btn = $<HTMLButtonElement>('#refDraft'), st = $('#refStatus');
   btn.disabled = true;
   st.className = 'hint busy';
@@ -1246,7 +1244,7 @@ async function draftFromDrawing(streetsOnly = false): Promise<number> {
     const j = await res.json().catch(() => null);
     if (!res.ok || !j?.draft) throw new Error(j?.error || (res.status === 404 ? 'Drafting from drawings is only available on the allto site itself.' : `The drawing service answered ${res.status}.`));
     const draft = j.draft as DraftPlan;
-    const t = !streetsOnly && j.traced && draft.colours?.length ? applyTraced(px, pal.labels, mask, draft.colours) : { blocks: 0, ponds: 0 };
+    const t = j.traced && draft.colours?.length ? applyTraced(px, pal.labels, mask, draft.colours) : { blocks: 0, ponds: 0 };
     // Roads: traced from the drawing at a larger size, using the grey of the road surface and any colours named as road
     let rd = { streets: 0, roundabouts: 0 };
     if (j.traced) {
@@ -1257,7 +1255,7 @@ async function draftFromDrawing(streetsOnly = false): Promise<number> {
       const roads = traceRoads(big, bigMask, roadIds.length ? labelWith(big, pal.colours) : null, roadIds);
       if (roads.lines.length >= 3) rd = applyRoads(big, roads);
     }
-    const n = applyDraft(streetsOnly ? { ...draft, blocks: [], open_spaces: [], trees: [], streets: rd.streets ? [] : draft.streets } : { ...draft, blocks: j.traced ? [] : draft.blocks, streets: rd.streets ? [] : draft.streets });
+    const n = applyDraft({ ...draft, blocks: j.traced ? [] : draft.blocks, streets: rd.streets ? [] : draft.streets });
     n.blocks += t.blocks;
     n.open += t.ponds;
     n.streets += rd.streets;
@@ -1267,135 +1265,13 @@ async function draftFromDrawing(streetsOnly = false): Promise<number> {
     st.textContent = parts.length
       ? `Added ${parts.join(', ')}${t.blocks ? ` (traced from the drawing's colours: ${[t.blocks && `${t.blocks} blocks`, t.ponds && `${t.ponds} ponds`, rd.streets && `${rd.streets} streets`].filter(Boolean).join(', ')})` : ''}. ${draft.summary || ''}${!mask && t.blocks ? ' No red line was found on the drawing, so shapes outside the site may have come in too.' : ''} Check them against the drawing; Undo takes them back off.${n.blocks + n.streets > 25 ? ' Name tags are off (Labels, top bar).' : ''}${rd.streets ? ' Traced streets all come in as residential streets: set the main roads in Streets.' : ''}`
       : `Nothing to add. ${draft.summary || ''}`;
-    return n.streets;
   } catch (err) {
     st.className = 'hint';
     st.textContent = (err as Error).message;
-    return 0;
   } finally {
     btn.disabled = false;
   }
-}
-$('#refDraft').onclick = () => void draftFromDrawing();
-
-// ---- auto layout: a recommended street layout, or the streets read from the drawing
-let autoAccess: Position[] = [];
-let accessMarks: mapboxgl.Marker[] = [];
-/** Existing roads around the site as lines of [lng, lat]; carRoads: only those a new street can join. */
-function existingRoads(carRoads = true): Position[][] {
-  const m = S.model;
-  if (!m) return [];
-  const ok = /^(primary|secondary|tertiary|street|street_limited|trunk_link|primary_link|secondary_link|tertiary_link)$/;
-  return m.roads.filter((r) => !carRoads || ok.test(r.cls)).flatMap((r) => r.lines.map((l) => l.map((p) => m.frame.toLngLat(p) as Position))).filter((l) => l.length > 1);
-}
-/** The nearest points on existing roads to the red line: one access, two on a large site, well apart. */
-function findAccess(site: Feature<Polygon | MultiPolygon>): Position[] {
-  const ring = turf.polygonToLine(site as any) as any;
-  const edges = (ring.type === 'FeatureCollection' ? ring.features : [ring]) as Feature<any>[];
-  const cands: { p: Position; d: number }[] = [];
-  for (const l of existingRoads()) {
-    const line = turf.lineString(l), L = turf.length(line, { units: 'meters' });
-    for (let d = 0; d <= L; d += 8) {
-      const p = turf.along(line, d, { units: 'meters' }).geometry.coordinates;
-      if (turf.booleanPointInPolygon(p, site as any)) continue;
-      const dist = Math.min(...edges.map((e) => turf.pointToLineDistance(p, e, { units: 'meters' })));
-      if (dist < 250) cands.push({ p, d: dist });
-    }
-  }
-  cands.sort((a, b) => a.d - b.d);
-  if (!cands.length) return [];
-  const out = [cands[0].p];
-  if (turf.area(site) > 50000) {
-    const far = cands.filter((c) => turf.distance(c.p, out[0], { units: 'meters' }) > 150 && c.d < Math.max(60, cands[0].d + 40))[0];
-    if (far) out.push(far.p);
-  }
-  return out;
-}
-function showAccess() {
-  accessMarks.forEach((m) => m.remove());
-  accessMarks = autoAccess.map((p, i) => {
-    const el = document.createElement('span');
-    el.className = 'section-mark';
-    el.textContent = `Access ${i + 1}`;
-    return new mapboxgl.Marker({ element: el }).setLngLat(p as [number, number]).addTo(map);
-  });
-}
-/** A street end that lands on a street already there joins it. */
-function joinEnds(st: Street) {
-  for (const p of [st.pts[0], st.pts[st.pts.length - 1]]) {
-    const t = S.plan.streets.find((x) => x !== st && !x.roundabout && (turf.nearestPointOnLine(x.line, p, { units: 'meters' }).properties.dist ?? 99) < 0.6);
-    if (t) joinAt(p, { p, label: '', kind: 'line', ref: { type: 'street', id: t.id } });
-  }
-}
-async function runAutoLayout() {
-  const note = $('#alNote');
-  if (!S.red) return toast('Draw the red line first.');
-  const fromDrawing = $<HTMLSelectElement>('#alFrom').value === 'drawing';
-  if (fromDrawing && !refDrawing) return toast('Add a drawing first (Drawing, in the masterplan tools), then line it up on the site.');
-  const replace = $<HTMLInputElement>('#alReplace').checked, withHomes = $<HTMLInputElement>('#alHomes').checked;
-  if (replace && S.plan.streets.length) {
-    const lined = new Set(S.plan.streets.map((x) => x.id));
-    S.plan.homes = S.plan.homes.filter((h) => !h.streetId || !lined.has(h.streetId));
-    S.plan.streets = [];
-  }
-  const before = new Set(S.plan.streets.map((x) => x.id));
-  const btn = $<HTMLButtonElement>('#alGo');
-  btn.disabled = true;
-  historyPaused = true;
-  try {
-    if (fromDrawing) {
-      note.textContent = 'Reading the streets on the drawing…';
-      const n = await draftFromDrawing(true);
-      note.textContent = n ? `${n} street${n === 1 ? '' : 's'} read from the drawing. ${$('#refStatus').textContent?.includes('residential') ? 'They come in as residential streets: set the main roads in the list below.' : ''}` : $('#refStatus').textContent || 'No streets found on the drawing.';
-    } else {
-      const t = houseType($<HTMLSelectElement>('#hoType').value as HouseTypeId), o = homeOpts();
-      const plotDepthM = Math.max(o.setbackM, o.parking === 'front' || (o.parking === 'type' && (t.typical === 'front' || t.typical === 'integral')) ? 5.5 : 0) + t.depthM + o.gardenM;
-      if ($<HTMLSelectElement>('#alAccess').value === 'auto') autoAccess = findAccess(S.red);
-      showAccess();
-      const res = autoLayout(S.red, { plotDepthM, streetWidthM: streetType('residential').widthM, maxBlockM: Math.max(40, +$<HTMLInputElement>('#alBlock').value || 120), access: autoAccess });
-      for (const a of res.streets) {
-        const ns = a.pts.map((q) => penNode(q)); // as laid out: junctions sit exactly on these lines
-        const st = newStreet(S.plan, a.type, ns, 0);
-        st.name = a.name;
-        joinEnds(st);
-        S.plan.streets.push(st);
-        clearHomesUnder(corridor(st, S.plan.streets), true);
-      }
-      // Earlier streets ending on later ones (links on spines added after them) join too.
-      for (const st of S.plan.streets) if (!before.has(st.id)) joinEnds(st);
-      note.textContent = res.streets.length ? `${res.streets.length} streets laid out for plots ${Math.round(plotDepthM)} m deep (${t.label.toLowerCase()}, from the homes options). ${res.notes.join(' ')} Edit them like any street; Undo takes them all back off.` : res.notes.join(' ');
-    }
-    if (withHomes) {
-      let n = 0;
-      for (const st of S.plan.streets.filter((x) => !before.has(x.id))) n += lineThisStreet(st, undefined, true);
-      note.textContent += ` ${n} homes along them.`;
-    }
-    S.mpSel = null;
-  } finally {
-    btn.disabled = false;
-    historyPaused = false;
-    renderPlan();
-    recordHistory();
-  }
-}
-$('#alGo').onclick = () => void runAutoLayout();
-$('#alPick').onclick = () => {
-  if (mpPick !== 'access') autoAccess = [];
-  showAccess();
-  setPick(mpPick === 'access' ? null : 'access');
-  if (mpPick) toast('Click where each access joins an existing road, then Done picking.');
 };
-const alSync = () => {
-  const drawing = $<HTMLSelectElement>('#alFrom').value === 'drawing';
-  $('#alRec').hidden = drawing;
-  $('#alPick').hidden = drawing || $<HTMLSelectElement>('#alAccess').value !== 'pick';
-};
-$('#alFrom').addEventListener('change', alSync);
-$('#alAccess').addEventListener('change', () => {
-  alSync();
-  if ($<HTMLSelectElement>('#alAccess').value === 'auto') ((autoAccess = []), showAccess(), mpPick === 'access' && setPick(null));
-});
-alSync();
 
 function setPick(p: typeof mpPick) {
   mpPick = p;
@@ -1404,8 +1280,6 @@ function setPick(p: typeof mpPick) {
   $('#lineStreet').classList.toggle('picking', p === 'line');
   $('#placeHome').classList.toggle('picking', p === 'place');
   $('#addRoundabout').classList.toggle('picking', p === 'roundabout');
-  $('#alPick').classList.toggle('picking', p === 'access');
-  $('#alPick').textContent = p === 'access' ? 'Done picking' : autoAccess.length ? 'Pick again' : 'Pick access points';
   $('#plopTrees').classList.toggle('picking', p === 'tree');
   $('#plopTrees').textContent = p === 'tree' ? 'Done planting' : 'Plop trees';
   $('#treeLine').classList.toggle('picking', p === 'treeline');
@@ -1851,17 +1725,6 @@ function mpClick(e: mapboxgl.MapMouseEvent): boolean {
     if (!s) return (toast('Click on one of your streets.'), true);
     plantAlongStreet(s);
     setPick(null);
-    return true;
-  }
-  if (mpPick === 'access') {
-    // Onto the nearest existing road within 40 m, if there is one.
-    let best = 40, p: Position = at;
-    for (const l of existingRoads(false)) {
-      const np = turf.nearestPointOnLine(turf.lineString(l), at, { units: 'meters' });
-      if ((np.properties.dist ?? 99) < best) ((best = np.properties.dist!), (p = np.geometry.coordinates));
-    }
-    autoAccess.push(p);
-    showAccess();
     return true;
   }
   if (mpPick === 'roundabout') {
@@ -2318,9 +2181,8 @@ const undoStack: string[] = [], redoStack: string[] = [];
 let restoring = false;
 const snapshot = () => JSON.stringify({ plan: S.plan, blocks: S.blocks });
 /** Called whenever the plan is saved: keeps a step if anything changed. */
-let historyPaused = false; // while one action makes many changes, so Undo takes them back together
 function recordHistory() {
-  if (restoring || historyPaused) return;
+  if (restoring) return;
   const now = snapshot();
   if (undoStack[undoStack.length - 1] === now) return;
   undoStack.push(now);
