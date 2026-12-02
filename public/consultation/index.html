@@ -4999,6 +4999,11 @@ var POLL_CSS = [
   '.pp ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:12.5px}.pp li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}.pp li i{width:9px;height:9px;border-radius:50%}',
   '.pp li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp li em{font-style:normal;color:var(--ghost);margin-right:6px}',
   '.pc .ib{margin-top:12px}',
+  '.money .ib{margin:8px 0 0}.money .ib-w b{font-size:15px}.money .md.over{margin-top:8px;font-weight:600;color:var(--accent)}',
+  '.mb{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px;width:84px;vertical-align:middle}.mb-t{position:relative;display:block;width:100%;height:6px;border-radius:3px;background:rgba(15,14,13,.1)}',
+  '.mb-t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.mb-t i.none{background:repeating-linear-gradient(135deg,var(--accent) 0 4px,rgba(192,57,43,.55) 4px 8px)}.mb-t s{position:absolute;top:-3px;bottom:-3px;width:1.5px;margin-left:-.75px;background:var(--ink)}',
+  '.mw{font-size:10px;font-weight:600;letter-spacing:.02em;white-space:nowrap}.mw.ok{color:var(--teal)}.mw.warn{color:#9a5d05}.mw.bad{color:var(--accent)}',
+  '.plot .pick .sub{margin-top:6px}',
   '@media (max-width:900px){.bld{grid-template-columns:1fr;padding:20px 16px}.ppl{padding:20px 16px}.pb-row{grid-template-columns:1fr}}',
 ].join('\n');
 
@@ -5066,7 +5071,7 @@ function pollRuntime(C) {
     var n = p.chooseStoreys ? Math.min(p.storeys || 1, chosen || 1) : p.storeys || 1;
     return Math.round(p.areaM2).toLocaleString('en-GB') + ' m²'
       + (p.chooseStoreys && p.storeys > 1 ? ' · ' + n + ' storey' + (n > 1 ? 's' : '') + ' (up to ' + p.storeys + ')' : n > 1 ? ' · ' + n + ' storeys' : '')
-      + (+p.heritage > 1 ? ' · heritage ×' + +p.heritage : '');
+      + (+p.heritage > 1 ? ' · heritage' : '');
   };
   var bounds = function() {
     var b = [180, 90, -180, -90];
@@ -5162,11 +5167,12 @@ function pollRuntime(C) {
     }
     /** The running total, big: what the picks so far add up to, and whether they pay back. */
     function moneyBox() {
-      var t = scenario(picks, storeys), st = status(t);
+      // No figures: the same indicative bar as the results screen.
+      var t = scenario(picks, storeys);
       if (!showMoney || !t.n) return '';
-      var stMain = st.text.split(': ')[0], stMore = st.text.split(': ').slice(1).join(': ');
-      return '<div class="money ' + st.cls + '"><div class="mt">Your picks so far · ' + t.n + ' of ' + C.plots.length + ' plots</div><div class="ms">' + esc(stMain) + '</div>'
-        + '<div class="md">Cost ' + money(t.cost) + (ERV ? (t.rent ? ' · earn ' + money(t.rent) + ' a year' : '') : t.value ? ' · value ' + money(t.value) : '') + (stMore ? ' · ' + esc(stMore) : '') + '</div></div>';
+      var over = overCap(t), cls = over ? 'bad' : ERV ? payPos(t).cls : fundWord(t).cls;
+      return '<div class="money ' + cls + '"><div class="mt">Your picks so far · ' + t.n + ' of ' + C.plots.length + ' plots</div>' + reading(t)
+        + (over ? '<div class="md over">Over the subsidy available</div>' : '') + '</div>';
     }
     function renderAll() {
       var t = scenario(picks, storeys), over = overCap(t);
@@ -5174,7 +5180,7 @@ function pollRuntime(C) {
         + C.plots.map(function(p) {
           var o = optById[picks[p.id]];
           return '<button class="plot" data-p="' + esc(p.id) + '"><span class="sw" style="background:' + esc(o ? o.color : '#ddd') + '"></span><span><div class="nm">' + esc(p.name) + '</div><div class="sub">' + plotFacts(p, storeys[p.id]) + '</div></span>'
-            + '<span class="pick' + (o ? '' : ' none') + '">' + (o ? esc(o.label) + (showMoney ? '<div class="sub">' + esc(status(fin(o, p, storeys[p.id]), true).text) + '</div>' : '') : 'Choose') + '</span></button>';
+            + '<span class="pick' + (o ? '' : ' none') + '">' + (o ? esc(o.label) + (showMoney ? '<div class="sub">' + miniBar(fin(o, p, storeys[p.id])) + '</div>' : '') : 'Choose') + '</span></button>';
         }).join('');
       document.getElementById('vbar').innerHTML = moneyBox()
         + '<button class="go" id="send"' + (t.n && !(over && M.blockOverCap) ? '' : ' disabled') + '>' + (over && M.blockOverCap ? 'Over the subsidy available' : t.n ? 'Submit my picks (' + t.n + ' of ' + C.plots.length + ')' : 'Pick a use for a plot to start') + '</button>';
@@ -5232,9 +5238,8 @@ function pollRuntime(C) {
       var pid = p.id, html = '';
       var cats = G.categories.concat([{ id: null, label: G.categories.length ? 'Other' : '', color: '#999' }]);
       if (p.chooseStoreys && p.storeys > 1) {
-        var ns = Math.min(p.storeys, storeys[pid] || 1), mult = storeyMult(ns);
-        // Build cost sits left of the stepper so the − / + buttons never move as it appears.
-        html += '<div class="storeys"><span>How many storeys?</span>' + (showMoney && mult !== 1 ? '<em>build cost ×' + mult + '</em>' : '')
+        var ns = Math.min(p.storeys, storeys[pid] || 1);
+        html += '<div class="storeys"><span>How many storeys?</span>'
           + '<button class="step" data-s="-1" aria-label="Fewer storeys"' + (ns <= 1 ? ' disabled' : '') + '>−</button><b>' + ns + '</b><button class="step" data-s="1" aria-label="More storeys"' + (ns >= p.storeys ? ' disabled' : '') + '>+</button></div>';
       }
       cats.forEach(function(c) {
@@ -5242,10 +5247,10 @@ function pollRuntime(C) {
         if (!opts.length) return;
         if (c.label) html += '<div class="cat"><i style="background:' + esc(c.color) + '"></i>' + esc(c.label) + '</div>';
         opts.forEach(function(o) {
-          var fo = fin(o, p, storeys[pid]), s = showMoney ? status(fo, true) : null;
+          var fo = fin(o, p, storeys[pid]);
           html += '<button class="opt' + (picks[pid] === o.id ? ' on' : '') + '" data-o="' + esc(o.id) + '"><span class="dot" style="background:' + esc(o.color) + '"></span>' + esc(o.label)
             + (o.groundOnly && p.chooseStoreys && p.storeys > 1 ? '<small>ground floor only</small>' : '')
-            + (s ? '<span class="m ' + s.cls + '">' + esc(ERV ? (s.cls === 'bad' ? 'No rent' : s.text.replace('Pays back in ', '')) : s.cls === 'ok' ? 'Pays for itself' : 'Needs ' + money(-fo.net)) + '</span>' : '') + '</button>';
+            + (showMoney ? '<span class="m">' + miniBar(fo) + '</span>' : '') + '</button>';
         });
       });
       return html;
@@ -5371,6 +5376,19 @@ function pollRuntime(C) {
   };
   /** Not a figure: whether a capital-value scenario pays for itself. */
   var fundWord = function(t) { return t.net >= 0 ? { cls: 'ok', word: 'Self-funding' } : { cls: 'warn', word: 'Needs subsidy' }; };
+  /** How a scenario reads, with no figures: the indicative payback bar, or self-funding or not. */
+  var reading = function(t, small) {
+    if (!M.on) return '';
+    if (ERV) return payBar(t, small);
+    var f = fundWord(t);
+    return '<div class="ib' + (small ? ' sm' : '') + '"><div class="ib-w"><span class="ib-k">Indicative</span><b class="' + f.cls + '">' + f.word + '</b></div></div>';
+  };
+  /** A compact version for a list row or a use button: a short track with the target marked and a word under it. */
+  var miniBar = function(t) {
+    if (!ERV) { var f = fundWord(t); return '<span class="mw ' + f.cls + '">' + (f.cls === 'ok' ? 'Pays for itself' : 'Needs subsidy') + '</span>'; }
+    var q = payPos(t);
+    return '<span class="mb" role="img" aria-label="' + esc('Indicative payback: ' + q.word) + '"><span class="mb-t">' + (hasTarget() ? '<s style="left:' + M.target + '%"></s>' : '') + '<i class="' + q.cls + (q.none ? ' none' : '') + '" style="width:' + Math.max(4, q.p) + '%"></i></span><span class="mw ' + q.cls + '">' + esc(q.short) + '</span></span>';
+  };
   /** A small plan of the plots, each coloured by colourOf(p) (null leaves it pale), with hl outlined. */
   var planSVG = function(colourOf, hl) {
     var b = bounds();
@@ -5478,13 +5496,6 @@ function pollRuntime(C) {
         + '<g transform="rotate(-90 ' + S / 2 + ' ' + S / 2 + ')">' + ring + '</g>'
         + '<text x="50%" y="48%" text-anchor="middle" class="dn-n">' + total + '</text><text x="50%" y="62%" text-anchor="middle" class="dn-u">' + esc(unit) + '</text></svg>'
         + '<ul>' + items.map(function(x) { return '<li><i style="background:' + esc(x.color) + '"></i><span>' + esc(x.label) + '</span><b>' + x.n + ' <em>' + pct(x.n, total) + '</em></b></li>'; }).join('') + '</ul></div>';
-    };
-    /** How a scenario reads, with no figures: the indicative payback bar, or self-funding or not. */
-    var reading = function(t, small) {
-      if (!M.on) return '';
-      if (ERV) return payBar(t, small);
-      var f = fundWord(t);
-      return '<div class="ib' + (small ? ' sm' : '') + '"><div class="ib-w"><span class="ib-k">Indicative</span><b class="' + f.cls + '">' + f.word + '</b></div></div>';
     };
     /** One plot's result: the winning use and the share of the votes for each use. */
     var plotOrder = function(p) { var c = A.counts[p.id]; return G.options.filter(function(x) { return c[x.id]; }).sort(function(a, b) { return c[b.id] - c[a.id]; }); };
