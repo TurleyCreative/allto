@@ -4763,7 +4763,7 @@ function cdGroupBodyHTML(g, gi) {
     + '<div class="f"><label class="fl">Introduction</label><textarea id="cfg-cd-pintro-' + gi + '" style="min-height:70px" placeholder="What the plots are, what you’d like people to do, and that it’s anonymous.">' + h(g.poll.intro || '') + '</textarea></div>'
     + '<div class="f"><label class="fl">Poll page web address' + infoBtn('Where the poll page will live once uploaded, e.g. https://yoursite.com/poll.html. The results screen’s QR code points here. Leave blank if you open the poll page itself with ?results.') + '</label><input type="text" id="cfg-cd-purl-' + gi + '" value="' + h(g.poll.url || '') + '" placeholder="https://…/poll.html"/></div>'
     + '<div class="lr"><span class="ll">Show results to voters after they vote</span><button class="tg' + (g.poll.showResults !== false ? ' on' : '') + '" id="cfg-cd-pres-' + gi + '"></button></div>'
-    + '<div class="lr"><span class="ll">Ask for a name first' + infoBtn('The poll opens by asking for a name. It is optional: people can skip it. Names go to your sheet with the picks (a name column) and never appear on the results screen, the individual responses or the CSV.') + '</span><button class="tg' + (g.poll.askName !== false ? ' on' : '') + '" id="cfg-cd-pname-' + gi + '"></button></div>'
+    + '<div class="lr"><span class="ll">Ask for a name first' + infoBtn('The poll opens by asking for a name. It is optional: people can skip it. Names go to your sheet with the picks (a name column) and never appear on the results screen or the individual responses.') + '</span><button class="tg' + (g.poll.askName !== false ? ' on' : '') + '" id="cfg-cd-pname-' + gi + '"></button></div>'
     + '<div class="lr"><span class="ll">Go building by building' + infoBtn('Phones show one plot at a time: people pick a use, send it, then wait for the next. The results screen opens on the first plot; move to the next with the arrow keys or a clicker when the room is ready, and tell people to tap Next on their phones. After the last plot come everyone’s results and the anonymous individual responses.') + '</span><button class="tg' + (g.poll.sequential ? ' on' : '') + '" id="cfg-cd-pseq-' + gi + '"></button></div>'
     + '</details>';
   return html;
@@ -4929,7 +4929,6 @@ var POLL_CSS = [
   '.r-main{display:flex;flex-direction:column;min-width:0;min-height:0}',
   '.r-tabs{display:flex;align-items:center;padding:0 32px;border-bottom:1px solid var(--mid);background:var(--paper);flex:none}',
   '.r-tab{background:none;border:0;border-bottom:2px solid transparent;padding:20px 2px 16px;margin-right:26px;font-family:var(--f-body);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--ghost)}.r-tab.on{color:var(--ink);border-bottom-color:var(--accent)}',
-  '.r-tabs .r-foot{margin:0 0 0 auto}',
   '.r-panes{position:relative;flex:1;min-height:0}.r-pane{position:absolute;inset:0;overflow:auto}.r-pane.off{visibility:hidden}#rmap{position:absolute;inset:0}',
   '.dash{padding:28px 32px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px 36px;align-content:start}',
   '.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}',
@@ -4965,8 +4964,6 @@ var POLL_CSS = [
   '.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#3a3733;margin:10px 0 6px}.leg span{display:inline-flex;align-items:center;gap:7px}.leg i{width:10px;height:10px;border-radius:50%;display:inline-block}',
   '.scen{background:#fff;border:1px solid var(--mid);border-top:2px solid var(--accent);border-radius:4px;padding:16px 18px;margin:4px 0 14px}.scen .big{font-size:24px;font-weight:600;line-height:1.15;margin:6px 0}',
   '.r-note{font-size:15px;line-height:1.8;color:#3a3733}',
-  '.r-foot{font-size:11px;color:var(--ghost);display:flex;gap:12px;align-items:center;margin-top:18px}',
-  '.r-foot button{background:none;border:1px solid var(--mid);border-radius:4px;padding:6px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--ink)}',
   '@media (max-width:900px){.r{grid-template-columns:1fr;height:auto}.r-left{border:0}.r-panes{height:auto}.r-pane{position:static}.r-pane.off{display:none}#pane1{position:relative;height:60vh}.dash,.r-right .dash{grid-template-columns:1fr;padding:20px 16px}.r-tabs{padding:0 16px;flex-wrap:wrap}}',
   '.r-right .dash{grid-template-columns:1fr;padding:0;gap:18px}',
   '.nm-f{padding:4px 24px 48px}.nm-f label{display:block;font-size:9px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;margin:10px 0 10px}.nm-f label em{font-style:normal;font-weight:400;opacity:.7}',
@@ -5404,7 +5401,7 @@ function pollRuntime(C) {
   };
 
   function results(inline) {
-    var map = null, A = null, last = null;
+    var map = null, A = null;
     // The QR points at the poll page: its set address, else this page itself (when it is the poll page opened with ?results).
     var url = C.voteUrl || (window.__POLL_MODE ? '' : location.href.replace(/[?#].*$/, ''));
     if (/^file:/.test(url)) url = '';
@@ -5420,7 +5417,7 @@ function pollRuntime(C) {
         + '<div class="r-qr" id="qr"></div><div class="r-scan">Scan to have your say</div><div class="r-url">' + esc(url) + '</div>'
         + '<div class="r-count"><b id="nv">0</b><span>people have voted</span></div></div>'
         + '<div class="r-main"><div class="r-tabs" role="tablist">' + TABS.map(function(t, i) { return '<button class="r-tab" role="tab" data-tab="' + i + '">' + (i === 2 ? 'Individual <em>(anonymous)</em>' : t) + '</button>'; }).join('')
-        + '<div class="r-foot"><span id="upd"></span><button id="csv">Download results (CSV)</button></div></div>'
+        + '</div>'
         + '<div class="r-panes"><div class="r-pane" id="pane0"><div id="rbody" class="dash">Loading…</div></div>'
         + '<div class="r-pane off" id="pane1"><div id="rbld" class="bld"></div></div>'
         + '<div class="r-pane off" id="pane2"><div id="rppl" class="ppl"></div></div>'
@@ -5448,30 +5445,6 @@ function pollRuntime(C) {
     if (qr && !url) qr.innerHTML = '<p style="font-size:12px;line-height:1.5;padding:12px">Add the poll page’s web address in Settings › Co-Design › Presentation poll, then download this screen again, for a QR code here.</p>';
     else if (qr && window.qrcode) { var q = qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
     if (!inline) map = makeMap(document.getElementById('rmap'), false, function() { draw(); });
-    var csv = document.getElementById('csv');
-    if (csv) csv.onclick = function() {
-      if (!A) return;
-      var L = [['Plot', 'Area m2', 'Category', 'Use', 'Votes', 'Share of the plot’s votes']];
-      C.plots.forEach(function(p) {
-        var tot = Object.keys(A.counts[p.id]).reduce(function(s, k) { return s + A.counts[p.id][k]; }, 0);
-        G.options.forEach(function(o) { var n = A.counts[p.id][o.id] || 0; if (n) L.push([p.name, Math.round(p.areaM2), (catById[o.categoryId] || {}).label || '', o.label, n, tot ? (n / tot * 100).toFixed(1) + '%' : '']); });
-      });
-      L.push([], ['People who voted', A.voters]);
-      if (M.on) {
-        var t = scenario(A.top, A.topStoreys);
-        C.plots.forEach(function(p) { if (A.topStoreys[p.id]) L.push([p.name + ': storeys for the most popular use (median)', A.topStoreys[p.id]]); });
-        if (ERV) L.push(['Most popular scenario: cost', Math.round(t.cost)], ['Most popular scenario: rent a year', Math.round(t.rent)], ['Most popular scenario: payback (years)', t.rent ? Math.round((t.cost / t.rent) * 10) / 10 : 'never'], ['Subsidy to pay back within ' + (M.target != null ? M.target + ' years' : 'the target'), shortfall(t) != null ? Math.round(shortfall(t)) : ''], ['Scenarios paying back within the target', A.selfFunding + ' of ' + A.voters]);
-        else L.push(['Most popular scenario: cost', Math.round(t.cost)], ['Most popular scenario: value', Math.round(t.value)], ['Most popular scenario: net (negative = subsidy needed)', Math.round(t.net)], ['Scenarios that are self-funding', A.selfFunding + ' of ' + A.voters]);
-      }
-      // Each person's picks, anonymous (no names, no IDs), in the same order as the Individual tab.
-      L.push([], ['Individual responses (anonymous)'], ['Response'].concat(C.plots.map(function(p) { return p.name; })));
-      A.shuffled.forEach(function(b, i) { L.push([i + 1].concat(C.plots.map(function(p) { var o = optById[b.picks[p.id]]; return o ? o.label + (b.storeys[p.id] > 1 ? ' (' + b.storeys[p.id] + ' storeys)' : '') : ''; }))); });
-      var text = L.map(function(r) { return r.map(function(c) { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-      a.download = (C.title || 'results').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-results.csv';
-      a.click();
-    };
     var sum = function(o) { return Object.keys(o).reduce(function(s, k) { return s + o[k]; }, 0); };
     var pct = function(n, d) { return d ? Math.round(n / d * 100) + '%' : ''; };
     var tile = function(label, big, sub, hero) { return '<div class="kpi' + (hero ? ' hero' : '') + '"><small>' + esc(label) + '</small><b>' + esc(big) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>'; };
@@ -5580,14 +5553,11 @@ function pollRuntime(C) {
       }));
       drawEveryone();
       if (!inline) { drawBuilding(); drawPeople(); }
-      var upd = document.getElementById('upd');
-      if (upd && last) upd.textContent = 'Updated ' + last.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
     function load() {
       if (!G.readUrl) { var b = document.getElementById('rbody'); if (b) b.innerHTML = '<p>This poll isn’t connected to a results flow yet (Settings > Co-Design > Read URL).</p>'; return; }
       fetch(G.readUrl, { cache: 'no-store' }).then(function(r) { return r.json(); }).then(function(rows) {
         A = aggregate(Array.isArray(rows) ? rows : rows && rows.value ? rows.value : []);
-        last = new Date();
         draw();
       }).catch(function() { var b = document.getElementById('rbody'); if (b && !A) b.innerHTML = '<p>Couldn’t load results just now. Retrying…</p>'; });
     }
