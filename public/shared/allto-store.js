@@ -2,7 +2,7 @@
  * Room for big projects. A browser gives each site about 5 MB of localStorage, which a traced
  * masterplan, its drawing and a consultation fill quickly; once full, saves failed without a word and
  * a .allto file picked up an older copy of the project. The big project entries (the consultation,
- * each Ultrahand site, its 3D export and drawing) now live in IndexedDB, which holds hundreds of MB.
+ * each Place site, its 3D export and drawing) now live in IndexedDB, which holds hundreds of MB.
  *
  * The products still call localStorage.getItem / setItem as before: for those entries the calls go to
  * an in-memory copy that is loaded from IndexedDB before the product starts, and every change is
@@ -14,7 +14,7 @@
  */
 (function () {
   'use strict';
-  var BIG = /^(consultation_builder_project$|ultrahand:last$|ultrahand:site:|ultrahand:mp-export|ultrahand:ref:)/;
+  var BIG = /^(consultation_builder_project$|present:project|ultrahand:last$|ultrahand:site:|ultrahand:mp-export|ultrahand:ref:)/;
   var ls = null;
   try { ls = window.localStorage; } catch (e) { /* storage blocked */ }
   var cache = new Map(), db = null, pending = 0, flushWaiters = [], readyFns = [], isReady = false, warned = false;

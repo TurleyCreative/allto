@@ -1,7 +1,7 @@
 /**
  * Signing allto in to Landstack's MCP server (OAuth 2.1 with PKCE, the standard MCP sign-in).
  *
- * One shared connection: an admin connects once with their Landstack login, and Ultrahand uses that connection for
+ * One shared connection: an admin connects once with their Landstack login, and Place uses that connection for
  * everyone at Turley. The tokens live in Workers KV (binding LANDSTACK_KV), encrypted with a key derived from TEAM_KEY,
  * and refresh themselves. Who may connect or disconnect: the emails in LANDSTACK_ADMINS (a var or secret, comma
  * separated); if that isn't set, anyone who has unlocked allto with the team key.
@@ -187,7 +187,7 @@ export async function landstackAuthRoutes(request, env, json, { path, url, login
   }
 
   const page = (title, msg, status = 400) =>
-    new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font:15px/1.5 system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px"><h1 style="font-size:20px">${title}</h1><p>${msg}</p><p><a href="/ultrahand/index.html">Back to Ultrahand</a></p>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+    new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font:15px/1.5 system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px"><h1 style="font-size:20px">${title}</h1><p>${msg}</p><p><a href="/ultrahand/index.html">Back to Place</a></p>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 
   if (path === '/landstack/connect') {
     if (!env.LANDSTACK_MCP_URL) return page('Landstack isn’t set up', 'The Worker has no Landstack address (LANDSTACK_MCP_URL).', 503);
@@ -221,7 +221,7 @@ export async function landstackAuthRoutes(request, env, json, { path, url, login
     const clear = `${STATE_COOKIE}=; Path=/landstack; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
     if (url.searchParams.get('error')) return page('Landstack sign-in didn’t finish', `Landstack said: ${String(url.searchParams.get('error_description') || url.searchParams.get('error')).replace(/[<>&]/g, '')}`);
     if (!pending || pending.exp < Date.now() || pending.state !== url.searchParams.get('state') || !url.searchParams.get('code'))
-      return page('Landstack sign-in expired', 'Start again from Ultrahand: Planning and market, Connect Landstack.');
+      return page('Landstack sign-in expired', 'Start again from Place: Planning and market, Connect Landstack.');
     if (!canConnect(env, login, unlocked) || (pending.by && login.email && pending.by !== login.email)) return page('Ask an admin', 'Only the admin who started this sign-in can finish it.', 403);
     try {
       const t = await tokenRequest(pending, { grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: `${origin}/landstack/callback`, code_verifier: pending.verifier });

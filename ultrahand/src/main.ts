@@ -35,7 +35,7 @@ import { fmtArea, fmtDist, toLocalPolys, LocalFrame, type XY, type LocalPoly } f
 const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string;
 
 // ---------------------------------------------------------------- allto shared project
-// window.Allto comes from shared/allto.js (loaded in index.html). Ultrahand shares its red line
+// window.Allto comes from shared/allto.js (loaded in index.html). Place shares its red line
 // and place, and takes in a red line drawn in Consultation (or anywhere else in allto).
 interface AlltoProject { name?: string; place?: string; redLine?: number[][]; updatedAt?: number; source?: string }
 interface AlltoApi {
@@ -48,6 +48,7 @@ interface AlltoApi {
   mountSwitcher(host: HTMLElement | null, opts: { active?: string; theme?: string; logo?: boolean }): HTMLElement | null;
   mountProjectChip(host: HTMLElement | null, opts?: { theme?: string }): HTMLElement | null;
   whoAmI?(): Promise<{ email?: string } | null>;
+  url?(product: string): string;
   notify(msg: string): void;
   beforeSave?(fn: () => void): void;
 }
@@ -305,7 +306,7 @@ function addLayers() {
   for (const id of ['mask', 'red', 'study', 'walk', 'walkpt', 'model', 'pois', 'selected', 'massing', 'blocks', 'contours', 'section-line', 'imd', 'atlas-labels', 'mp-streets', 'mp-land', 'mp-islands', 'mp-open', 'mp-homes', 'mp-plots', 'mp-gardens', 'mp-drives', 'mp-bays', 'mp-sk-lines', 'mp-sk-hatch', 'mp-paper', 'mp-trees', 'mp-trees-stroke', 'mp-clear']) map.addSource(id, { type: 'geojson', data: empty });
   sentKey.clear(); // fresh, empty sources: send everything again
 
-  // Sketch mode lays paper over the base map, under everything Ultrahand draws.
+  // Sketch mode lays paper over the base map, under everything Place draws.
   (map.getSource('mp-paper') as mapboxgl.GeoJSONSource).setData(turf.bboxPolygon([-179, -85, 179, 85]));
   map.addLayer({ id: 'mp-paper', type: 'fill', source: 'mp-paper', layout: { visibility: 'none' }, paint: { 'fill-color': '#f8f4eb', 'fill-opacity': 0.62 } });
   // Cleared areas: plain ground over the base map's roads, paths and buildings there.
@@ -3673,7 +3674,7 @@ function safe<T>(fn: () => T, fb: T): T {
 }
 
 // ---------------------------------------------------------------- the site, for the agent
-// Everything Ultrahand knows about the site, as data (sent to the agent) and as text (to copy).
+// Everything Place knows about the site, as data (sent to the agent) and as text (to copy).
 // The shape is documented in docs/agent/site-context.md; bump `schema` if it changes.
 function siteContext() {
   if (!S.model || !S.study) return null;
@@ -4014,6 +4015,23 @@ const placeDiagnostic = createPlaceDiagnostic({
   },
   whoAmI: () => (Allto?.whoAmI ? Allto.whoAmI().then((m: any) => m?.email || '') : Promise.resolve('')),
   toast,
+  // The brief's sections as scenes in allto: Present (src/present.ts), picked up when Present next opens.
+  toPresent: async (sections, figs, A) => {
+    const { presentation, INCOMING_KEY } = await import('./present');
+    const area = S.red ?? S.study!;
+    const centre = turf.centroid(area).geometry.coordinates as [number, number];
+    const [w, s, e, n] = turf.bbox(area);
+    const span = Math.max(turf.distance([w, s], [e, s], { units: 'meters' }), turf.distance([w, s], [w, n], { units: 'meters' }), 60);
+    // Frame the red line with its surroundings, about three and a half times over, in the map half of the screen (some 700 px).
+    const zoomSite = Math.min(17.5, Math.max(12, Math.log2((156543.03 * Math.cos((centre[1] * Math.PI) / 180) * 700) / (span * 3.5))));
+    const red = S.red ? (S.red.geometry.type === 'Polygon' ? (S.red.geometry.coordinates as number[][][])[0] : (S.red.geometry.coordinates as number[][][][])[0][0]) : null;
+    const p = await presentation(sections, figs, A.aspire, { red, centre, zoomSite, designations: S.designations, datasets: DATASETS }, S.place || '', mapboxgl.accessToken || '');
+    localStorage.setItem(INCOMING_KEY, JSON.stringify(p));
+    await ((window as any).alltoStore?.flush?.() ?? Promise.resolve());
+    const url = Allto?.url ? Allto.url('present') : '../present/index.html';
+    const w2 = window.open(url, '_blank');
+    return `Sent ${p.scenes.length} scenes to allto: Present${w2 ? ', opened in a new tab' : ''}. ${w2 ? '' : `Open Present to see them.`}`.trim();
+  },
 });
 $('#pdOpen').onclick = () => (S.model ? placeDiagnostic.open() : toast('Analyse the site first: step 3.'));
 

@@ -3,7 +3,7 @@
  * Loaded after the editor's own script, which exposes window.alltoEditor = { P, refreshRL, markDirty }.
  *
  * - Adds the allto product switcher and project chip to the editor's top bar.
- * - Takes in a red line drawn in another product (e.g. Ultrahand) when the editor opens.
+ * - Takes in a red line drawn in another product (e.g. Place) when the editor opens.
  * - Shares the editor's red line, site title (as the project name) and subtitle (as the place).
  *   Only the red line flows back in, so a public site's curated title is never overwritten.
  */
@@ -11,7 +11,8 @@
   'use strict';
   var A = window.Allto, E = window.alltoEditor;
   if (!A || !E) return;
-  var PRODUCT = 'consultation';
+  // The same editor is allto: Present when opened with ?mode=present (its own project, shares only the red line).
+  var PRODUCT = E.presenting ? 'present' : 'consultation';
 
   // ---- top bar: product switcher next to the editor's own tabs, project chip on the right
   var topbar = document.getElementById('topbar');
@@ -38,7 +39,7 @@
   }
 
   // ---- the .allto project file stores the editor's latest state
-  if (A.beforeSave) A.beforeSave(function () { try { localStorage.setItem('consultation_builder_project', JSON.stringify(E.P)); } catch (e) { /* storage full */ } });
+  if (A.beforeSave) A.beforeSave(function () { try { localStorage.setItem(E.saveKey || 'consultation_builder_project', JSON.stringify(E.P)); } catch (e) { /* storage full */ } });
 
   // ---- take in changes made elsewhere
   function ringOf(p) {
@@ -59,6 +60,8 @@
   }
 
   function mine() {
+    // A presentation's title isn't the project's name, so Present shares only its red line.
+    if (E.presenting) return { redLine: ringOf(E.P) || undefined };
     return { redLine: ringOf(E.P) || undefined, name: E.P.siteTitle || undefined, place: E.P.siteSubtitle || undefined };
   }
 

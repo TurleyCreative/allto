@@ -5,8 +5,8 @@ One project, three ways to work on it.
 | Product | Path | What it does | State |
 |---|---|---|---|
 | **allto: Consultation** | `public/consultation/` | Builds the public consultation site: scenes, map, markers, zones, questions, co-design and feedback. Publishes a standalone site. | In use (from `alltodev/editor-scr.html`) |
-| **allto: Present** | `present/` | Presents the project from the same material. | Starter page |
-| **allto: Ultrahand** | `ultrahand/` | Design and constraints: red line, study area, planning designations, plan / 3D / axonometric / atlas / eye level, building passports, SVG drawings. | New |
+| **allto: Present** | `present/` → `public/consultation/?mode=present` | The consultation editor without the consultation: scenes, map and the published site, with no questions, feedback or co-design. Its own project (`present:project`). A place appraisal sent from Place arrives as scenes. | In use |
+| **allto: Place** | `ultrahand/` | Design and constraints: red line, study area, planning designations, plan / 3D / axonometric / atlas / eye level, building passports, SVG drawings. | New |
 
 The home page (`index.html`) shows the current project and links the three.
 
@@ -15,14 +15,14 @@ The home page (`index.html`) shows the current project and links the three.
 Every page loads `public/shared/allto.js`, which provides `window.Allto`:
 
 - **The project** lives in this browser under `allto:project`: `{ name, place, redLine, updatedAt, source }`.
-- **The red line is drawn once.** Draw or import it in Consultation or Ultrahand and the other picks it up when it next opens, or straight away if it's open in another tab. A short notice says where it came from.
+- **The red line is drawn once.** Draw or import it in Consultation or Place and the other picks it up when it next opens, or straight away if it's open in another tab. A short notice says where it came from.
 - **Consultation** shares its site title (as the project name), subtitle (as the place) and red line. Only the red line flows back in, so a public site's curated title is never overwritten. The editor exposes `window.alltoEditor` (one line at the end of its script) and `public/shared/consultation-bridge.js` does the rest.
-- **Ultrahand** shares its red line and, once analysed, the place. A red line from elsewhere replaces its own and clears the old analysis.
-- **The product switcher** (allto* logo, then Consultation · Present · Ultrahand) and the project chip come from the same file, so every product carries the same top bar.
+- **Place** shares its red line and, once analysed, the place. A red line from elsewhere replaces its own and clears the old analysis.
+- **The product switcher** (allto* logo, then Consultation · Present · Place) and the project chip come from the same file, so every product carries the same top bar.
 
 ## One look
 
-Every product follows the style Ultrahand set: white ground, thin warm-grey rules, square corners, black primary actions, blue for selection, sentence case and Plus Jakarta Sans. The product switcher is a row of underlined text tabs. The consultation editor gets this look from `public/shared/allto-editor.css`, which re-points its design tokens (the editor's code is untouched) and fixes it to the light theme.
+Every product follows the style Place set: white ground, thin warm-grey rules, square corners, black primary actions, blue for selection, sentence case and Plus Jakarta Sans. The product switcher is a row of underlined text tabs. The consultation editor gets this look from `public/shared/allto-editor.css`, which re-points its design tokens (the editor's code is untouched) and fixes it to the light theme.
 
 ## The allto intro
 
@@ -50,7 +50,14 @@ The example site in `public/examples/` keeps its Mapbox token out of git as `__M
 
 `npm run build` writes the whole site to `dist/`. On push to `main`, `.github/workflows/pages.yml` deploys it to GitHub Pages: set **Settings → Pages → Source: GitHub Actions** and add the repository variable `VITE_MAPBOX_TOKEN`.
 
-## Ultrahand: what it does now
+## The place appraisal brief
+
+Place's **Place Diagnostic** (`ultrahand/src/placediag.ts`) walks through Aspire, the services taking part, the evidence, figures, each service's input, what we heard and prompts. The services (Planning, Sustainability and ESG, Economics, Landscape & Townscape, Heritage and Townscape, Strategic Communications, Landscape & Design, plus any added) can be switched on and off, renamed and given a lead; each draws its evidence from the analysis (`ultrahand/src/appraisal.ts`).
+
+- **For InDesign:** a zip with the brief in Word, every paragraph in a named style (Kicker, Heading 1, Lead, Body, Note, Caption, Team input, Placeholder…) to map onto the template, the figures as full-size files and the axonometric as SVG (`ultrahand/src/briefing.ts`).
+- **For Present:** the same sections as scenes, with the designations each service looks at on the map (`ultrahand/src/present.ts`), handed over in `present:project:incoming`.
+
+## Place: what it does now
 
 - **Red line or quick box**, study area (around, walk, drawn, box), planning designations, transport and everyday places
 - **Views:** plan, 3D, axonometric (cut-out model, buildings grow from the site), atlas (every building on a numbered grid), eye level (first person: drag to look, W/S to walk)
@@ -74,7 +81,7 @@ Open data used: OpenStreetMap (via Mapbox), planning.data.gov.uk, Environment Ag
 ```
 index.html, home/          allto home: current project + products
 present/                   allto: Present (starter)
-ultrahand/                 allto: Ultrahand (Vite + TypeScript, Mapbox GL v3)
+ultrahand/                 allto: Place (Vite + TypeScript, Mapbox GL v3)
 lib/                       typed window.Allto, static red-line map, shared page styles
 public/shared/             allto.js, allto.css, consultation-bridge.js, logos (served as-is)
 public/consultation/       the consultation editor (single file, served as-is)
@@ -85,8 +92,8 @@ docs/agent/                setting up the Copilot Studio site agent
 
 ## Next steps
 
-1. **Projects on a server.** Move `allto:project`, the editor's project JSON and Ultrahand's settings to a shared backend (e.g. Supabase) with sign-in, so a project follows the team rather than the browser.
-2. **Analysis as blocks.** Ultrahand's axonometric, atlas sheet, building passport and constraints summary become blocks the Consultation editor can place in scenes, and Present can place on slides, all live from the project's site model.
-3. **Present proper.** Slides from consultation scenes (camera, layers, words), Ultrahand drawings, presenter view, PDF and PowerPoint export.
-4. **One editor shell.** Bring Ultrahand's panels into the editor's left / right panel layout and its light and dark themes, so all three feel like modes of one editor.
+1. **Projects on a server.** Move `allto:project`, the editor's project JSON and Place's settings to a shared backend (e.g. Supabase) with sign-in, so a project follows the team rather than the browser.
+2. **Analysis as blocks.** Place's axonometric, atlas sheet, building passport and constraints summary become blocks the Consultation editor can place in scenes, and Present can place on slides, all live from the project's site model.
+3. **Present proper.** Slides from consultation scenes (camera, layers, words), Place drawings, presenter view, PDF and PowerPoint export.
+4. **One editor shell.** Bring Place's panels into the editor's left / right panel layout and its light and dark themes, so all three feel like modes of one editor.
 5. **One Mapbox token** served from the backend for every product, instead of one per product.

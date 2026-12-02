@@ -33,8 +33,8 @@ function renderProject() {
        <div>
          <p class="label">No project yet</p>
          <h2>Start with a site</h2>
-         <p class="muted">Draw a red line in Ultrahand or Consultation. Every allto product picks it up from there.</p>
-         <div class="row"><a class="btn" href="${Allto.url('ultrahand')}">Start in Ultrahand</a><a class="btn ghost" href="${Allto.url('consultation')}">Start in Consultation</a></div>
+         <p class="muted">Draw a red line in Place or Consultation. Every allto product picks it up from there.</p>
+         <div class="row"><a class="btn" href="${Allto.url('ultrahand')}">Start in Place</a><a class="btn ghost" href="${Allto.url('consultation')}">Start in Consultation</a></div>
        </div>`;
   document.getElementById('forget')?.addEventListener('click', () => {
     if (!confirm('Start a new project? The shared red line and name are cleared. Each product keeps its own saved work until you change it there.')) return;

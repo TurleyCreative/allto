@@ -5,21 +5,21 @@
  *   - Cloudflare Access in front (Zero Trust): Turley staff sign in with their @turley.co.uk address and a
  *     one-time code. When ACCESS_TEAM_DOMAIN and ACCESS_AUD are set, this Worker also checks the Access login
  *     itself on every server route, so nothing relies on Access alone.
- *   - Ultrahand is open to everyone at Turley. Everything else (the home page, Consultation, Present, the
+ *   - Place is open to everyone at Turley. Everything else (the home page, Consultation, Present, the
  *     examples) needs a key (TEAM_KEY, a Worker secret). A correct key sets a signed, HttpOnly cookie for 30 days,
  *     tied to the person's Access login. With no key set, those pages stay locked (fail closed).
  *
  * Routes
  *   GET  /health                     what is configured (no secrets)
  *   GET  /me                         { email, unlocked } for the signed-in person
- *   POST /token                      Direct Line token for the Ultrahand site agent
- *   GET  /inspire-parcels?bbox=…     HM Land Registry INSPIRE parcels map tile (Ultrahand)
- *   POST /draft-masterplan           read a masterplan drawing into streets, open space and blocks (Ultrahand; src/draft.js)
- *   POST /landstack                  planning, policy, market and more for a red line, from Landstack (Ultrahand; src/landstack.js)
+ *   POST /token                      Direct Line token for the Place site agent
+ *   GET  /inspire-parcels?bbox=…     HM Land Registry INSPIRE parcels map tile (Place)
+ *   POST /draft-masterplan           read a masterplan drawing into streets, open space and blocks (Place; src/draft.js)
+ *   POST /landstack                  planning, policy, market and more for a red line, from Landstack (Place; src/landstack.js)
  *   GET  /landstack/connect|callback|status, POST /landstack/disconnect   the shared Landstack sign-in (src/landstack-auth.js)
  *   POST /unlock                     check the key, set the cookie
  *   GET  /lock                       forget the key on this browser
- *   everything else                  the app (static files); all but Ultrahand behind the key
+ *   everything else                  the app (static files); all but Place behind the key
  *
  * Settings: ALLOWED_ORIGINS, DIRECTLINE_DOMAIN, COPILOT_TOKEN_ENDPOINT, ACCESS_TEAM_DOMAIN, ACCESS_AUD, LANDSTACK_MCP_URL,
  *           LANDSTACK_AUTH_HEADER (vars); DIRECTLINE_SECRET, TEAM_KEY, ANTHROPIC_API_KEY, LANDSTACK_KEY (secrets).
@@ -126,7 +126,7 @@ async function hasKey(request, env, email) {
   return sameString(sig, (await keyCookieValue(env, email, Number(exp))).split('.')[1]);
 }
 
-// Open to everyone signed in: Ultrahand and the shared files it runs on. Everything else needs the key.
+// Open to everyone signed in: Place and the shared files it runs on. Everything else needs the key.
 const OPEN = /^\/(ultrahand(\/|$)|shared\/|assets\/|favicon|cdn-cgi\/)/;
 const API = /^\/(health|me|token|inspire-parcels|unlock|lock)$/;
 const isLocked = (path) => !OPEN.test(path) && !API.test(path);
@@ -149,13 +149,13 @@ input{width:100%;padding:12px;border:1px solid #141414;font:inherit;font-size:15
 button{margin-top:12px;width:100%;padding:12px;background:#141414;color:#fff;border:0;font:inherit;font-weight:700;cursor:pointer}
 .err{color:#d7262e;font-size:13.5px;margin:10px 0 0}.fine{font-size:12.5px;color:#6f6e6a;margin-top:22px}
 </style></head><body>
-<header><a href="/index.html"><img src="/shared/allto-logo.svg" alt="allto*"></a>${['Consultation', 'Present', 'Ultrahand'].map((n) => `<a href="/${n.toLowerCase()}/index.html"${n === which ? ' style="color:#141414;border-bottom:2px solid #141414;padding-bottom:3px"' : ''}>${n}</a>`).join('')}</header>
-<main><h1>${which}</h1><p>For now, everyone at Turley can use <a href="/ultrahand/index.html" style="color:#141414;font-weight:700">Ultrahand</a>. The rest of allto needs a key.</p>${keySet ? '' : '<p class="err">No key has been set up yet, so this part of allto is closed.</p>'}
+<header><a href="/index.html"><img src="/shared/allto-logo.svg" alt="allto*"></a>${[['Consultation', 'consultation'], ['Present', 'present'], ['Place', 'ultrahand']].map(([n, path]) => `<a href="/${path}/index.html"${n === which ? ' style="color:#141414;border-bottom:2px solid #141414;padding-bottom:3px"' : ''}>${n}</a>`).join('')}</header>
+<main><h1>${which}</h1><p>For now, everyone at Turley can use <a href="/ultrahand/index.html" style="color:#141414;font-weight:700">Place</a>. The rest of allto needs a key.</p>${keySet ? '' : '<p class="err">No key has been set up yet, so this part of allto is closed.</p>'}
 <form method="post" action="/unlock"><input type="hidden" name="next" value="${safeNext.replace(/"/g, '')}">
 <label for="k">Key</label><input id="k" name="key" type="password" autocomplete="current-password" autofocus required>
 <button type="submit">Open ${which}</button>${message ? `<p class="err">${message}</p>` : ''}</form>
 <p class="fine">Remembered on this browser for ${KEY_DAYS} days. Ask the allto team for the key.</p>
-<p style="margin-top:28px"><a href="/ultrahand/index.html" style="display:inline-block;padding:11px 16px;border:1px solid #141414;color:#141414;text-decoration:none;font-weight:700">Go to Ultrahand</a></p></main></body></html>`,
+<p style="margin-top:28px"><a href="/ultrahand/index.html" style="display:inline-block;padding:11px 16px;border:1px solid #141414;color:#141414;text-decoration:none;font-weight:700">Go to Place</a></p></main></body></html>`,
     { status: message ? 401 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
   );
 }
@@ -253,7 +253,7 @@ export default {
       return new Response(null, { status: 303, headers: { Location: new URL('/index.html', url).href, 'Set-Cookie': `${KEY_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
     }
 
-    // Ultrahand (and its token and parcels) are open to all of Turley; everything else needs the key.
+    // Place (and its token and parcels) are open to all of Turley; everything else needs the key.
     const unlocked = isLocked(path) ? await hasKey(request, env, login.email) : true;
 
     if (path === '/inspire-parcels') {

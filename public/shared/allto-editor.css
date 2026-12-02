@@ -1,7 +1,7 @@
 /*
- * allto: Consultation in the shared allto style (the look Ultrahand set):
+ * allto: Consultation in the shared allto style (the look Place set):
  * white ground, thin warm-grey rules, square corners, black primary actions, blue for selection,
- * Plus Jakarta Sans at Ultrahand's sizes, sentence case, a 64 px header.
+ * Plus Jakarta Sans at Place's sizes, sentence case, a 64 px header.
  * Loaded after the editor's own styles; it re-points the editor's design tokens and restyles its
  * components, so the editor's code is untouched. Published sites have their own styles.
  *
@@ -32,7 +32,7 @@
   --mono: 'Plus Jakarta Sans', Helvetica, Arial, sans-serif;
 }
 
-/* ---- frame: Ultrahand's 64 px header and panel widths */
+/* ---- frame: Place's 64 px header and panel widths */
 html, body { background: #fff; }
 body { font-family: var(--sans); font-size: 14px; color: var(--ink); }
 #app { grid-template-columns: 340px 1fr 368px !important; grid-template-rows: 64px 1fr !important; background: #fff; }
@@ -43,14 +43,14 @@ body { font-family: var(--sans); font-size: 14px; color: var(--ink); }
 #topbar .badge, #topbar .allto-chip__meta { display: none !important; } /* keep the header to one line */
 #topbar .btn { padding: 8px 12px; white-space: nowrap; }
 
-/* ---- tabs: underlined text, like Ultrahand's view tabs */
+/* ---- tabs: underlined text, like Place's view tabs */
 .tb-tab { height: 64px; padding: 0 11px; font-size: 13.5px; font-weight: 600; color: #9a9994; }
 .tb-tab:hover, .tab:hover { color: var(--ink); }
 .tb-tab.on { color: var(--ink); border-bottom-color: var(--ink); }
 .tab { font-size: 12.5px; font-weight: 600; color: #9a9994; letter-spacing: 0; padding: 12px 6px; }
 .tab.on { color: var(--ink); border-bottom-color: var(--ink); }
 
-/* ---- type: Ultrahand's sizes */
+/* ---- type: Place's sizes */
 .st { font-size: 12.5px; font-weight: 600; color: var(--ghost); letter-spacing: 0; }
 .fl { font-size: 12.5px; font-weight: 500; color: var(--ghost); letter-spacing: 0; }
 .rh { padding: 20px 22px 16px; }

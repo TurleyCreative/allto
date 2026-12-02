@@ -1,7 +1,7 @@
 # Site context sent to the agent
 
 When the chat connects, and again whenever the site changes (re-analysed, a building selected, a walk drawn),
-Ultrahand sends a Direct Line **event** activity:
+Place sends a Direct Line **event** activity:
 
 ```json
 { "type": "event", "name": "allto.siteContext", "value": { …the site… } }
@@ -17,7 +17,7 @@ in Copilot Studio's test pane before the Worker is up. A real example: [example-
 
 | Field | What it holds |
 |---|---|
-| `schema`, `generatedAt` | Format version; when Ultrahand built it (ISO time) |
+| `schema`, `generatedAt` | Format version; when Place built it (ISO time) |
 | `place`, `localPlanningAuthority` | Place name; local planning authority (planning.data.gov.uk) |
 | `location` | Centre of the red line (or study area): `lng`, `lat` |
 | `redLine` | `areaM2`, `perimeterM`, `geometry` (GeoJSON, 6 decimal places), or `null` for a quick box |

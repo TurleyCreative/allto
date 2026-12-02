@@ -964,13 +964,50 @@ function migrateProject(data) {
 // ═══════════════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════════════
-var autoSaveKey = 'consultation_builder_project';
-var P = JSON.parse(JSON.stringify(DEF));
+// allto: Present is this editor without the consultation: opened with ?mode=present it keeps its own project
+// ("present:project"), hides questions, feedback and co-design, and takes in the scenes a place appraisal sends
+// from allto: Place ("present:project:incoming"). Same scenes, map and published site, nothing to answer.
+var PRESENTING = /[?&]mode=present\b/.test(location.search);
+var autoSaveKey = PRESENTING ? 'present:project' : 'consultation_builder_project';
+/** Settings a presentation takes from the consultation (token, map style, brand, type), not its content. */
+var PRESENT_SETTINGS = /^(mapbox|accent|paper|progress|font|typekit|h[1-6][A-Z]|p(Size|Weight|Color)$|company|client|app|accessibility|favicon|layout$|exportPassword$|seo)/;
+function presentBase() {
+  var b = JSON.parse(JSON.stringify(DEF));
+  b.name = 'Presentation'; b.siteTitle = 'Presentation'; b.siteSubtitle = '';
+  b.scenes = [{id:'s'+Date.now(),label:'The site',title:'The site',body:'<p>Add the story of the place here, scene by scene, or send a place appraisal from allto: Place.</p>',camera:{zoom:16,pitch:30,bearing:0,duration:2000,center:null},layers:{redline:true,context:false,constraints:false,buildings3d:true,orbit:false,buildings:true,feedback:false},codesignGroupId:null,questions:[]}];
+  // Nothing is collected from viewers, so no cookie notice unless it is turned back on in Settings.
+  b.markers = []; b.zones = []; b.codesignEnabled = false; b.feedbackEnabled = false; b.cookieBannerEnabled = false;
+  try {
+    var c = JSON.parse(localStorage.getItem('consultation_builder_project') || 'null');
+    if (c) Object.keys(c).forEach(function(k) { if (PRESENT_SETTINGS.test(k)) b[k] = c[k]; });
+  } catch(e) {}
+  return b;
+}
+var P = JSON.parse(JSON.stringify(PRESENTING ? presentBase() : DEF));
 // Load from localStorage if available (auto-save)
 try {
   var saved = localStorage.getItem(autoSaveKey);
   if(saved) { P = JSON.parse(saved); }
 } catch(e) {}
+// A place appraisal sent from allto: Place: its scenes, designations and red line, in this presentation's settings.
+if (PRESENTING) try {
+  var incoming = JSON.parse(localStorage.getItem('present:project:incoming') || 'null');
+  if (incoming && Array.isArray(incoming.scenes)) {
+    var hadOwn = !!saved && (P.scenes || []).length > 1;
+    if (!hadOwn || confirm('Replace this presentation with the ' + incoming.scenes.length + ' scenes just sent from allto: Place? Its settings and style stay.')) {
+      var base = presentBase();
+      Object.keys(P).forEach(function(k) { if (PRESENT_SETTINGS.test(k)) base[k] = P[k]; });
+      var fallback = incoming.mapboxTokenFallback;
+      ['source', 'sentAt', 'mapboxTokenFallback'].forEach(function(k) { delete incoming[k]; });
+      P = Object.assign(base, incoming);
+      if (!P.mapboxToken && fallback) P.mapboxToken = fallback;
+      window.__presentTookIn = incoming.scenes.length;
+    }
+    localStorage.removeItem('present:project:incoming');
+    localStorage.setItem(autoSaveKey, JSON.stringify(P));
+  }
+} catch(e) {}
+if (PRESENTING) { P.feedbackEnabled = false; P.codesignEnabled = false; }
 // Migrate old projects - add any missing properties
 P = migrateProject(P);
 var AS = 0, AM = null, AZ = null, ALN = -1, AP = null;
@@ -2780,7 +2817,7 @@ function bindExportModal() {
   // Save project
   var btnSave = el('btn-save-proj');
   if(btnSave) btnSave.addEventListener('click', function() {
-    // The whole allto project (this consultation, plus Present and Ultrahand) as one .allto file.
+    // The whole allto project (this consultation, plus Present and Place) as one .allto file.
     if (window.Allto && Allto.saveFile) {
       try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch(e) {}
       Allto.saveFile().then(function(n) { el('save-status-text').textContent = 'Saved ' + n; setTimeout(function(){ el('save-status-text').textContent = ''; }, 3000); });
@@ -3425,7 +3462,7 @@ function renderOnboarding() {
   var steps = [
     {done: P.mapboxToken.length > 0,       num:'1', label:'Add your Mapbox token',   hint:'Settings > Map > Mapbox Token. Free at mapbox.com'},
     {done: !(P.siteCentre[0]===-2.2345),   num:'2', label:'Set your site location',  hint:'Settings > Map > use the Map button or enter coordinates'},
-    {done: P.redLine.coordinates.length>3, num:'3', label:'Draw your red line',       hint:'Settings > Red Line Boundary: take it from an Ultrahand site, or paste one drawn on geojson.io'},
+    {done: P.redLine.coordinates.length>3, num:'3', label:'Draw your red line',       hint:'Settings > Red Line Boundary: take it from a Place site, or paste one drawn on geojson.io'},
     {done: P.scenes.length > 1,            num:'4', label:'Add your scenes',          hint:'Scenes tab > use Quick Presets to set up each scene'},
     {done: P.markers.length > 0,           num:'5', label:'Place context markers',    hint:'Markers tab > add markers and click the map to place'},
     {done: P.feedbackEnabled===false || P.sheetdbUrl.length > 0, num:'6', label:'Connect feedback map storage', hint:'Settings > Have Your Say > paste your Power Automate submit/read URLs'},
@@ -4224,7 +4261,7 @@ function renderMarkerEditor(i) {
         var id = b.dataset.ppmpup, nm = (mpSite(id) || {}).name || 'The masterplan';
         var n = mpUpdate(id);
         mpRefreshAll(); renderMarkerEditor(i); if (PP_PREVIEW) ppPreviewRefresh();
-        mtToast(nm + ' updated from Ultrahand (' + n + ' items).');
+        mtToast(nm + ' updated from Place (' + n + ' items).');
       });
     });
     document.querySelectorAll('#rpc [data-ppmp]').forEach(function(b) {
@@ -5625,13 +5662,13 @@ function renderSettings() {
   html += '</div>';
   html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('pentagon',14,'currentColor')+'Red Line Boundary</span>'+infoBtn('Draw on <a href="https://geojson.io" target="_blank">geojson.io</a> → paste coordinates array.')+'</div>';
   (function() {
-    // Take the red line from a site drawn in Ultrahand (sites without one are left out).
+    // Take the red line from a site drawn in Place (sites without one are left out).
     var sites = mpSites().filter(function(st) { var d = mpRead(st.id); return d && d.red; });
     if (!sites.length) return;
     var pick = sites.length > 1
       ? '<select id="cfg-rl-site" style="flex:1;min-width:0">' + sites.map(function(st) { return '<option value="' + h(st.id) + '"' + (st.current ? ' selected' : '') + '>' + h(st.name) + '</option>'; }).join('') + '</select>'
       : '<span style="flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + h(sites[0].name) + '</span><input type="hidden" id="cfg-rl-site" value="' + h(sites[0].id) + '"/>';
-    html += '<div class="f"><label class="fl">From Ultrahand</label><div style="display:flex;gap:6px;align-items:center">' + pick
+    html += '<div class="f"><label class="fl">From Place</label><div style="display:flex;gap:6px;align-items:center">' + pick
       + '<button class="btn btn-g" id="cfg-rl-uh" style="white-space:nowrap;flex-shrink:0">Use this site\u2019s red line</button></div>'
       + '<div id="cfg-rl-uh-msg" style="font-size:11px;color:var(--ghost);margin-top:6px"></div></div>';
   })();
@@ -6028,7 +6065,7 @@ function renderSettings() {
   var rlUh = el('cfg-rl-uh');
   if (rlUh) rlUh.addEventListener('click', function() {
     var id = (el('cfg-rl-site') || {}).value, d = id && mpRead(id), msg = el('cfg-rl-uh-msg');
-    if (!d || !d.red) { if (msg) msg.textContent = 'That site has no red line in Ultrahand.'; return; }
+    if (!d || !d.red) { if (msg) msg.textContent = 'That site has no red line in Place.'; return; }
     // One boundary here: with several parts, the largest.
     var area = function(r) { var a = 0; for (var i = 0; i + 1 < r.length; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return Math.abs(a); };
     var ring = d.red.slice().sort(function(a, b) { return area(b) - area(a); })[0].map(function(c) { return [+(+c[0]).toFixed(7), +(+c[1]).toFixed(7)]; });
@@ -8407,7 +8444,7 @@ function histRestore(s) {
 // ── CIRCLE ZONES: a zone can be a circle (centre + radius in metres) with optional rings inside it.
 // Its coordinates are kept as the circle's polygon, so everything else treats it as any other zone; the
 // rings are extra, non-interactive shapes of the same colour, stacked so the centre reads strongest.
-// ── PEN: Ultrahand's Bezier pen (../shared/allto-pen.js) for zones and lines. The selected zone or line
+// ── PEN: Place's Bezier pen (../shared/allto-pen.js) for zones and lines. The selected zone or line
 // shows its anchors on the map: drag them, drag their handles, Alt-drag an anchor to pull out curves,
 // double-click the path to add a point, select one and press Delete to remove it. "Draw with pen" starts
 // a new outline: click for corners, click-drag for curves, click the first point (or Enter) to finish.
@@ -10075,12 +10112,12 @@ function buildQuestionItem(sc, i, q, qi) {
 // ═══════════════════════════════════════════════════
 //  MASTERPLANS FROM ULTRAHAND
 // ═══════════════════════════════════════════════════
-// Ultrahand can hold several sites ("ultrahand:sites", each in "ultrahand:site:<id>"; the open one is
+// Place can hold several sites ("ultrahand:sites", each in "ultrahand:site:<id>"; the open one is
 // also "ultrahand:last"). Any of them comes in as ordinary, grouped consultation items tagged with
 // its site id (mp: '<site id>'): massing blocks and open space as zones (blocks in 3D), homes as 3D
 // custom buildings with their roofs, streets as lines, trees as tree props, cleared areas as clip
-// zones, and optionally Ultrahand's sketch. Each site can be shown on any scenes, updated after
-// changes in Ultrahand, or removed, on its own.
+// zones, and optionally Place's sketch. Each site can be shown on any scenes, updated after
+// changes in Place, or removed, on its own.
 var MP_KEY = 'ultrahand:last';
 var MP_STREET = { primary: [6, '#ffffff', 'solid'], residential: [4.5, '#ffffff', 'solid'], parking: [5.5, '#ffffff', 'solid'], shared: [3.5, '#f3efe6', 'solid'], mews: [3, '#f3efe6', 'solid'], path: [2, '#e8dcc2', 'dashed'] };
 var MP_OPEN = { park: ['Park or garden', '#7fb86c'], amenity: ['Amenity green space', '#b3d69c'], natural: ['Natural and semi-natural', '#5f9150'], play: ['Equipped play', '#e3c35a'], suds: ['SuDS and attenuation', '#93c1e3'], allotment: ['Allotments and growing', '#c7ad72'], parking: ['Parking court', '#b8b4ab'] };
@@ -10094,12 +10131,12 @@ var MP_EXPORT_KEY = 'ultrahand:mp-export';
 function mpWash(hex, t) { t = t == null ? 0.45 : t; hex = String(hex || '#888888'); return '#' + [1, 3, 5].map(function(i) { var v = parseInt(hex.slice(i, i + 2), 16) || 0; return Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'); }).join(''); }
 function mpJSON(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 
-/** The sites in Ultrahand: [{ id, name, current }]. */
+/** The sites in Place: [{ id, name, current }]. */
 function mpSites() {
   var ix = mpJSON('ultrahand:sites');
   if (ix && ix.list && ix.list.length) return ix.list.map(function(s, i) { return { id: s.id, name: s.name || 'Site ' + (i + 1), current: s.id === ix.current }; });
   var j = mpJSON(MP_KEY);
-  return j ? [{ id: '_site', name: String(j.place || 'Ultrahand site').split(',')[0], current: true }] : [];
+  return j ? [{ id: '_site', name: String(j.place || 'Place site').split(',')[0], current: true }] : [];
 }
 function mpSite(id) { return mpSites().filter(function(s) { return s.id === id; })[0] || null; }
 function mpRaw(id) { var s = mpSite(id); if (!s) return null; return (s.current && mpJSON(MP_KEY)) || mpJSON('ultrahand:site:' + id); }
@@ -10155,7 +10192,7 @@ function mpImport(id, sceneIds, parts) {
     P.zones.push(Object.assign({ popup: '', opacity: 0.6, smoothRadius: 0, render3d: false, height3d: 20, base3d: 0, interactive: true, clipMap: false, codesignGroupId: null,
       lightbox: { enabled: false, layout: 'popover', heading: '', subheading: '', body: '', img: '', imgCaption: '', embedUrl: '' }, scenes: sc(), layer: 0, mp: id, showInDrawer: false }, o));
   };
-  // Sketch style: Ultrahand's paper wash over the base map, under everything else.
+  // Sketch style: Place's paper wash over the base map, under everything else.
   if (parts.sketch) zone({ id: iid('paper', 0), name: nm + ' · sketch paper', color: '#f8f4eb', opacity: 0.62, interactive: false, layer: -9, groupId: gid('paper'), coordinates: [[-179, -85], [179, -85], [179, 85], [-179, 85], [-179, -85]] });
   // The site's red line, drawn as the consultation draws its own: a faint red fill under a red outline.
   if (parts.red && d.red) {
@@ -10202,7 +10239,7 @@ function mpImport(id, sceneIds, parts) {
       geojson: JSON.stringify({ type: 'LineString', coordinates: mpRing(st.line.geometry.coordinates) }) });
   });
   if (parts.sketch && ex && ex.sketch) {
-    // Ultrahand's pencil: one line per colour, weight and strength, so they draw as one sketch.
+    // Place's pencil: one line per colour, weight and strength, so they draw as one sketch.
     var combos = {};
     (ex.sketch.lines || []).concat(ex.sketch.hatches || []).forEach(function(f) {
       var p = f.properties || {}, k = (p.c || '#2b2a27') + '|' + (+p.w || 1) + '|' + (+p.o || 0.8);
@@ -10228,7 +10265,7 @@ function mpImport(id, sceneIds, parts) {
   P.mpImports[id] = { parts: parts, at: Date.now(), name: nm };
   return n;
 }
-/** Bring a site in again from Ultrahand, on the same scenes (and story pages) as before. */
+/** Bring a site in again from Place, on the same scenes (and story pages) as before. */
 function mpUpdate(id, parts) {
   var scenes = {}, was = mpItems(id).all, pageOnly = was.length && was.every(function(x) { return x.pageOnly; });
   was.forEach(function(x) { (x.scenes || []).forEach(function(s2) { scenes[s2] = 1; }); });
@@ -10247,9 +10284,9 @@ function mpSectionHTML(sc) {
   mpNorm();
   var sites = mpSites(), imports = P.mpImports || {}, ids = sites.map(function(s) { return s.id; });
   Object.keys(imports).forEach(function(id) { if (ids.indexOf(id) < 0 && mpItems(id).all.length) ids.push(id); });
-  var html = '<div class="rs"><div class="st">Masterplans from Ultrahand' + infoBtn('Brings in masterplans drawn in Ultrahand (in this browser) as grouped items: the site\u2019s red line, massing blocks and homes in 3D with their roofs, open space, streets and trees. Each Ultrahand site comes in on its own, so one consultation can show several locations. Show each on any scenes, update it after changing it in Ultrahand, or remove it.') + '</div>';
+  var html = '<div class="rs"><div class="st">Masterplans from Place' + infoBtn('Brings in masterplans drawn in Place (in this browser) as grouped items: the site\u2019s red line, massing blocks and homes in 3D with their roofs, open space, streets and trees. Each Place site comes in on its own, so one consultation can show several locations. Show each on any scenes, update it after changing it in Place, or remove it.') + '</div>';
   if (!ids.length) {
-    return html + '<div style="font-size:11px;line-height:1.55;color:var(--ghost)">No masterplan in Ultrahand yet. Draw massing blocks, streets, homes, open space or trees there, then come back to this scene.</div><a class="btn btn-g btn-ic" href="../ultrahand/index.html" style="margin-top:10px;display:inline-flex">' + lucideSVG('pen-tool', 12, 'currentColor') + 'Open Ultrahand</a></div>';
+    return html + '<div style="font-size:11px;line-height:1.55;color:var(--ghost)">No masterplan in Place yet. Draw massing blocks, streets, homes, open space or trees there, then come back to this scene.</div><a class="btn btn-g btn-ic" href="../ultrahand/index.html" style="margin-top:10px;display:inline-flex">' + lucideSVG('pen-tool', 12, 'currentColor') + 'Open Place</a></div>';
   }
   ids.forEach(function(id) {
     var s = mpSite(id), d = s ? mpRead(id) : null, c = mpCount(d), items = mpItems(id), has = items.all.length > 0, sum = d ? mpSummary(c) : '';
@@ -10257,7 +10294,7 @@ function mpSectionHTML(sc) {
     html += '<div class="mp-site" data-mpsite="' + h(id) + '" style="border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:8px">'
       + '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:' + (sum || !s ? '3px' : '8px') + '"><b style="font-size:12.5px">' + h(name) + '</b>' + (has ? '<span style="font-size:10px;color:var(--ghost);margin-left:auto">' + items.all.length + ' items in</span>' : '') + '</div>'
       + (s ? (sum ? '<div style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin-bottom:8px">' + sum + '</div>' : '<div style="font-size:10.5px;color:var(--ghost);margin-bottom:8px">Nothing drawn on this site yet.</div>')
-           : '<div style="font-size:10.5px;color:var(--ghost);margin-bottom:8px">No longer in Ultrahand. Its items stay until you remove them.</div>');
+           : '<div style="font-size:10.5px;color:var(--ghost);margin-bottom:8px">No longer in Place. Its items stay until you remove them.</div>');
     if (!has) {
       html += '<button type="button" class="btn btn-g btn-ic" data-mpa="add" style="width:100%;justify-content:center"' + (sum ? '' : ' disabled') + '>' + lucideSVG('plus', 12, 'currentColor') + 'Add to this scene</button>';
     } else {
@@ -10297,7 +10334,7 @@ function mpBind(sc) {
         mpRefreshAll(); mtToast(nm + (on ? ' shown on this scene.' : ' hidden on this scene.'));
       } else if (act === 'update') {
         var n2 = mpUpdate(id, parts);
-        mpRefreshAll(); mtToast(nm + ' updated from Ultrahand (' + n2 + ' items).');
+        mpRefreshAll(); mtToast(nm + ' updated from Place (' + n2 + ' items).');
       } else if (act === 'remove') {
         if (!confirm('Remove ' + nm + '’s masterplan from every scene? Undo brings it back.')) return;
         mpRemove(id); if (P.mpImports) delete P.mpImports[id];
@@ -10377,13 +10414,13 @@ function ppSeed() {
   pm.mp = Object.keys(P.mpImports || {}).filter(function(id) { return mpItems(id).all.some(onScene); });
   return pm;
 }
-/** Masterplan switches for a story page: each Ultrahand site, on or off while the page is open. */
+/** Masterplan switches for a story page: each Place site, on or off while the page is open. */
 function ppMpHTML(pm) {
   mpNorm();
   var ids = mpSites().map(function(x) { return x.id; });
   Object.keys(P.mpImports || {}).forEach(function(id) { if (ids.indexOf(id) < 0 && mpItems(id).all.length) ids.push(id); });
-  var out = '<div class="f"><label class="fl">Masterplans' + infoBtn('Shows a masterplan from Ultrahand while this page is open: its blocks, homes, streets, open space and trees. A site not yet in the consultation comes in for story pages only, so no scene shows it. Update or remove it under Masterplans on any scene.') + '</label>';
-  if (!ids.length) return out + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost)">No masterplan in Ultrahand yet. Draw one there, then come back to this page.</div></div>';
+  var out = '<div class="f"><label class="fl">Masterplans' + infoBtn('Shows a masterplan from Place while this page is open: its blocks, homes, streets, open space and trees. A site not yet in the consultation comes in for story pages only, so no scene shows it. Update or remove it under Masterplans on any scene.') + '</label>';
+  if (!ids.length) return out + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost)">No masterplan in Place yet. Draw one there, then come back to this page.</div></div>';
   out += '<div style="border:1px solid var(--border);border-radius:8px;padding:6px 10px">';
   ids.forEach(function(id) {
     var s0 = mpSite(id), items = mpItems(id), d = s0 ? mpRead(id) : null, sum = d ? mpSummary(mpCount(d)) : '';
@@ -10391,7 +10428,7 @@ function ppMpHTML(pm) {
     var on = pm.mode === 'pick' && (pm.mp ? pm.mp.indexOf(id) >= 0 : items.all.some(function(x) { return (pm.zones || []).indexOf(x.id) >= 0 || (pm.lines || []).indexOf(x.id) >= 0; }));
     var none = !items.all.length && !sum;
     out += '<div class="lr" style="margin:4px 0"><span class="ll">' + h(nm) + '<span style="display:block;font-size:10px;color:var(--ghost)">' + (none ? 'Nothing drawn yet' : items.all.length ? items.all.length + ' items' + (items.all.every(function(x) { return x.pageOnly; }) ? ', story pages only' : '') : sum) + '</span></span>'
-      + (items.all.length && sum ? '<button type="button" class="btn btn-g btn-ic" data-ppmpup="' + h(id) + '" title="Bring in ' + h(nm) + ' again from Ultrahand, with your latest changes" style="padding:3px 8px;font-size:10.5px;margin-right:8px">' + lucideSVG('refresh-cw', 11, 'currentColor') + 'Update</button>' : '')
+      + (items.all.length && sum ? '<button type="button" class="btn btn-g btn-ic" data-ppmpup="' + h(id) + '" title="Bring in ' + h(nm) + ' again from Place, with your latest changes" style="padding:3px 8px;font-size:10.5px;margin-right:8px">' + lucideSVG('refresh-cw', 11, 'currentColor') + 'Update</button>' : '')
       + '<button type="button" class="tg' + (on ? ' on' : '') + '" data-ppmp="' + h(id) + '"' + (none ? ' disabled' : '') + '></button></div>';
   });
   out += '</div>';
@@ -13484,7 +13521,21 @@ function buildLbCSS() {
   ].join('\n');
 }
 // allto: expose what the shared project bridge needs (see shared/consultation-bridge.js).
-window.alltoEditor = { get P() { return P; }, get map() { return pMap; }, refreshRL: refreshRL, refreshAll: function() { refreshMK(); refreshZN(); refreshLines(); refreshLB(); }, renderAll: renderAll, markDirty: markDirty, feedbackScenes: function() { return feedbackSceneIndexes(); }, buildPollHTML: buildPollHTML, buildOutputHTML: buildOutputHTML, protectHTML: protectHTML, buildLandingPreviewHTML: buildLandingPreviewHTML, ldNewBlock: ldNewBlock, switchMain: switchMain, cdParsePaste: cdParsePaste, renderZoneEditor: renderZoneEditor, selMarker: selMarker };
+// allto: Present: the same editor, without the consultation. Panels for questions, feedback and co-design are
+// taken out as they are drawn, and the page says where it is.
+if (PRESENTING) (function() {
+  document.title = 'allto: Present';
+  document.documentElement.classList.add('allto-present');
+  var CONSULT = /^(Have Your Say|Scene Questions|Questions|Co-Design|Feedback)/i;
+  function prune(root) {
+    root.querySelectorAll('.rs').forEach(function(sec) { var t = sec.querySelector('.st'); if (t && CONSULT.test(t.textContent.trim())) sec.remove(); });
+    root.querySelectorAll('.lr').forEach(function(r) { var l = r.querySelector('.ll'); if (l && /^Have Your Say/i.test(l.textContent.trim())) r.remove(); });
+  }
+  var rpc = el('rpc');
+  if (rpc) { prune(rpc); new MutationObserver(function() { prune(rpc); }).observe(rpc, { childList: true }); }
+  if (window.__presentTookIn) setTimeout(function() { mtToast(window.__presentTookIn + ' scenes in from the place appraisal. Edit them here, then preview or export as usual.'); }, 900);
+})();
+window.alltoEditor = { presenting: PRESENTING, saveKey: autoSaveKey, get P() { return P; }, get map() { return pMap; }, refreshRL: refreshRL, refreshAll: function() { refreshMK(); refreshZN(); refreshLines(); refreshLB(); }, renderAll: renderAll, markDirty: markDirty, feedbackScenes: function() { return feedbackSceneIndexes(); }, buildPollHTML: buildPollHTML, buildOutputHTML: buildOutputHTML, protectHTML: protectHTML, buildLandingPreviewHTML: buildLandingPreviewHTML, ldNewBlock: ldNewBlock, switchMain: switchMain, cdParsePaste: cdParsePaste, renderZoneEditor: renderZoneEditor, selMarker: selMarker };
 }); // end IIFE
 </script>
 <script src="../shared/allto.js"></script>

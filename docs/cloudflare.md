@@ -8,7 +8,7 @@ parcels. GitHub Actions deploys it on every push to `main` (`.github/workflows/c
 
 | | Who |
 |---|---|
-| allto, Ultrahand (and its site agent) | Anyone with an `@turley.co.uk` email, via Cloudflare Access: they enter their email and type in a one-time code |
+| allto, Place (and its site agent) | Anyone with an `@turley.co.uk` email, via Cloudflare Access: they enter their email and type in a one-time code |
 | Consultation and Present | The same, **plus a key** (the Worker secret `TEAM_KEY`). The key is remembered for 30 days on that browser, for that person |
 
 The Worker also checks the Access login itself before issuing agent tokens, so nothing relies on Access alone.
@@ -23,7 +23,7 @@ The Worker also checks the Access login itself before issuing agent tokens, so n
    **Secret**:
    - `DIRECTLINE_SECRET`: the agent's web channel secret (the same one as before).
    - `TEAM_KEY`: the key for Consultation and Present. Pick something long; share it only with the team.
-   - `ANTHROPIC_API_KEY` (optional): an Anthropic API key, for Ultrahand's *Masterplan > Drawing > Draft the
+   - `ANTHROPIC_API_KEY` (optional): an Anthropic API key, for Place's *Masterplan > Drawing > Draft the
      masterplan*, which reads a masterplan drawing with Claude (Opus 5.5) through the Worker's `/draft-masterplan`
      route. The key stays on the Worker and never reaches the browser. Without it, drawings can still be laid over
      the map and traced; the draft button says the service is not set up. `/health` shows whether it is set.
@@ -38,7 +38,7 @@ The Worker also checks the Access login itself before issuing agent tokens, so n
 4. **Let the Worker check the login too.** In `workers/allto/wrangler.toml`, set `ACCESS_TEAM_DOMAIN` and
    `ACCESS_AUD` (they are not secret) and push; the action redeploys.
 5. **Mapbox.** In your Mapbox account, add `https://allto.chris-hemsley.workers.dev` to the token's allowed URLs.
-6. **Landstack in Ultrahand** (optional). Ultrahand's *Planning and market · Landstack* panel reads planning history,
+6. **Landstack in Place** (optional). Place's *Planning and market · Landstack* panel reads planning history,
    policy, constraints, connectivity, people, market, energy, biodiversity baseline and ownership for the red line,
    through the Worker, from Landstack's MCP server (`LANDSTACK_MCP_URL`, already set to `https://mcp.landstack.co.uk/mcp`).
    Landstack signs in with OAuth only (no keys). An admin connects once with their Landstack login and the whole team
@@ -48,8 +48,8 @@ The Worker also checks the Access login itself before issuing agent tokens, so n
      put its ID there.)
    - **Who may connect** (optional): a secret `LANDSTACK_ADMINS` with the admins' emails, comma separated. Without it,
      anyone who has unlocked allto with the team key can connect or disconnect Landstack.
-   - **Connect.** In Ultrahand, analyse any site, then *Read from Landstack > Connect Landstack*, and sign in to
-     Landstack. You come back to Ultrahand; from then on anyone at Turley can read sites.
+   - **Connect.** In Place, analyse any site, then *Read from Landstack > Connect Landstack*, and sign in to
+     Landstack. You come back to Place; from then on anyone at Turley can read sites.
    - `/health` shows `landstack: sign-in (store ready)` once the store is bound. *Manage the Landstack connection*
      (under the panel) shows who connected it and disconnects. Answers are cached for a day per site. Nothing from
      Landstack goes into exports or consultation pages.

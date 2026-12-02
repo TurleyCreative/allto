@@ -2,7 +2,7 @@
  * allto shared layer: the project every product works on, and the product switcher.
  *
  * Plain JavaScript (no build step) so the consultation editor, which is a single HTML file,
- * can load it exactly like Ultrahand and Present do. Exposes window.Allto.
+ * can load it exactly like Place and Present do. Exposes window.Allto.
  *
  * The project lives in this browser's localStorage under "allto:project":
  *   { name, place, redLine: [[lng, lat], ...] (closed ring), updatedAt, source }
@@ -17,7 +17,7 @@
   var PRODUCTS = [
     { id: 'consultation', label: 'Consultation', path: 'consultation/index.html', blurb: 'Build the public consultation site: scenes, map, questions and feedback.' },
     { id: 'present', label: 'Present', path: 'present/index.html', blurb: 'Present the project to clients, committees and the public from the same material.' },
-    { id: 'ultrahand', label: 'Ultrahand', path: 'ultrahand/index.html', blurb: 'Design and constraints: red line, designations, axonometric, atlas and building passports.' },
+    { id: 'ultrahand', label: 'Place', path: 'ultrahand/index.html', blurb: 'Design and constraints: red line, designations, axonometric, atlas and building passports.' },
   ];
 
   // Work out the site root from this script's own address, so links work locally and on Pages.
@@ -65,7 +65,7 @@
       box.className = 'allto-dialog';
       box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'alltoNewTitle');
       box.innerHTML = '<div class="allto-dialog__card"><h2 id="alltoNewTitle">Start a new project?</h2>'
-        + '<p>This clears the project in Consultation, Present and Ultrahand (all its sites) in this browser. Your settings stay.</p>'
+        + '<p>This clears the project in Consultation, Present and Place (all its sites) in this browser. Your settings stay.</p>'
         + '<div class="allto-dialog__actions"><button type="button" data-a="save" class="primary">Save this one, then start new</button>'
         + '<button type="button" data-a="discard">Start new without saving</button><button type="button" data-a="cancel">Cancel</button></div></div>';
       var done = function (a) { box.remove(); document.removeEventListener('keydown', esc, true); resolve(a); };
@@ -188,7 +188,7 @@
         html += '<a href="' + ROOT + p.path + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + p.label + '</a>';
       });
       html += '</span>';
-      if (opts.file !== false) html += '<span class="allto-switch__file"><button type="button" data-allto-file="new" title="Start a new, empty project (offers to save this one first)">New</button><button type="button" data-allto-file="save" title="Save the whole project (Consultation, Present and Ultrahand) as one .allto file">Save project</button><button type="button" data-allto-file="open" title="Open a .allto project file">Open</button></span>';
+      if (opts.file !== false) html += '<span class="allto-switch__file"><button type="button" data-allto-file="new" title="Start a new, empty project (offers to save this one first)">New</button><button type="button" data-allto-file="save" title="Save the whole project (Consultation, Present and Place) as one .allto file">Save project</button><button type="button" data-allto-file="open" title="Open a .allto project file">Open</button></span>';
       nav.innerHTML = html;
       nav.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-allto-file]'); if (!b) return;
@@ -270,7 +270,7 @@
 
     /**
      * The .allto project file: everything allto keeps in this browser for the project
-     * (the shared project, the consultation project, the Ultrahand site and anything Present
+     * (the shared project, the consultation project, the Place site and anything Present
      * saves), in one file. It is JSON, gzip-compressed where the browser supports it.
      */
     FILE_FORMAT: FILE_FORMAT,
@@ -353,7 +353,7 @@
 
     /**
      * Start a new, empty project: offer to save this one as a .allto file first, then clear the project in
-     * every product (Consultation, Present, Ultrahand and its sites) and reload. Personal settings stay.
+     * every product (Consultation, Present, Place and its sites) and reload. Personal settings stay.
      */
     newProject: function () {
       return storeReady().then(function () {
@@ -378,13 +378,13 @@
       inp.type = 'file'; inp.accept = '.allto,.json,application/json,application/gzip';
       inp.onchange = function () {
         var f = inp.files && inp.files[0]; if (!f) return;
-        if (!confirm('Open \u201c' + f.name + '\u201d? It replaces the project currently open in allto (Consultation, Present and Ultrahand). Save first if you want to keep it.')) return;
+        if (!confirm('Open \u201c' + f.name + '\u201d? It replaces the project currently open in allto (Consultation, Present and Place). Save first if you want to keep it.')) return;
         Allto.openFile(f).catch(function (e) { alert('Could not open the file: ' + (e && e.message || e)); });
       };
       inp.click();
     },
 
-    /** A short notice in the corner, e.g. "Red line updated from Ultrahand". */
+    /** A short notice in the corner, e.g. "Red line updated from Place". */
     notify: function (msg) {
       var n = document.createElement('div');
       n.className = 'allto-note';

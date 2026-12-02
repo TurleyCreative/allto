@@ -1,7 +1,7 @@
 import { accessToken, canConnect } from './landstack-auth.js';
 
 /**
- * Landstack for Ultrahand: planning history, policy, constraints, connectivity, people, market, energy,
+ * Landstack for Place: planning history, policy, constraints, connectivity, people, market, energy,
  * biodiversity baseline and ownership for a red line, read from Landstack's MCP server.
  *
  * POST /landstack  { wkt }                      a red line in British National Grid (EPSG:27700)
@@ -86,7 +86,7 @@ export class Mcp {
   }
 }
 
-// ------------------------------------------------------------------ what Ultrahand asked for
+// ------------------------------------------------------------------ what Place asked for
 
 const BNG = /^-?\d+(\.\d+)?$/;
 /** The site reference to pass on: a checked BNG polygon, or a Landstack reference. Null if it isn't one. */
@@ -109,7 +109,7 @@ export function siteRef(body) {
   return null;
 }
 
-// ------------------------------------------------------------------ the digest Ultrahand shows
+// ------------------------------------------------------------------ the digest Place shows
 
 const arr = (x) => (Array.isArray(x) ? x : []);
 const num = (x) => (x == null || x === '' || Number.isNaN(+x) ? null : +x);

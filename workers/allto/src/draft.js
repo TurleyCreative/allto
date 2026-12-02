@@ -1,9 +1,9 @@
 /**
- * Draft a masterplan from a drawing (a hand-drawn or consultant's masterplan), for Ultrahand.
+ * Draft a masterplan from a drawing (a hand-drawn or consultant's masterplan), for Place.
  *
  * The drawing goes to Claude, which reads it and returns what it shows as structured data:
  * streets as centrelines, open spaces and building blocks as outlines, and trees as points,
- * all on a 0–1000 grid over the image. Ultrahand places the image on the map first, so it
+ * all on a 0–1000 grid over the image. Place places the image on the map first, so it
  * knows where that grid sits on the ground, and turns the result into editable streets,
  * open spaces and massing blocks. It is a first draft to check against the drawing.
  *
@@ -40,7 +40,7 @@ export const MasterplanDraft = z.object({
 
 /**
  * With a strip of numbered colour swatches (the drawing's main colours, grouped in the browser), Claude
- * says what each colour is, and Ultrahand traces those shapes from the pixels: far more exact than
+ * says what each colour is, and Place traces those shapes from the pixels: far more exact than
  * estimating outlines. Claude still reads the streets, the open spaces that are not water, and trees.
  */
 const COLOUR_CATEGORIES = ['residential', 'commercial', 'retail', 'community', 'school', 'care_home', 'water', 'green', 'road', 'path', 'boundary', 'other'];

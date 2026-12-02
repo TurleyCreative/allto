@@ -1,10 +1,10 @@
-# The Ultrahand site agent: setup
+# The Place site agent: setup
 
-Ultrahand's **Ask about this site** panel talks to a Copilot Studio agent. Ultrahand gives the agent everything
+Place's **Ask about this site** panel talks to a Copilot Studio agent. Place gives the agent everything
 it knows about the site, so the agent starts from facts and can dig further with its own tools and Turley's knowledge.
 
 ```
-Ultrahand (browser) ──POST /token──▶ Cloudflare Worker ──secret──▶ Direct Line   (token, ~1 hour)
+Place (browser) ──POST /token──▶ Cloudflare Worker ──secret──▶ Direct Line   (token, ~1 hour)
         │                                                              │
         └──── Web Chat over Direct Line, with the token ──────────────▶ Copilot Studio agent
               1. event  allto.siteContext  (the site, as JSON)
@@ -25,7 +25,7 @@ Menu names in Copilot Studio change from time to time; if a label below doesn't 
 
 ### 1. Create the agent in Copilot Studio (about 20 minutes)
 
-1. Create an agent, e.g. **Ultrahand site agent**, in the environment Turley uses for internal agents.
+1. Create an agent, e.g. **Place site agent**, in the environment Turley uses for internal agents.
 2. **Instructions:** paste [agent-instructions.md](agent-instructions.md).
 3. **Knowledge:** add what the agent should draw on, e.g. Turley's SharePoint of planning statements and
    appraisals, local plan documents, Kaepora's sources. Leave web search off unless you want it.
@@ -35,7 +35,7 @@ Menu names in Copilot Studio change from time to time; if a label below doesn't 
    - If your organisation has MCP servers for planning data (e.g. a planning applications service), add them under
      Tools > Model Context Protocol so the agent can look up applications and appeals near the site.
 5. **The site context topic.** Topics > Add a topic > From blank > *Open code editor*, paste
-   [copilot-topic-site-context.yaml](copilot-topic-site-context.yaml), Save. It stores each site Ultrahand sends
+   [copilot-topic-site-context.yaml](copilot-topic-site-context.yaml), Save. It stores each site Place sends
    in `Global.SiteContextText`. (Without the code editor: trigger *Event received*, event name **`allto.siteContext`**,
    then *Set a variable value*: new global variable `Global.SiteContextText` = `JSON(System.Activity.Value)`.)
 6. **Use it.** In the agent's instructions, insert `Global.SiteContextText` where the instructions say
@@ -43,7 +43,7 @@ Menu names in Copilot Studio change from time to time; if a label below doesn't 
    instructions, use a *Create generative answers* node in the topics that answer site questions, with
    `Global.SiteContextText` in its custom prompt.
 7. **Greeting.** Edit the *Conversation Start* topic so it says something short, e.g.
-   *"I've got the site from Ultrahand. What would you like to know?"*
+   *"I've got the site from Place. What would you like to know?"*
 
 ### 2. Get the agent's web secret
 
@@ -88,7 +88,7 @@ Recommended: in Cloudflare, add a **rate limiting rule** on `/token` (e.g. 30 re
 
 ### 4. Point allto at the Worker
 
-- **To try it straight away:** open Ultrahand, press **Ask about this site**, paste
+- **To try it straight away:** open Place, press **Ask about this site**, paste
   `https://allto-agent-token.<your-subdomain>.workers.dev/token` into *Agent token address*, press **Connect**.
   That address is remembered in your browser only.
 - **For everyone:** in GitHub, **Settings > Secrets and variables > Actions > Variables**, add
@@ -96,7 +96,7 @@ Recommended: in Cloudflare, add a **rate limiting rule** on `/token` (e.g. 30 re
 
 ### 5. Check it end to end
 
-1. In Ultrahand, try the Castlefield example and press **Analyse the site**.
+1. In Place, try the Castlefield example and press **Analyse the site**.
 2. Press **Ask about this site**. The status should read *Connected. The agent has this site.*
 3. Try the suggested questions. The agent should quote the site (e.g. the conservation area and listed building
    on the red line) without being told.
@@ -105,18 +105,18 @@ Recommended: in Cloudflare, add a **rate limiting rule** on `/token` (e.g. 30 re
 ## Also on Monday (optional)
 
 - **Land Registry parcels.** The Worker now also serves the Land Registry's INSPIRE parcel map (its map service doesn't allow
-  browsers to call it directly). Deploying the Worker in step 3 turns the *Land Registry parcels* layer on in Ultrahand
+  browsers to call it directly). Deploying the Worker in step 3 turns the *Land Registry parcels* layer on in Place
   (Planning, in the layers) once the token address is set. Nothing else to configure.
 - **Energy certificates (EPC).** The EPC register has moved to a new government service
   (get-energy-performance-data.communities.gov.uk). It needs a free account and an API key in your name; once you have
-  one, store it on the Worker (`npx wrangler secret put EPC_KEY`) and Ultrahand can add each building's energy rating,
+  one, store it on the Worker (`npx wrangler secret put EPC_KEY`) and Place can add each building's energy rating,
   age band and floor area to the passport.
-- **Public transport frequencies.** Ultrahand gives walking times to stops and stations; service frequencies need the
+- **Public transport frequencies.** Place gives walking times to stops and stations; service frequencies need the
   Bus Open Data Service (free key) and a routing engine such as r5 or OpenTripPlanner on a small server.
 
 ## Later
 
 - **Staff sign-in.** Put Cloudflare Access (Zero Trust, with Microsoft Entra ID) in front of the Worker, or turn on
   Microsoft authentication in Copilot Studio, so only Turley staff can reach the agent.
-- **Write back.** Let the agent return a constraints-and-opportunities note that Ultrahand adds to the building
+- **Write back.** Let the agent return a constraints-and-opportunities note that Place adds to the building
   passport, a Present slide or the consultation site's text.

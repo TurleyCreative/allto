@@ -191,7 +191,7 @@ export function siteOBJ(m: SiteModel, opts: { massing: number; context: boolean;
   }
 
   const head = [
-    '# allto: Ultrahand site model',
+    '# allto: Place site model',
     '# Units: metres. Z is up.',
     `# Origin: British National Grid E ${origin[0]} N ${origin[1]} (add these to x and y for true coordinates)`,
     '# Buildings: OpenStreetMap via Mapbox (heights where recorded, otherwise 6 m).',

@@ -1,20 +1,17 @@
-// The Place Diagnostic: a guided run through Aspire and Listen once a site is analysed, ending in a Word briefing
-// note. Answers are kept per site (and travel in the .allto project file); figures are captured from the map when
-// asked for, or at export.
+// The Place Diagnostic: a guided run from Aspire through the evidence once a site is analysed, ending in the place
+// appraisal brief: an internal note with a section for each Turley service taking part (placed in the InDesign
+// template) and the same sections as a presentation in allto: Present. Answers are kept per site (and travel in the
+// .allto project file); figures are captured from the map when asked for, or at export.
 
-type Ctx = any; // the site context Ultrahand builds for the site assistant (main.ts siteContext)
-type FigureKind = 'axo' | 'plan' | '3d' | 'imd' | 'flood' | 'walk';
+import { SERVICES, buildBrief, freshServices, questionsFor, serviceEvidence, type Blk, type BriefInput, type FigureKind, type ServiceAnswer } from './appraisal';
+
+type Ctx = any; // the site context Place builds for the site assistant (main.ts siteContext)
 export interface Figure { src: string; w: number; h: number }
 
 export interface Prompt { id: string; title: string; evidence: string; question: string; on: boolean; custom?: boolean }
-export interface Answers {
-  aspire: { project: string; client: string; type: string; ambition: string; success: string; audiences: string[]; preparedBy: string; date: string };
-  include: Record<'townscape' | 'people' | 'movement' | 'environment' | 'planning' | 'masterplan', boolean>;
-  figures: Record<FigureKind, boolean>;
-  heard: string;
-  readyToBecome: string;
+export interface Answers extends BriefInput {
   prompts: Prompt[];
-  nextSteps: string;
+  figures: Record<FigureKind, boolean>;
 }
 
 export const FIGURES: { id: FigureKind; label: string; note: string }[] = [
@@ -29,13 +26,15 @@ const TYPES = ['New neighbourhood', 'Employment district', 'Innovation campus', 
 const AUDIENCES = ['Residents', 'Workers', 'Occupiers', 'Investors', 'Visitors', 'Communities'];
 const STEPS = [
   { id: 'aspire', title: 'Aspire', sub: 'What the client wants to achieve' },
-  { id: 'evidence', title: 'Listen: the evidence', sub: 'What the data says' },
-  { id: 'figures', title: 'Listen: the place in pictures', sub: 'Figures for the note' },
-  { id: 'heard', title: 'Listen: what we heard', sub: 'From the client and those who know the place' },
+  { id: 'services', title: 'Services', sub: 'Who contributes to the appraisal' },
+  { id: 'evidence', title: 'The evidence', sub: 'What the site analysis gives each service' },
+  { id: 'figures', title: 'The place in pictures', sub: 'Figures for the brief' },
+  { id: 'inputs', title: 'Service inputs', sub: 'Each service’s section: evidence, input and questions' },
+  { id: 'heard', title: 'What we heard', sub: 'From the client and those who know the place' },
   { id: 'prompts', title: 'Prompts for the Place Promise', sub: 'Questions the evidence raises' },
-  { id: 'export', title: 'Briefing note', sub: 'Check and export to Word' },
+  { id: 'export', title: 'The brief', sub: 'For InDesign, and as a presentation' },
 ];
-export const DEFAULT_NEXT = 'Place Workshop: test the prompts with the client team, live in Ultrahand.\nListen: an allto consultation with the people who know the place.\nPromise and Distil: agree what the place will offer, for whom, and the principles and tests that follow.';
+export const DEFAULT_NEXT = 'Place Workshop: test the prompts with the client team, live in Place.\nListen: an allto consultation with the people who know the place.\nPromise and Distil: agree what the place will offer, for whom, and the principles and tests that follow.';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -103,21 +102,28 @@ export function createPlaceDiagnostic(opts: {
   status: () => { walk: boolean; lidar: boolean; landstack: string; people: boolean };
   run: { walk: () => Promise<void>; lidar: () => Promise<void>; landstack: () => Promise<void> };
   whoAmI: () => Promise<string>; toast: (m: string) => void;
+  toPresent: (sections: ReturnType<typeof buildBrief>, figs: Partial<Record<FigureKind, Figure>>, A: Answers) => Promise<string>;
 }) {
   const key = () => 'ultrahand:placediag:' + opts.siteId();
-  let A: Answers | null = null, step = 0, figs: Partial<Record<FigureKind, Figure>> = {}, busy = '';
+  let A: Answers | null = null, step = 0, figs: Partial<Record<FigureKind, Figure>> = {}, busy = '', svcTab = '';
   let root: HTMLElement | null = null;
 
   const fresh = (): Answers => ({
     aspire: { project: opts.siteName(), client: '', type: TYPES[0], ambition: '', success: '', audiences: ['Residents', 'Communities'], preparedBy: '', date: today() },
-    include: { townscape: true, people: true, movement: true, environment: true, planning: true, masterplan: true },
+    services: freshServices(), order: SERVICES.map((s) => s.id),
     figures: { axo: true, plan: true, '3d': false, imd: true, flood: true, walk: true },
     heard: '', readyToBecome: '', prompts: [], nextSteps: DEFAULT_NEXT,
   });
   function load() {
     try {
-      const j = JSON.parse(localStorage.getItem(key()) || 'null');
-      A = j && j.aspire ? { ...fresh(), ...j, aspire: { ...fresh().aspire, ...j.aspire }, include: { ...fresh().include, ...j.include }, figures: { ...fresh().figures, ...j.figures } } : fresh();
+      const j = JSON.parse(localStorage.getItem(key()) || 'null'), f = fresh();
+      if (!j || !j.aspire) A = f;
+      else {
+        const services = { ...f.services, ...(j.services || {}) };
+        const order = [...(j.order || []), ...Object.keys(services)].filter((id, i, all) => services[id] && all.indexOf(id) === i);
+        A = { ...f, ...j, aspire: { ...f.aspire, ...j.aspire }, figures: { ...f.figures, ...j.figures }, services, order };
+        delete (A as any).include; // answers saved before services came in
+      }
     } catch {
       A = fresh();
     }
@@ -125,6 +131,7 @@ export function createPlaceDiagnostic(opts: {
   const save = () => {
     try { localStorage.setItem(key(), JSON.stringify(A)); } catch { /* storage blocked */ }
   };
+  const on = () => A!.order!.filter((id) => A!.services[id]?.on);
 
   function open() {
     load();
@@ -148,13 +155,13 @@ export function createPlaceDiagnostic(opts: {
   }
 
   // ---- step bodies
-  const field = (id: string, label: string, value: string, opts2: { area?: boolean; placeholder?: string; type?: string } = {}) =>
-    `<label class="pd-field"><span>${label}</span>${opts2.area ? `<textarea id="${id}" rows="4" placeholder="${esc(opts2.placeholder || '')}">${esc(value)}</textarea>` : `<input id="${id}" type="${opts2.type || 'text'}" value="${esc(value)}" placeholder="${esc(opts2.placeholder || '')}">`}</label>`;
+  const field = (id: string, label: string, value: string, opts2: { area?: boolean; placeholder?: string; type?: string; rows?: number } = {}) =>
+    `<label class="pd-field"><span>${label}</span>${opts2.area ? `<textarea id="${id}" rows="${opts2.rows || 4}" placeholder="${esc(opts2.placeholder || '')}">${esc(value)}</textarea>` : `<input id="${id}" type="${opts2.type || 'text'}" value="${esc(value)}" placeholder="${esc(opts2.placeholder || '')}">`}</label>`;
 
   function aspireHTML() {
     const a = A!.aspire;
     return `<p class="pd-lead">Agree what the client wants to achieve and what success looks like for the scheme and the place.</p>
-      <div class="pd-grid2">${field('pdProject', 'Project', a.project)}${field('pdClient', 'Client', a.client, { placeholder: 'Who the note is for' })}</div>
+      <div class="pd-grid2">${field('pdProject', 'Project', a.project)}${field('pdClient', 'Client', a.client, { placeholder: 'Who the appraisal is for' })}</div>
       <label class="pd-field"><span>Kind of place</span><select id="pdType">${TYPES.map((t) => `<option${t === a.type ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       ${field('pdAmbition', 'What does the client want to achieve?', a.ambition, { area: true, placeholder: 'e.g. A new neighbourhood of around 1,000 homes that the market and the council both back…' })}
       ${field('pdSuccess', 'What would success look like, for the scheme and the place?', a.success, { area: true, placeholder: 'e.g. Sales and lettings ahead of plan; a place local people use and recommend…' })}
@@ -162,32 +169,87 @@ export function createPlaceDiagnostic(opts: {
       <div class="pd-grid2">${field('pdBy', 'Prepared by', a.preparedBy)}${field('pdDate', 'Date', a.date, { type: 'date' })}</div>`;
   }
 
+  function servicesHTML() {
+    const ids = A!.order!;
+    return `<p class="pd-lead">Choose the services that will contribute to the appraisal. Each gets its own section in the brief, with the evidence it needs from the site analysis, space for the team’s input and questions to answer. Name a lead for each.</p>
+      <div class="pd-svcs">${ids.map((id, i) => {
+        const s = A!.services[id], def = SERVICES.find((d) => d.id === id);
+        return `<div class="pd-svc${s.on ? '' : ' off'}">
+          <label class="pd-inc"><input type="checkbox" data-son="${id}"${s.on ? ' checked' : ''}> Include</label>
+          <input class="pd-sn" data-sname="${id}" value="${esc(s.name)}" aria-label="Service name">
+          <input class="pd-sl" data-slead="${id}" value="${esc(s.lead)}" placeholder="Lead" aria-label="${esc(s.name)} lead">
+          <span class="pd-sm"><button class="ghost" data-sup="${i}" aria-label="Move ${esc(s.name)} up"${i ? '' : ' disabled'}>↑</button><button class="ghost" data-sdown="${i}" aria-label="Move ${esc(s.name)} down"${i < ids.length - 1 ? '' : ' disabled'}>↓</button>${s.custom ? `<button class="ghost" data-sdel="${id}" aria-label="Remove ${esc(s.name)}">Remove</button>` : ''}</span>
+          <small>${esc(def ? def.blurb : 'Your own section: the team’s input and questions, with no evidence drawn in.')}</small>
+        </div>`;
+      }).join('')}</div>
+      <div class="row"><button class="ghost" id="pdAddSvc">Add a service</button></div>`;
+  }
+
   function evidenceHTML() {
-    const c = opts.context(), st = opts.status(), inc = A!.include;
-    const row = (id: keyof Answers['include'] | null, name: string, have: boolean, detail: string, action = '') =>
-      `<div class="pd-ev${have ? ' have' : ''}"><span class="pd-dot" aria-hidden="true">${have ? '✓' : '·'}</span><div class="pd-ev-t"><b>${name}</b><small>${detail}</small>${action}</div>${id ? `<label class="pd-inc"><input type="checkbox" data-inc="${id}"${inc[id] ? ' checked' : ''}${have ? '' : ' disabled'}> Include</label>` : ''}</div>`;
+    const c = opts.context(), st = opts.status();
+    const row = (name: string, have: boolean, detail: string, action = '') =>
+      `<div class="pd-ev${have ? ' have' : ''}"><span class="pd-dot" aria-hidden="true">${have ? '✓' : '·'}</span><div class="pd-ev-t"><b>${name}</b><small>${detail}</small>${action}</div></div>`;
     const t = c?.townscape, pp = c?.peopleAndPlace, pt = c?.publicTransportAccess, sw = c?.surfaceWaterRiskOnRedLine, ls = c?.planningAndMarket;
     const run = (what: string, label: string) => `<button class="ghost pd-run" data-run="${what}"${busy ? ' disabled' : ''}>${busy === what ? 'Working…' : label}</button>`;
-    return `<p class="pd-lead">Understand how the place works and what it needs. Each source below feeds the note; add any that are missing.</p>
-      ${row('townscape', 'Site and townscape', !!t, t ? `${c.buildings.inStudyArea} buildings in the study area (${c.studyArea.kind}); coverage ${pct(t.studyArea.coverage)}, about ${t.studyArea.meanStoreys} storeys on average` : 'From the analysis')}
-      ${row('people', 'People and place', !!pp, pp ? `Census 2021 for ${pp.neighbourhoods.length} neighbourhoods: ${pp.residents.toLocaleString('en-GB')} residents; deprivation 2019` : st.people ? '' : 'Still reading the census figures…')}
-      ${row('movement', 'Movement', !!pt, `${pt ? `${pt.stationsWithin12MinWalk.length ? `${pt.stationsWithin12MinWalk[0].name} ${Math.round(pt.stationsWithin12MinWalk[0].minutes)} min walk` : 'No station within a 12-minute walk'}; ${c.gettingAbout?.busStopsWithin400m ?? 0} bus stops within 400 m` : 'Public transport access'}. Walking reach: ${c?.walkingReach ? `${c.walkingReach.bands.map((b: any) => `${b.streetsAndPathsKm} km in ${b.minutes} min`).join(', ')}` : 'not yet'}`, c?.walkingReach ? '' : run('walk', 'Add walking reach from the site'))}
-      ${row('environment', 'Environment', !!sw || !!c?.groundLevelsAOD, `${sw ? `Surface water risk on ${pct((sw.High?.share || 0) + (sw.Medium?.share || 0) + (sw.Low?.share || 0))} of the red line` : 'Surface water risk'}; ${c?.groundLevelsAOD ? `ground ${c.groundLevelsAOD.min} to ${c.groundLevelsAOD.max} m AOD` : 'ground levels not measured'}; ${(c?.designations?.onRedLine || []).length} designations on the red line`, c?.groundLevelsAOD ? '' : run('lidar', 'Measure heights and ground with LIDAR'))}
-      ${row('planning', 'Planning, market and infrastructure (Landstack)', !!ls, ls ? `${ls.site?.district || ''}: ${ls.planning?.onSite ?? 0} applications on the site, ${ls.policy?.policies?.length || 0} policies, sales and listings, energy, biodiversity baseline, ownership` : st.landstack === 'connect' || st.landstack === 'off' ? 'Landstack isn’t connected: see Planning and market in the site summary' : 'Planning history, policy, market, energy, biodiversity, ownership', ls ? '' : run('landstack', 'Read from Landstack'))}
-      ${c?.masterplan ? row('masterplan', 'Masterplan sketch', true, 'The masterplan drawn in Ultrahand, with its schedule') : ''}`;
+    return `<p class="pd-lead">The site analysis each service draws on. Add any that are missing: the more there is, the more each section of the brief fills itself in.</p>
+      ${row('Site and townscape', !!t, t ? `${c.buildings.inStudyArea} buildings in the study area (${c.studyArea.kind}); coverage ${pct(t.studyArea.coverage)}, about ${t.studyArea.meanStoreys} storeys on average` : 'From the analysis')}
+      ${row('People and place', !!pp, pp ? `Census 2021 for ${pp.neighbourhoods.length} neighbourhoods: ${pp.residents.toLocaleString('en-GB')} residents; deprivation 2019` : st.people ? '' : 'Still reading the census figures…')}
+      ${row('Movement', !!pt, `${pt ? `${pt.stationsWithin12MinWalk.length ? `${pt.stationsWithin12MinWalk[0].name} ${Math.round(pt.stationsWithin12MinWalk[0].minutes)} min walk` : 'No station within a 12-minute walk'}; ${c.gettingAbout?.busStopsWithin400m ?? 0} bus stops within 400 m` : 'Public transport access'}. Walking reach: ${c?.walkingReach ? `${c.walkingReach.bands.map((b: any) => `${b.streetsAndPathsKm} km in ${b.minutes} min`).join(', ')}` : 'not yet'}`, c?.walkingReach ? '' : run('walk', 'Add walking reach from the site'))}
+      ${row('Environment', !!sw || !!c?.groundLevelsAOD, `${sw ? `Surface water risk on ${pct((sw.High?.share || 0) + (sw.Medium?.share || 0) + (sw.Low?.share || 0))} of the red line` : 'Surface water risk'}; ${c?.groundLevelsAOD ? `ground ${c.groundLevelsAOD.min} to ${c.groundLevelsAOD.max} m AOD` : 'ground levels not measured'}; ${(c?.designations?.onRedLine || []).length} designations on the red line`, c?.groundLevelsAOD ? '' : run('lidar', 'Measure heights and ground with LIDAR'))}
+      ${row('Planning, market and infrastructure (Landstack)', !!ls, ls ? `${ls.site?.district || ''}: ${ls.planning?.onSite ?? 0} applications on the site, ${ls.policy?.policies?.length || 0} policies, sales and listings, energy, biodiversity baseline, ownership` : st.landstack === 'connect' || st.landstack === 'off' ? 'Landstack isn’t connected: see Planning and market in the site summary' : 'Planning history, policy, market, energy, biodiversity, ownership', ls ? '' : run('landstack', 'Read from Landstack'))}
+      ${row('Masterplan sketch', !!(c?.masterplan || c?.proposedBlocks), c?.masterplan || c?.proposedBlocks ? 'The masterplan and massing drawn in Place, with their schedule' : 'Draw one in Place to bring its schedule into the brief')}`;
   }
 
   function figuresHTML() {
     const f = A!.figures;
-    return `<p class="pd-lead">Pick the figures for the note. They’re captured from the map as it is now; capture again after changes. Any not captured here are captured at export.</p>
+    return `<p class="pd-lead">Pick the figures for the brief. They’re captured from the map as it is now; capture again after changes. Any not captured here are captured at export.</p>
       <div class="pd-figs">${FIGURES.map((x) => `<label class="pd-fig${figs[x.id] ? ' got' : ''}"><input type="checkbox" data-fig="${x.id}"${f[x.id] ? ' checked' : ''}>
         <span class="pd-thumb">${figs[x.id] ? `<img src="${figs[x.id]!.src}" alt="">` : '<span>Not captured</span>'}</span><b>${x.label}</b><small>${x.note}</small></label>`).join('')}</div>
       <div class="row"><button class="solid" id="pdCapture"${busy ? ' disabled' : ''}>${busy === 'figures' ? 'Capturing…' : 'Capture the figures'}</button></div>`;
   }
 
+  /** One block of evidence as HTML, for reading through in the wizard. */
+  const blkHTML = (b: Blk): string => {
+    if (b.k === 'p') return `<p>${esc(b.t)}</p>`;
+    if (b.k === 'note' || b.k === 'see') return `<p class="pd-note">${esc(b.t)}</p>`;
+    if (b.k === 'h') return `<h5>${esc(b.t)}</h5>`;
+    if (b.k === 'facts') return `<table class="pd-tab facts">${b.rows.filter(([, v]) => v && v !== '–').map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
+    if (b.k === 'table') return `<table class="pd-tab"><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${b.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+    if (b.k === 'bullets') return `<ul>${b.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    return '';
+  };
+  /** The same as plain text, for copying into an email to the team. */
+  const blkText = (b: Blk): string => {
+    if (b.k === 'p' || b.k === 'note' || b.k === 'see') return b.t;
+    if (b.k === 'h') return `\n${b.t.toUpperCase()}`;
+    if (b.k === 'facts') return b.rows.filter(([, v]) => v && v !== '–').map(([k, v]) => `${k}: ${v}`).join('\n');
+    if (b.k === 'table') return [b.head.join(' | '), ...b.rows.map((r) => r.join(' | '))].join('\n');
+    if (b.k === 'bullets') return b.items.map((x) => `- ${x}`).join('\n');
+    return '';
+  };
+
+  function inputsHTML() {
+    const ids = on();
+    if (!ids.length) return '<p class="pd-lead">No services chosen. Go back to step 2 to choose some.</p>';
+    if (!ids.includes(svcTab)) svcTab = ids[0];
+    const s = A!.services[svcTab], def = SERVICES.find((d) => d.id === svcTab), c = opts.context();
+    const ev = def ? serviceEvidence(svcTab, c) : [];
+    const q = questionsFor(def, s, c).join('\n');
+    return `<p class="pd-lead">Each service’s section of the brief. Read through the evidence drawn from the site, then add the team’s input (or send it to them with <b>Copy for the team</b>) and set the questions they need to answer.</p>
+      <div class="pd-tabs" role="tablist">${ids.map((id) => `<button role="tab" data-svc="${id}" class="${id === svcTab ? 'on' : ''}${A!.services[id].input.trim() ? ' done' : ''}" aria-selected="${id === svcTab}">${esc(A!.services[id].name)}</button>`).join('')}</div>
+      <div class="pd-svcbody">
+        <div class="pd-evid">${ev.length ? ev.map((m) => `<section><h4>${esc(m.title)}</h4>${m.blocks.map(blkHTML).join('')}</section>`).join('') : `<p class="pd-note">${def ? 'Nothing from the analysis for this service yet: add evidence at step 3.' : 'A section of your own: no evidence is drawn in.'}</p>`}</div>
+        <div class="pd-svcin">
+          ${field('pdSvcInput', `${esc(s.name)} input${s.lead ? ` <em>· ${esc(s.lead)}</em>` : ''}`, s.input, { area: true, rows: 8, placeholder: 'The team’s findings, opportunities and constraints. One point per line. Left blank, the brief marks the space for them to fill in.' })}
+          ${field('pdSvcQ', 'Questions for the team', q, { area: true, rows: 5 })}
+          <div class="row"><button class="ghost" id="pdCopySvc">Copy for the team</button></div>
+        </div>
+      </div>`;
+  }
+
   function heardHTML() {
     return `<p class="pd-lead">What the client, the council, residents and others who know the place have said, and first thoughts on what it is ready to become.</p>
-      ${field('pdHeard', 'Notes from conversations and site visits', A!.heard, { area: true, placeholder: 'One point per line works well in the note.' })}
+      ${field('pdHeard', 'Notes from conversations and site visits', A!.heard, { area: true, placeholder: 'One point per line works well in the brief.' })}
       ${field('pdReady', 'What does the place seem ready to become?', A!.readyToBecome, { area: true, placeholder: 'First thoughts, to test in the Place Workshop.' })}`;
   }
 
@@ -204,22 +266,31 @@ export function createPlaceDiagnostic(opts: {
   }
 
   function exportHTML() {
-    const c = opts.context(), a = A!.aspire, inc = Object.entries(A!.include).filter(([k, v]) => v && (k !== 'masterplan' || c?.masterplan || c?.proposedBlocks) && (k !== 'planning' || c?.planningAndMarket)).map(([k]) => k), on = A!.prompts.filter((p) => p.on).length, figN = Object.values(A!.figures).filter(Boolean).length;
-    return `<p class="pd-lead">A Word briefing note for ${esc(a.client || 'the client')}: the ambition, the evidence, ${figN} figure${figN === 1 ? '' : 's'} and ${on} prompt${on === 1 ? '' : 's'}. It opens and edits in Word like any document.</p>
-      <ul class="pd-sum"><li><b>${esc(a.project)}</b> · ${esc(a.type)}${a.preparedBy ? ` · prepared by ${esc(a.preparedBy)}` : ''}</li><li>Evidence: ${esc(inc.join(', ') || 'none')}</li></ul>
+    const a = A!.aspire, ids = on(), np = A!.prompts.filter((p) => p.on).length, nf = Object.values(A!.figures).filter(Boolean).length;
+    const waiting = ids.filter((id) => !A!.services[id].input.trim()).map((id) => A!.services[id].name);
+    return `<p class="pd-lead">An internal briefing note for the place team, ready to place in the InDesign template, and the same sections as a presentation in allto: Present.</p>
+      <ul class="pd-sum"><li><b>${esc(a.project)}</b> · ${esc(a.type)}${a.client ? ` · for ${esc(a.client)}` : ''}${a.preparedBy ? ` · prepared by ${esc(a.preparedBy)}` : ''}</li>
+        <li>${ids.length} service${ids.length === 1 ? '' : 's'}: ${esc(ids.map((id) => A!.services[id].name).join(', ') || 'none')}</li>
+        ${waiting.length ? `<li>Still to add their input (marked in the brief): ${esc(waiting.join(', '))}</li>` : ''}
+        <li>${nf} figure${nf === 1 ? '' : 's'} and ${np} prompt${np === 1 ? '' : 's'}</li></ul>
       ${field('pdNext', 'Next steps', A!.nextSteps, { area: true })}
-      <div class="row"><button class="solid" id="pdExport"${busy ? ' disabled' : ''}>${busy === 'export' ? 'Writing the note…' : 'Download the Word briefing note'}</button></div>
-      <p class="hint" id="pdExportMsg"></p>`;
+      <div class="pd-out">
+        <div><b>For InDesign</b><small>A zip: the brief in Word, with named paragraph styles to map onto the template, and every figure as a full-size file (the axonometric also as SVG).</small>
+          <div class="row"><button class="solid" id="pdExport"${busy ? ' disabled' : ''}>${busy === 'export' ? 'Writing the brief…' : 'Download for InDesign (.zip)'}</button><button class="ghost" id="pdExportDocx"${busy ? ' disabled' : ''}>Word only</button></div></div>
+        <div><b>As a presentation</b><small>Each section becomes a scene in allto: Present: the words on the left, the map on the right, showing the site and the designations each service looks at. No questions or feedback.</small>
+          <div class="row"><button class="solid" id="pdPresent"${busy ? ' disabled' : ''}>${busy === 'present' ? 'Building the presentation…' : 'Send to allto: Present'}</button></div></div>
+      </div>
+      <p class="hint" id="pdExportMsg" role="status"></p>`;
   }
 
   function render() {
     if (!root || !A) return;
     const s = STEPS[step];
-    const body = [aspireHTML, evidenceHTML, figuresHTML, heardHTML, promptsHTML, exportHTML][step]();
+    const body = [aspireHTML, servicesHTML, evidenceHTML, figuresHTML, inputsHTML, heardHTML, promptsHTML, exportHTML][step]();
     root.innerHTML = `<div class="pd-card">
-      <header class="pd-head"><div><p class="pd-eyebrow">Place Diagnostic · ${esc(opts.siteName())}</p><h2 id="pdTitle">${s.title}</h2><p class="pd-sub">${s.sub}</p></div><button class="ghost pd-x" id="pdClose">Close</button></header>
+      <header class="pd-head"><div><p class="pd-eyebrow">Place appraisal · ${esc(opts.siteName())}</p><h2 id="pdTitle">${s.title}</h2><p class="pd-sub">${s.sub}</p></div><button class="ghost pd-x" id="pdClose">Close</button></header>
       <div class="pd-body"><ol class="pd-steps">${STEPS.map((x, i) => `<li><button data-step="${i}" class="${i === step ? 'on' : ''}${i < step ? ' done' : ''}"><span>${i + 1}</span>${x.title}</button></li>`).join('')}</ol>
-      <div class="pd-main">${body}</div></div>
+      <div class="pd-main" tabindex="-1">${body}</div></div>
       <footer class="pd-foot"><button class="ghost" id="pdBack"${step === 0 ? ' disabled' : ''}>Back</button><span class="pd-count">Step ${step + 1} of ${STEPS.length}</span>${step < STEPS.length - 1 ? '<button class="solid" id="pdNextBtn">Next</button>' : '<span></span>'}</footer></div>`;
     bind();
   }
@@ -228,21 +299,35 @@ export function createPlaceDiagnostic(opts: {
   /** Read the step's fields into the answers. */
   function collect() {
     if (!root || !A) return;
-    if (step === 0) {
+    const id = STEPS[step].id;
+    if (id === 'aspire') {
       Object.assign(A.aspire, { project: val('pdProject'), client: val('pdClient'), type: val('pdType'), ambition: val('pdAmbition'), success: val('pdSuccess'), preparedBy: val('pdBy'), date: val('pdDate') || today() });
       A.aspire.audiences = [...root.querySelectorAll<HTMLInputElement>('[data-aud]')].filter((x) => x.checked).map((x) => x.dataset.aud!);
     }
-    if (step === 1) root.querySelectorAll<HTMLInputElement>('[data-inc]').forEach((x) => (A!.include[x.dataset.inc as keyof Answers['include']] = x.checked));
-    if (step === 2) root.querySelectorAll<HTMLInputElement>('[data-fig]').forEach((x) => (A!.figures[x.dataset.fig as FigureKind] = x.checked));
-    if (step === 3) ((A.heard = val('pdHeard')), (A.readyToBecome = val('pdReady')));
-    if (step === 4)
+    if (id === 'services')
+      for (const sid of A.order!) {
+        const s = A.services[sid];
+        s.on = !!root.querySelector<HTMLInputElement>(`[data-son="${sid}"]`)?.checked;
+        s.name = root.querySelector<HTMLInputElement>(`[data-sname="${sid}"]`)?.value.trim() || s.name;
+        s.lead = root.querySelector<HTMLInputElement>(`[data-slead="${sid}"]`)?.value ?? s.lead;
+      }
+    if (id === 'figures') root.querySelectorAll<HTMLInputElement>('[data-fig]').forEach((x) => (A!.figures[x.dataset.fig as FigureKind] = x.checked));
+    if (id === 'inputs' && svcTab && A.services[svcTab] && root.querySelector('#pdSvcInput')) {
+      const s = A.services[svcTab], def = SERVICES.find((d) => d.id === svcTab);
+      s.input = val('pdSvcInput');
+      const q = val('pdSvcQ').trim();
+      // Keep the suggested questions live (they follow the data) unless the team has changed them.
+      s.questions = def && q === def.ask(opts.context()).join('\n') ? '' : q;
+    }
+    if (id === 'heard') ((A.heard = val('pdHeard')), (A.readyToBecome = val('pdReady')));
+    if (id === 'prompts')
       A.prompts.forEach((p, i) => {
         p.on = !!root!.querySelector<HTMLInputElement>(`[data-pon="${i}"]`)?.checked;
         p.title = root!.querySelector<HTMLInputElement>(`[data-pt="${i}"]`)?.value ?? p.title;
         p.evidence = root!.querySelector<HTMLTextAreaElement>(`[data-pe="${i}"]`)?.value ?? p.evidence;
         p.question = root!.querySelector<HTMLInputElement>(`[data-pq="${i}"]`)?.value ?? p.question;
       });
-    if (step === 5) A.nextSteps = val('pdNext');
+    if (id === 'export') A.nextSteps = val('pdNext');
     save();
   }
   const go = (i: number) => {
@@ -266,6 +351,46 @@ export function createPlaceDiagnostic(opts: {
       }
     }
   }
+  /** Capture any chosen figure not yet captured, with the wizard out of the way. */
+  async function ensureFigures() {
+    const missing = FIGURES.map((f) => f.id).filter((k) => A!.figures[k] && !figs[k]);
+    if (!missing.length) return;
+    root!.style.visibility = 'hidden';
+    try { await captureAll(missing); } finally { root!.style.visibility = ''; }
+  }
+  const slug = () => (A!.aspire.project || 'site').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'site';
+  /** The brief's sections, with only the figures chosen. */
+  const sections = () => {
+    const ss = buildBrief(A!, opts.context());
+    ss.forEach((s) => (s.blocks = s.blocks.filter((b) => b.k !== 'fig' || A!.figures[b.id])));
+    return ss;
+  };
+  const chosenFigs = () => Object.fromEntries(Object.entries(figs).filter(([k]) => A!.figures[k as FigureKind])) as Partial<Record<FigureKind, Figure>>;
+  const download = (blob: Blob, name: string) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  /** Run an export step with the buttons busy, then say how it went. */
+  async function doing(what: string, fn: () => Promise<string>) {
+    collect();
+    busy = what;
+    render();
+    let said = '';
+    try {
+      said = await fn();
+    } catch (e) {
+      said = `That didn’t work: ${(e as Error)?.message || e}`;
+    }
+    busy = '';
+    render();
+    const m = root?.querySelector<HTMLElement>('#pdExportMsg');
+    if (m) m.textContent = said;
+  }
 
   function bind() {
     const r = root!;
@@ -287,10 +412,56 @@ export function createPlaceDiagnostic(opts: {
           opts.toast(String((e as Error)?.message || e));
         }
         busy = '';
-        if (A) A.include[what === 'walk' ? 'movement' : what === 'lidar' ? 'environment' : 'planning'] = true;
         render();
       }),
     );
+    // services: reorder, add, remove
+    const move = (i: number, d: number) => {
+      collect();
+      const o = A!.order!, j = i + d;
+      if (j < 0 || j >= o.length) return;
+      [o[i], o[j]] = [o[j], o[i]];
+      render();
+    };
+    r.querySelectorAll<HTMLButtonElement>('[data-sup]').forEach((b) => b.addEventListener('click', () => move(+b.dataset.sup!, -1)));
+    r.querySelectorAll<HTMLButtonElement>('[data-sdown]').forEach((b) => b.addEventListener('click', () => move(+b.dataset.sdown!, 1)));
+    r.querySelectorAll<HTMLButtonElement>('[data-sdel]').forEach((b) => b.addEventListener('click', () => {
+      collect();
+      delete A!.services[b.dataset.sdel!];
+      A!.order = A!.order!.filter((x) => x !== b.dataset.sdel);
+      render();
+    }));
+    r.querySelector('#pdAddSvc')?.addEventListener('click', () => {
+      collect();
+      const id = 'own' + Date.now();
+      A!.services[id] = { on: true, name: 'New service', lead: '', input: '', questions: '', custom: true } as ServiceAnswer;
+      A!.order!.push(id);
+      render();
+      r.querySelector<HTMLInputElement>(`[data-sname="${id}"]`)?.select();
+    });
+    // service inputs: tabs, copy
+    r.querySelectorAll<HTMLButtonElement>('[data-svc]').forEach((b) => b.addEventListener('click', () => {
+      collect();
+      svcTab = b.dataset.svc!;
+      render();
+    }));
+    r.querySelector('#pdCopySvc')?.addEventListener('click', async () => {
+      collect();
+      const s = A!.services[svcTab], def = SERVICES.find((d) => d.id === svcTab), c = opts.context();
+      const text = [
+        `${A!.aspire.project}: place appraisal, ${s.name}`,
+        A!.aspire.ambition ? `\nThe ambition\n${A!.aspire.ambition}` : '',
+        ...serviceEvidence(svcTab, c).map((m) => `\n${m.title.toUpperCase()}\n${m.blocks.map(blkText).filter(Boolean).join('\n')}`),
+        `\nQUESTIONS FOR ${s.name.toUpperCase()}\n${questionsFor(def, s, c).map((x) => `- ${x}`).join('\n')}`,
+        '\nFrom allto: Place. Internal: Landstack figures are licensed for internal use.',
+      ].filter(Boolean).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        opts.toast(`Copied the ${s.name} section: paste it into an email or Teams.`);
+      } catch {
+        opts.toast('Couldn’t copy: your browser blocked the clipboard.');
+      }
+    });
     r.querySelector('#pdCapture')?.addEventListener('click', async () => {
       collect();
       busy = 'figures';
@@ -315,37 +486,24 @@ export function createPlaceDiagnostic(opts: {
       A!.prompts = [...suggestPrompts(opts.context()), ...own];
       render();
     });
-    r.querySelector('#pdExport')?.addEventListener('click', async () => {
-      collect();
-      busy = 'export';
-      render();
-      const msg = () => root!.querySelector<HTMLElement>('#pdExportMsg');
-      try {
-        const missing = FIGURES.map((f) => f.id).filter((k) => A!.figures[k] && !figs[k]);
-        if (missing.length) {
-          root!.style.visibility = 'hidden';
-          try { await captureAll(missing); } finally { root!.style.visibility = ''; }
-        }
-        const { briefingNote } = await import('./briefing');
-        const blob = await briefingNote(A!, opts.context(), figs);
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${(A!.aspire.project || 'site').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'site'}-place-diagnostic.docx`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        busy = '';
-        render();
-        const m = msg();
-        if (m) m.textContent = `Saved ${a.download}. Open it in Word to edit and brand it.`;
-      } catch (e) {
-        busy = '';
-        render();
-        const m = msg();
-        if (m) m.textContent = `The note couldn’t be written: ${(e as Error)?.message || e}`;
-      }
-    });
+    r.querySelector('#pdExport')?.addEventListener('click', () => doing('export', async () => {
+      await ensureFigures();
+      const { briefingPack } = await import('./briefing');
+      const name = `${slug()}-place-appraisal-brief.zip`;
+      download(await briefingPack(A!, opts.context(), sections(), chosenFigs(), A!.figures.axo ? opts.axoSVG() : null, slug()), name);
+      return `Saved ${name}: the Word brief, the figures and a READ ME on placing it in InDesign.`;
+    }));
+    r.querySelector('#pdExportDocx')?.addEventListener('click', () => doing('export', async () => {
+      await ensureFigures();
+      const { briefingNote } = await import('./briefing');
+      const name = `${slug()}-place-appraisal-brief.docx`;
+      download(await briefingNote(A!, opts.context(), sections(), chosenFigs()), name);
+      return `Saved ${name}.`;
+    }));
+    r.querySelector('#pdPresent')?.addEventListener('click', () => doing('present', async () => {
+      await ensureFigures();
+      return opts.toPresent(sections(), chosenFigs(), A!);
+    }));
   }
 
   return { open, close, suggestPrompts };

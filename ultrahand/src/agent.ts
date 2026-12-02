@@ -1,8 +1,8 @@
-// "Ask about this site": a Copilot Studio agent in Ultrahand, told what Ultrahand knows.
+// "Ask about this site": a Copilot Studio agent in Place, told what Place knows.
 //
 // The agent is reached through Bot Framework Web Chat over Direct Line. A token comes from the allto
 // token Worker (workers/agent-token), so the agent's secret never reaches the browser. When the chat
-// connects, Ultrahand gives the agent the site two ways, so it works with any Copilot Studio agent:
+// connects, Place gives the agent the site two ways, so it works with any Copilot Studio agent:
 //  - a message starting "[Ultrahand site context]" with the site as JSON. It is hidden from the chat,
 //    and so is the agent's short reply to it. Agents without topics (the newer Copilot Studio view)
 //    read it as part of the conversation; their instructions say what it is (docs/agent).
@@ -72,7 +72,7 @@ export function initAgentPanel(deps: AgentDeps) {
       .postActivity({
         type: 'message',
         from: { id: userId, role: 'user' },
-        text: `[Ultrahand site context] The site the user is looking at in Ultrahand, as JSON. Not a question: reply only "OK".\n\n${body}`,
+        text: `[Ultrahand site context] The site the user is looking at in Place, as JSON. Not a question: reply only "OK".\n\n${body}`,
         channelData: { allto: 'site-context' },
       })
       .subscribe({ next: (id: string) => (hidden.add(id), status('Connected. The agent has this site.')), error: () => {} });
