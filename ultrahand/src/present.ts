@@ -280,6 +280,12 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
       if (data) data.forEach((d) => (d.scenes.includes(target.id) || d.scenes.push(target.id)));
       else overlays.push({ id: `pa-ov-${fb.id}-${stamp}`, name: fb.caption, url, opacity: 1, scenes: [target.id], global: false, coords: f.geo!.corners.map((c) => [+c[0].toFixed(7), +c[1].toFixed(7)]) });
     }
+    // Sections seen in 3D (heritage and townscape) without a model figure of their own still show Place's model.
+    if (!three && sec.map.three && geo.buildings.length && !flat.length) {
+      Object.assign(sc.layers, { buildings3d: false, modelOnly: true, constraints: true });
+      sc.camera = { ...sc.camera, center: modelCentre, zoom: modelZoom, pitch: 55, bearing: -25 };
+      modelScenes.push(sc.id);
+    }
     if (three && geo.buildings.length) {
       const target = flat.length ? sceneOf({ ...sec, id: `${sec.id}-${three.id}`, title: three.caption, lead: undefined, blocks: [], service: undefined }, i) : sc;
       if (flat.length) scenes.push(target);
@@ -290,20 +296,31 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
       target.body = (flat.length ? '' : target.body) + `<p><em>On the map: ${axo ? 'the site and its study area as a model, turning' : 'the site and its surroundings in 3D'}. Buildings at their recorded or measured heights; the site’s in red, listed buildings in purple. Source: allto: Place; OpenStreetMap; Environment Agency LIDAR where measured.</em></p>`;
     }
   }
-  // Designations as zones (areas) and markers (points), shown on the scenes of the services that look at them.
+  // Designations as Place draws them, shown on the scenes of the services that look at them: areas with a light tint
+  // and a dashed edge, listed buildings as circles coloured by grade, brownfield sites as brown circles. A click names
+  // the designation.
   const zones: any[] = [], markers: any[] = [];
   for (const d of geo.datasets) {
     const on = scenes.filter((sc) => sections[sc._i].map.layers.includes(d.id)).map((sc) => sc.id);
     if (!on.length) continue;
-    const feats = geo.designations.features.filter((f) => f.properties?.dataset === d.id).slice(0, 80);
-    feats.forEach((f, j) => {
-      const name = String(f.properties?.name || f.properties?.reference || d.label);
-      if (d.kind === 'point' || f.geometry?.type === 'Point') {
-        const c = pointOf(f);
-        if (c) markers.push({ id: `pa-m-${d.id}-${j}-${stamp}`, name, desc: d.label, icon: '', color: d.color, coords: [c[0], c[1]], style: 'pin', lightbox: { enabled: false, layout: 'card', heading: '', subheading: '', body: '', img: '', images: [], imgCaption: '', embedUrl: '' }, scenes: on, groupId: null, showInDrawer: false });
-      } else
-        rings(f).slice(0, 6).forEach((ring, k) => zones.push({ id: `pa-z-${d.id}-${j}-${k}-${stamp}`, name, popup: d.label, color: d.color, opacity: 0.18, smoothRadius: 0, render3d: false, height3d: 20, base3d: 0, interactive: true, clipMap: false, scenes: on, codesignGroupId: null, lightbox: { enabled: false, layout: 'popover', heading: '', subheading: '', body: '', img: '', imgCaption: '', embedUrl: '' }, coordinates: ring.map((c) => [+c[0].toFixed(6), +c[1].toFixed(6)]), groupId: null }));
-    });
+    const feats = geo.designations.features.filter((f) => f.properties?.dataset === d.id);
+    const props = (f: Feature) => ({ name: String(f.properties?.name || f.properties?.reference || d.label), grade: f.properties?.['listed-building-grade'] ?? null, level: f.properties?.['flood-risk-level'] != null ? String(f.properties['flood-risk-level']) : null, kind: d.label });
+    if (d.kind === 'point') {
+      const pts = feats.map((f) => ({ f, c: pointOf(f) })).filter((x) => x.c).map(({ f, c }) => ({ type: 'Feature', properties: props(f), geometry: { type: 'Point', coordinates: [+c![0].toFixed(6), +c![1].toFixed(6)] } }));
+      if (!pts.length) continue;
+      const paint = d.id === 'listed-building'
+        ? { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.5, 18, 6], 'circle-color': ['match', ['get', 'grade'], 'I', '#3b1066', 'II*', '#6a32a0', '#a57cc9'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 }
+        : { 'circle-radius': 5, 'circle-color': d.color, 'circle-opacity': 0.8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 };
+      dataLayers.push({ id: `pa-dl-${d.id}-${stamp}`, name: `${d.label} (from Place)`, scenes: on, popup: 'name', source: { type: 'geojson', data: { type: 'FeatureCollection', features: pts } }, layers: [{ type: 'circle', paint }] });
+    } else {
+      const polys = feats.map((f) => ({ f, r: rings(f) })).filter((x) => x.r.length).map(({ f, r }) => ({ type: 'Feature', properties: props(f), geometry: { type: 'MultiPolygon', coordinates: r.map((ring) => [ring.map((c) => [+c[0].toFixed(6), +c[1].toFixed(6)])]) } }));
+      if (!polys.length) continue;
+      const color: any = d.id === 'flood-risk-zone' ? ['match', ['get', 'level'], '3', '#1f5fc4', '#7fb2f0'] : d.color;
+      dataLayers.push({ id: `pa-dl-${d.id}-${stamp}`, name: `${d.label} (from Place)`, scenes: on, popup: 'name', source: { type: 'geojson', data: { type: 'FeatureCollection', features: polys } }, layers: [
+        { type: 'fill', paint: { 'fill-color': color, 'fill-opacity': 0.08 } },
+        { type: 'line', paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [3, 2] } },
+      ] });
+    }
   }
   // The model's zones: each building in the study area at its height, rising in nearest the site first, and a pale
   // wash over everything outside the study area. Grouped, so the editor lists them as one item.

@@ -10702,7 +10702,7 @@ function buildCfg() {
 
   // Data layers (map data sent from allto: Place, drawn with Place's own layer styles), by scene index.
   var dlLines = (P.dataLayers||[]).map(function(dl) {
-    return JSON.stringify({ id: dl.id, name: dl.name, source: dl.source, layers: dl.layers, animate: dl.animate || null,
+    return JSON.stringify({ id: dl.id, name: dl.name, source: dl.source, layers: dl.layers, animate: dl.animate || null, popup: dl.popup || null,
       scenes: (dl.scenes || []).map(function(sid) { return P.scenes.findIndex(function(s) { return s.id === sid; }); }).filter(function(si) { return si >= 0; }) });
   });
   var ovLines = (P.overlays||[]).filter(function(ov){ return ov.url&&ov.coords&&ov.coords.length>=4; }).map(function(ov,i) {
@@ -11643,7 +11643,10 @@ function buildJS() {
 '  (DATA_LAYERS||[]).forEach(function(dl,i){',
 '    try{',
 '      map.addSource("dl-"+i,dl.source);',
-'      dl.layers.forEach(function(l,j){var o={id:"dl-"+i+"-"+j,type:l.type,source:"dl-"+i,paint:l.paint||{},layout:Object.assign({},l.layout||{},{visibility:"none"})};if(l.filter)o.filter=l.filter;map.addLayer(o,map.getLayer("rl-f")?"rl-f":undefined);});',
+'      dl.layers.forEach(function(l,j){var o={id:"dl-"+i+"-"+j,type:l.type,source:"dl-"+i,paint:l.paint||{},layout:Object.assign({},l.layout||{},{visibility:"none"})};if(l.filter)o.filter=l.filter;map.addLayer(o,map.getLayer("rl-f")?"rl-f":undefined);',
+// A layer with "popup" names what was clicked (a listed building, a conservation area) from that property.
+'        if(dl.popup&&l.type!=="raster"&&l.type!=="line"){var lid=o.id;map.on("click",lid,function(e){var f=e.features&&e.features[0];if(!f)return;var t=String(f.properties[dl.popup]||"");if(!t)return;e.preventDefault();var d=document.createElement("div");d.style.cssText="font-size:12.5px;font-weight:600;padding:2px 4px";d.textContent=t;if(f.properties.kind&&f.properties.kind!==t){var k=document.createElement("div");k.style.cssText="font-size:11px;font-weight:400;opacity:.7";k.textContent=f.properties.kind+(f.properties.grade?", Grade "+f.properties.grade:"");d.appendChild(k);}new mapboxgl.Popup({offset:8,closeButton:false}).setLngLat(e.lngLat).setDOMContent(d).addTo(map);});map.on("mouseenter",lid,function(){map.getCanvas().style.cursor="pointer";});map.on("mouseleave",lid,function(){map.getCanvas().style.cursor="";});}',
+'      });',
 '    }catch(e){console.warn("Data layer "+i+" failed:",e);}',
 '  });',
 '}',
