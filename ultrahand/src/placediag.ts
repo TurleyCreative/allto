@@ -376,6 +376,7 @@ export function createPlaceDiagnostic(opts: {
     try {
       said = await fn();
     } catch (e) {
+      console.error(`Place appraisal: ${what} failed`, e); // the full error, for whoever looks into it
       said = `That didn’t work: ${(e as Error)?.message || e}`;
     }
     busy = '';

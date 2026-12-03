@@ -128,9 +128,22 @@ function keyhole(area: number[][], padDeg = 0.03): number[][] {
   return [[W, S], [E, S], [E, N], [W, N], mid, ...fromWest, mid, [W, S]].map((c) => [+c[0].toFixed(7), +c[1].toFixed(7)]);
 }
 
-/** Outer rings of a polygon or multipolygon. */
-const rings = (f: Feature): number[][][] =>
-  f.geometry?.type === 'Polygon' ? [(f.geometry.coordinates as number[][][])[0]] : f.geometry?.type === 'MultiPolygon' ? (f.geometry.coordinates as number[][][][]).map((p) => p[0]) : [];
+/** Outer rings of a polygon or multipolygon, leaving out any that are empty or broken (some records have none). */
+const isRing = (r: unknown): r is number[][] => Array.isArray(r) && r.length >= 4 && r.every((c) => Array.isArray(c) && typeof c[0] === 'number' && typeof c[1] === 'number');
+const rings = (f: Feature): number[][][] => {
+  const g = f.geometry as any, c = g?.coordinates;
+  const out = g?.type === 'Polygon' && Array.isArray(c) ? [c[0]] : g?.type === 'MultiPolygon' && Array.isArray(c) ? c.map((p: any) => (Array.isArray(p) ? p[0] : null)) : [];
+  return out.filter(isRing);
+};
+/** Where to put a marker for a feature: its point, or the middle of its first outline. */
+const pointOf = (f: Feature): number[] | null => {
+  const g = f.geometry as any;
+  if (g?.type === 'Point' && typeof g.coordinates?.[0] === 'number') return g.coordinates;
+  const r = rings(f)[0];
+  if (!r) return null;
+  const xs = r.map((c) => c[0]), ys = r.map((c) => c[1]);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+};
 
 /** The presentation, in the consultation editor's project format (only the parts that differ from its defaults). */
 export async function presentation(sections: Section[], figs: Partial<Record<FigureKind, Figure>>, a: { project: string; client: string; type: string }, geo: PresentGeo, place: string, token = '') {
@@ -194,7 +207,7 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
     feats.forEach((f, j) => {
       const name = String(f.properties?.name || f.properties?.reference || d.label);
       if (d.kind === 'point' || f.geometry?.type === 'Point') {
-        const c = f.geometry?.type === 'Point' ? (f.geometry.coordinates as number[]) : null;
+        const c = pointOf(f);
         if (c) markers.push({ id: `pa-m-${d.id}-${j}-${stamp}`, name, desc: d.label, icon: '', color: d.color, coords: [c[0], c[1]], style: 'pin', lightbox: { enabled: false, layout: 'card', heading: '', subheading: '', body: '', img: '', images: [], imgCaption: '', embedUrl: '' }, scenes: on, groupId: null, showInDrawer: false });
       } else
         rings(f).slice(0, 6).forEach((ring, k) => zones.push({ id: `pa-z-${d.id}-${j}-${k}-${stamp}`, name, popup: d.label, color: d.color, opacity: 0.18, smoothRadius: 0, render3d: false, height3d: 20, base3d: 0, interactive: true, clipMap: false, scenes: on, codesignGroupId: null, lightbox: { enabled: false, layout: 'popover', heading: '', subheading: '', body: '', img: '', imgCaption: '', embedUrl: '' }, coordinates: ring.map((c) => [+c[0].toFixed(6), +c[1].toFixed(6)]), groupId: null }));
@@ -209,7 +222,7 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
     const bz = (r: number[][]) => r.map((c) => [+c[0].toFixed(7), +c[1].toFixed(7)]);
     const lb = { enabled: false, layout: 'popover', heading: '', subheading: '', body: '', img: '', imgCaption: '', embedUrl: '' };
     if (geo.study) zones.push({ id: `pa-mask-${stamp}`, name: 'Outside the study area', popup: '', color: '#ffffff', opacity: 0.62, smoothRadius: 0, render3d: false, height3d: 0, base3d: 0, interactive: false, clipMap: false, scenes: modelScenes, codesignGroupId: null, lightbox: lb, coordinates: keyhole(geo.study), groupId: gid, showInDrawer: false, anim: 'fade' });
-    [...geo.buildings].sort((a, b) => a.d - b.d).forEach((b, j) => b.rings.forEach((r, k) => zones.push({
+    [...geo.buildings].sort((a, b) => a.d - b.d).forEach((b, j) => b.rings.filter(isRing).forEach((r, k) => zones.push({
       id: `pa-b${j}-${k}-${stamp}`, name: b.name || (b.site ? 'Building on the site' : 'Building'), popup: `${Math.round(b.h)} m`,
       color: b.site ? '#d9878b' : b.listed ? '#b89ad1' : '#e4e1da', opacity: 0.9, smoothRadius: 0,
       render3d: true, height3d: +b.h.toFixed(1), base3d: +b.minH.toFixed(1), interactive: false, clipMap: false,
