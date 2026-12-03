@@ -890,6 +890,10 @@ function migrateProject(data) {
   (data.markers||[]).forEach(function(m){ if(m.flyCamera===undefined) m.flyCamera=false; });
   if(!data.overlays) data.overlays = [];
   if(!data.dataLayers) data.dataLayers = [];
+  // One SharePoint connection for every kind of response, Google Analytics, and the site's domain and email.
+  if(!data.responses) data.responses = { submitUrl: '', readUrl: '' };
+  if(data.ga4Id === undefined) data.ga4Id = '';
+  if(!data.domain) data.domain = { name: '', verify: '', dkim: '', dmarc: '' };
   if(!data.zones) data.zones = [];
   if(!data.markers) data.markers = [];
   if(!data.markerGroups) data.markerGroups = [];
@@ -3516,7 +3520,7 @@ function renderOnboarding() {
     {done: P.redLine.coordinates.length>3, num:'3', label:'Draw your red line',       hint:'Settings > Red Line Boundary: take it from a Place site, or paste one drawn on geojson.io'},
     {done: P.scenes.length > 1,            num:'4', label:'Add your scenes',          hint:'Scenes tab > use Quick Presets to set up each scene'},
     {done: P.markers.length > 0,           num:'5', label:'Place context markers',    hint:'Markers tab > add markers and click the map to place'},
-    {done: P.feedbackEnabled===false || P.sheetdbUrl.length > 0, num:'6', label:'Connect feedback map storage', hint:'Settings > Have Your Say > paste your Power Automate submit/read URLs'},
+    {done: P.feedbackEnabled===false || P.sheetdbUrl.length > 0 || !!(P.responses||{}).submitUrl, num:'6', label:'Connect feedback map storage', hint:'Settings > Responses to SharePoint, or Have Your Say > paste your Power Automate submit/read URLs'},
   ]
   var done = steps.filter(function(s){return s.done;}).length;
   var html = '<div class="rh"><div class="re">Getting started</div><div class="rt">Setup checklist</div></div>';
@@ -4675,6 +4679,62 @@ function renderZoneEditor(i) {
   });
 }
 
+// ── RESPONSES TO SHAREPOINT: one Power Automate connection for the whole site. Every response the site sends
+// (feedback pins, votes on pins, scene questions, co-design and poll choices) goes to the one submit flow with a
+// "type" column saying which it is, so one flow can file each into the right SharePoint list; the read flow returns
+// them all and the site keeps the ones it needs. An address set on a feature itself still wins.
+var RESP_TYPES = [['feedback', 'Feedback pins on the map'], ['vote', 'Votes on feedback pins'], ['question', 'Scene questions'], ['codesign', 'Co-design and presentation poll choices']];
+/** The request schema for the flow's "When an HTTP request is received" trigger: every column any response may send. */
+function responsesSchema() {
+  var str = { type: 'string' }, num = { type: 'number' };
+  var props = {
+    type: str, site: str, id: str, submissionId: str, visitorId: str, timestamp: str,
+    lat: str, lng: str, category: str, comment: str,
+    pinId: str, voteType: str,
+    sceneLabel: str, questionText: str, questionType: str, answer: str,
+    groupId: str, zoneId: str, zoneName: str, choice: str, source: str, name: str,
+    areaM2: num, storeys: num, floorAreaM2: num, heritageMultiplier: num, storeyMultiplier: num,
+    cost: num, value: num, net: num, annualRent: num, paybackYears: num,
+    scenarioCost: num, scenarioValue: num, scenarioNet: num, scenarioAnnualRent: num, scenarioShortfall: num, scenarioPaybackYears: num
+  };
+  return { type: 'object', properties: { data: { type: 'array', items: { type: 'object', properties: props, required: ['type', 'id'] } } } };
+}
+
+// ── DOMAIN AND EMAIL (Google Workspace): the DNS records a consultation domain needs for Workspace mail, as a list to
+// copy and as a BIND zone file that Cloudflare imports (DNS > Records > Import and export).
+function domainRecords() {
+  var d = P.domain || {}, dom = String(d.name || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
+  var recs = [];
+  if (d.verify) recs.push({ type: 'TXT', name: '@', value: /^google-site-verification=/.test(d.verify.trim()) ? d.verify.trim() : 'google-site-verification=' + d.verify.trim(), note: 'Proves to Google that you own the domain (Workspace and Search Console)' });
+  recs.push({ type: 'MX', name: '@', value: 'smtp.google.com', priority: 1, note: 'Delivers the domain’s email to Google Workspace' });
+  recs.push({ type: 'TXT', name: '@', value: 'v=spf1 include:_spf.google.com ~all', note: 'SPF: lets Google send email for the domain' });
+  recs.push({ type: 'TXT', name: 'google._domainkey', value: (d.dkim || '').trim() || '(paste the DKIM key from the Workspace admin console)', note: 'DKIM: signs the domain’s email. Admin console > Apps > Google Workspace > Gmail > Authenticate email', missing: !(d.dkim || '').trim() });
+  recs.push({ type: 'TXT', name: '_dmarc', value: 'v=DMARC1; p=none' + ((d.dmarc || '').trim() ? '; rua=mailto:' + d.dmarc.trim() : ''), note: 'DMARC: tells other mail servers what to do with mail that fails the checks; start at p=none' });
+  return { domain: dom, records: recs };
+}
+/** The records as a BIND zone file; long TXT values split into 255-character strings, as DNS requires. */
+function domainZoneFile() {
+  var r = domainRecords(), dom = r.domain || 'example.co.uk';
+  var q = function(v) { var out = []; for (var i = 0; i < v.length; i += 255) out.push('"' + v.slice(i, i + 255).replace(/"/g, '\\"') + '"'); return out.join(' '); };
+  return ['; Google Workspace email records for ' + dom + ', from allto', '$ORIGIN ' + dom + '.', '$TTL 3600']
+    .concat(r.records.filter(function(x) { return !x.missing; }).map(function(x) {
+      var name = x.name === '@' ? '@' : x.name;
+      return x.type === 'MX' ? name + '\tIN\tMX\t' + x.priority + ' ' + x.value + '.' : name + '\tIN\tTXT\t' + q(x.value);
+    })).join('\n') + '\n';
+}
+
+/** The domain's records as a small table, each value with a Copy button. */
+function domainRecordsHTML(dr) {
+  if (!dr.domain) return '<div style="font-size:10.5px;color:var(--ghost)">Enter the domain to see its records.</div>';
+  return '<label class="fl">Records for ' + h(dr.domain) + '</label>' + dr.records.map(function(x, i) {
+    return '<div style="border:1px solid var(--border2);border-radius:6px;padding:7px 9px;margin-bottom:6px">'
+      + '<div style="display:flex;gap:8px;align-items:center;font-size:10.5px"><b style="min-width:30px">' + x.type + '</b><code style="flex:1">' + h(x.name) + (x.priority ? ' · priority ' + x.priority : '') + '</code>'
+      + (x.missing ? '' : '<button type="button" class="btn btn-g dom-copy" data-i="' + i + '" style="padding:3px 8px;font-size:10px">Copy</button>') + '</div>'
+      + '<div style="font-family:var(--mono);font-size:10px;word-break:break-all;margin:4px 0 2px;' + (x.missing ? 'color:#c0392b' : '') + '">' + h(x.value) + '</div>'
+      + '<div style="font-size:10px;color:var(--ghost);line-height:1.4">' + h(x.note) + '</div></div>';
+  }).join('');
+}
+
 // Power Automate connection test button (shared across Have Your Say, Co-Design, Scene Questions).
 // mode 'read' (default) probes with GET — for GET-only read flows.
 // mode 'write' probes with an empty-batch POST ({"data":[]}) — needed for POST-only
@@ -4979,7 +5039,8 @@ function pollConfig(gi) {
     accent: P.accentColor || '#c0392b',
     redLine: P.redLine && P.redLine.coordinates ? P.redLine.coordinates : null,
     group: {
-      id: g.id, label: g.label || 'Budget', submitUrl: g.submitUrl || '', readUrl: g.readUrl || g.submitUrl || '',
+      id: g.id, label: g.label || 'Budget', submitUrl: g.submitUrl || (P.responses || {}).submitUrl || '', readUrl: g.readUrl || g.submitUrl || (P.responses || {}).readUrl || '',
+      shared: { submit: (P.responses || {}).submitUrl || '', read: (P.responses || {}).readUrl || '', site: P.siteTitle || P.name || '' },
       categories: g.categories.map(function(c) { return { id: c.id, label: c.label, color: c.color }; }),
       options: (g.options || []).map(function(o) { return { id: o.id, label: o.label, color: o.color, categoryId: o.categoryId || null, costM2: cdNum(o.costM2), valueM2: cdNum(o.valueM2), groundOnly: !!o.groundOnly }; }),
       money: { on: !!g.money.on, mode: g.money.mode || 'erv', target: cdNum(g.money.target), heritage: cdNum(g.money.heritage) || 1, storeyMult: g.money.storeyMult || {}, currency: g.money.currency || '£', cap: cdNum(g.money.cap), blockOverCap: !!g.money.blockOverCap, showVoters: g.money.showVoters !== false },
@@ -5426,6 +5487,8 @@ function pollRuntime(C) {
       });
       // Leave out empty figures rather than sending null: flows whose schema types them as numbers reject null.
       rows.forEach(function(r) { Object.keys(r).forEach(function(k) { if (r[k] == null) delete r[k]; }); });
+      // On the site's shared SharePoint connection, say what each row is.
+      if (G.shared && G.shared.submit && G.submitUrl === G.shared.submit) rows.forEach(function(r) { r.type = 'codesign'; r.groupId = G.id; if (G.shared.site) r.site = G.shared.site; });
       var label = btn.textContent;
       btn.disabled = true; btn.textContent = busy;
       var post = G.submitUrl && rows.length ? fetch(G.submitUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: rows }) }) : Promise.resolve();
@@ -5698,6 +5761,7 @@ function pollRuntime(C) {
     function load() {
       if (!G.readUrl) { var b = document.getElementById('rbody'); if (b) b.innerHTML = '<p>This poll isn’t connected to a results flow yet (Settings > Co-Design > Read URL).</p>'; return; }
       fetch(G.readUrl, { cache: 'no-store' }).then(function(r) { return r.json(); }).then(function(rows) {
+        if (G.shared && G.shared.read && G.readUrl === G.shared.read && Array.isArray(rows)) rows = rows.filter(function(r) { return r && (!r.type || r.type === 'codesign') && (!r.groupId || r.groupId === G.id); });
         A = aggregate(Array.isArray(rows) ? rows : rows && rows.value ? rows.value : []);
         draw();
       }).catch(function() { var b = document.getElementById('rbody'); if (b && !A) b.innerHTML = '<p>Couldn’t load results just now. Retrying…</p>'; });
@@ -5778,6 +5842,36 @@ function renderSettings() {
   })();
   html += '<div class="f"><label class="fl">Coordinates JSON</label><textarea id="cfg-rl" style="min-height:110px;font-size:10px">'+h(JSON.stringify(P.redLine.coordinates,null,1))+'</textarea></div>';
   html += '</div>';
+  // Responses to SharePoint (one connection for the site)
+  var R = P.responses || {};
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('link',14,'currentColor')+'Responses to SharePoint</span>'+infoBtn('One Power Automate connection for the whole site. Every response (feedback pins, votes, scene questions, co-design and poll choices) goes to the submit flow with a <code>type</code> column saying which it is, and a <code>site</code> column with the project name, so one flow can file each into the right SharePoint list (a Switch on <code>type</code>). The read flow returns the saved rows as a JSON array for the live map and results; the site keeps the ones it needs. A flow set on a feature below still takes priority.')+'</div>'
+    + '<div class="f"><label class="fl">Submit flow URL</label><input type="text" id="cfg-resp-submit" value="'+h(R.submitUrl||'')+'" placeholder="When an HTTP request is received (POST)"/>'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button type="button" class="btn btn-g" id="cfg-resp-submit-test">Test</button><span id="cfg-resp-submit-status" style="font-size:11px"></span></div></div>'
+    + '<div class="f"><label class="fl">Read flow URL</label><input type="text" id="cfg-resp-read" value="'+h(R.readUrl||'')+'" placeholder="Returns the saved rows as a JSON array (GET)"/>'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button type="button" class="btn btn-g" id="cfg-resp-read-test">Test</button><span id="cfg-resp-read-status" style="font-size:11px"></span></div></div>'
+    + '<div class="f"><label class="fl">Setting up the flows</label>'
+    + '<ol style="font-size:11px;line-height:1.6;color:var(--ghost);margin:0 0 8px;padding-left:16px">'
+    + '<li>Submit flow: trigger <b>When an HTTP request is received</b>, method POST; paste the schema below into its Request Body JSON Schema.</li>'
+    + '<li><b>Apply to each</b> over <code>data</code>, then a <b>Switch</b> on <code>type</code> ('+RESP_TYPES.map(function(t){return '<code>'+t[0]+'</code>';}).join(', ')+') with a <b>Create item</b> in each list.</li>'
+    + '<li>Read flow: HTTP trigger (GET), <b>Get items</b> from the lists, a <b>Select</b> back to the same column names (including <code>type</code>), then <b>Response</b> with the array.</li>'
+    + '<li>Paste both URLs above and Test each.</li></ol>'
+    + '<button type="button" class="btn btn-g" id="cfg-resp-schema" style="width:100%">Copy the request schema</button></div>'
+    + '</div>';
+  // Analytics
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('bar-chart-3',14,'currentColor')+'Analytics</span>'+infoBtn('Google Analytics 4. It loads only after a visitor accepts the cookie notice (so the notice is shown whenever this is set), with Google consent mode and ads storage off. Besides page views it records consultation events: scene_view, feedback_submit, feedback_vote, question_submit and codesign_submit.')+'</div>'
+    + '<div class="f"><label class="fl">Google Analytics measurement ID</label><input type="text" id="cfg-ga4" value="'+h(P.ga4Id||'')+'" placeholder="G-XXXXXXXXXX"/>'
+    + '<div id="cfg-ga4-hint" style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin-top:5px">'+(P.ga4Id && !/^G-[A-Z0-9]{4,}$/i.test(P.ga4Id) ? '<span style="color:#c0392b">That doesn’t look like a GA4 measurement ID (G- then letters and numbers).</span>' : 'From Google Analytics: Admin > Data streams > the site’s web stream.')+'</div></div>'
+    + '</div>';
+  // Domain and email (Google Workspace)
+  var D = P.domain || {}, dr = domainRecords();
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('mail',14,'currentColor')+'Domain and email</span>'+infoBtn('The DNS records a consultation domain needs for email in Google Workspace. Add the domain to Cloudflare, add it in the Workspace admin console as a secondary domain, then add these records (or import the zone file in Cloudflare: DNS > Records > Import and export). Turn on DKIM in Workspace once the records are live. Website records come with publishing.')+'</div>'
+    + fld('Domain','cfg-dom-name',h(D.name||''),'e.g. flixtonparkconsultation.co.uk')
+    + fld('Workspace verification code','cfg-dom-verify',h(D.verify||''),'google-site-verification=…')
+    + '<div class="f"><label class="fl">DKIM key</label><textarea id="cfg-dom-dkim" style="min-height:48px;font-family:var(--mono);font-size:10.5px" placeholder="v=DKIM1; k=rsa; p=… (Admin console > Apps > Google Workspace > Gmail > Authenticate email)">'+h(D.dkim||'')+'</textarea></div>'
+    + fld('DMARC reports to','cfg-dom-dmarc',h(D.dmarc||''),'e.g. dmarc@turley.co.uk')
+    + '<div class="f" id="cfg-dom-records">' + domainRecordsHTML(dr) + '</div>'
+    + '<button type="button" class="btn btn-g" id="cfg-dom-zone" style="width:100%"'+(dr.domain?'':' disabled')+'>Download the zone file for Cloudflare</button>'
+    + '</div>';
   html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('map-pin',14,'currentColor')+'Have Your Say</span>'+infoBtn('Two Power Automate flows: submit receives new pins, read returns existing ones for the live map. Paste the submit-flow URL and the read-flow URL your admin gave you into the two fields below, then click Test on each.')+'</div>';
   html += '<div class="f"><label class="fl">Submit URL</label>'
     + '<div style="display:flex;gap:6px">'
@@ -6065,6 +6159,30 @@ function renderSettings() {
   bindInput('cfg-pin', function(v){P.sitePinLabel=v;});
   var pinShow = el('cfg-pin-show'); if (pinShow) pinShow.addEventListener('click', function() { P.sitePinShow = P.sitePinShow === false; markDirty(); renderSettings(); });
   bindInput('cfg-sdb', function(v){P.sheetdbUrl=v;});
+  // Responses to SharePoint, analytics, domain and email
+  bindInput('cfg-resp-submit', function(v){ P.responses = P.responses || {}; P.responses.submitUrl = v.trim(); });
+  bindInput('cfg-resp-read', function(v){ P.responses = P.responses || {}; P.responses.readUrl = v.trim(); });
+  bindSdbTest('cfg-resp-submit-test', 'cfg-resp-submit', 'cfg-resp-submit-status', 'write');
+  bindSdbTest('cfg-resp-read-test', 'cfg-resp-read', 'cfg-resp-read-status');
+  var rsBtn = el('cfg-resp-schema');
+  if (rsBtn) rsBtn.addEventListener('click', function() {
+    var t = JSON.stringify(responsesSchema(), null, 2), b = this;
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { b.textContent = 'Copied: paste it into the trigger’s schema'; setTimeout(function() { b.textContent = 'Copy the request schema'; }, 2500); })
+      .catch(function() { prompt('Copy the schema:', t); });
+  });
+  bindInput('cfg-ga4', function(v){ P.ga4Id = v.trim(); var hn = el('cfg-ga4-hint'); if (hn) hn.innerHTML = P.ga4Id && !/^G-[A-Z0-9]{4,}$/i.test(P.ga4Id) ? '<span style="color:#c0392b">That doesn’t look like a GA4 measurement ID (G- then letters and numbers).</span>' : 'From Google Analytics: Admin > Data streams > the site’s web stream.'; });
+  var domRefresh = function() { var box = el('cfg-dom-records'); if (box) box.innerHTML = domainRecordsHTML(domainRecords()); bindDomCopy(); var z = el('cfg-dom-zone'); if (z) z.disabled = !domainRecords().domain; };
+  var bindDomCopy = function() { document.querySelectorAll('.dom-copy').forEach(function(b) { b.onclick = function() { var x = domainRecords().records[+this.dataset.i], bb = this; if (navigator.clipboard) navigator.clipboard.writeText(x.value).then(function() { bb.textContent = 'Copied'; setTimeout(function() { bb.textContent = 'Copy'; }, 1500); }); }; }); };
+  bindDomCopy();
+  ['name', 'verify', 'dmarc'].forEach(function(k) { bindInput('cfg-dom-' + k, function(v) { P.domain = P.domain || {}; P.domain[k] = v; domRefresh(); }); });
+  var dk = el('cfg-dom-dkim');
+  if (dk) dk.addEventListener('input', function() { P.domain = P.domain || {}; P.domain.dkim = this.value; markDirty(); domRefresh(); });
+  var zb = el('cfg-dom-zone');
+  if (zb) zb.addEventListener('click', function() {
+    var dom = domainRecords().domain, a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([domainZoneFile()], { type: 'text/plain' }));
+    a.download = dom + '-workspace-email.txt'; a.click();
+  });
   bindInput('cfg-sdb-read', function(v){P.sheetdbReadUrl=v;});
   var fbProfanityTog = el('cfg-fb-profanity-tog');
   if(fbProfanityTog) fbProfanityTog.addEventListener('click', function(){
@@ -10159,7 +10277,8 @@ function buildMapExplainerModal() {
 }
 
 function buildCookieBanner() {
-  var msg = h(P.cookieMessage||'This site uses cookies to remember your preferences and, if you submit feedback, to link your responses together across the site. You can accept or decline below — declining just means we won\'t remember you between visits.');
+  var gaMsg = /^G-[A-Z0-9]{4,}$/i.test(P.ga4Id||'') ? 'This site uses cookies to remember your preferences, to link your responses together if you submit feedback and, with your consent, to measure how the site is used with Google Analytics. Declining keeps all of that off.' : '';
+  var msg = h(P.cookieMessage||gaMsg||'This site uses cookies to remember your preferences and, if you submit feedback, to link your responses together across the site. You can accept or decline below — declining just means we won\'t remember you between visits.');
   var acceptLabel = h(P.cookieAcceptLabel||'Accept');
   var declineLabel = h(P.cookieDeclineLabel||'Decline');
   return '<div id="cookie-banner" role="dialog" aria-modal="false" aria-labelledby="cookie-banner-text">\n'
@@ -10781,19 +10900,25 @@ function buildCfg() {
     'var SITE_PIN_SHOW = ' + (P.sitePinShow !== false) + ';',
     'var Z_LEVELS = ' + JSON.stringify(zLevels()) + ';',
     'var MAP_LABELS = ' + JSON.stringify(exportMapLabels()).replace(/</g, '\\u003c') + ';',
-    'var SHEETDB_URL  = ' + JSON.stringify(P.sheetdbUrl||'') + ';',
-    'var SHEETDB_READ_URL = ' + JSON.stringify(P.sheetdbReadUrl||P.sheetdbUrl||'') + ';',
-    'var QUESTIONS_SHEETDB_URL = ' + JSON.stringify(P.questionsSheetdbUrl||'') + ';',
+    // The site's SharePoint connection fills in for any feature without a flow of its own.
+    'var RESP_SUBMIT = ' + JSON.stringify((P.responses||{}).submitUrl||'') + ';',
+    'var RESP_READ = ' + JSON.stringify((P.responses||{}).readUrl||'') + ';',
+    'var RESP_SITE = ' + JSON.stringify(P.siteTitle||P.name||'') + ';',
+    'var SHEETDB_URL  = ' + JSON.stringify(P.sheetdbUrl||(P.responses||{}).submitUrl||'') + ';',
+    'var SHEETDB_READ_URL = ' + JSON.stringify(P.sheetdbReadUrl||P.sheetdbUrl||(P.responses||{}).readUrl||'') + ';',
+    'var QUESTIONS_SHEETDB_URL = ' + JSON.stringify(P.questionsSheetdbUrl||(P.responses||{}).submitUrl||'') + ';',
+    'var GA4_ID = ' + JSON.stringify(/^G-[A-Z0-9]{4,}$/i.test(P.ga4Id||'') ? P.ga4Id.toUpperCase() : '') + ';',
     'var CODESIGN_ENABLED = ' + (!!P.codesignEnabled) + ';',
     'var CODESIGN_GROUPS = ' + JSON.stringify((P.codesignGroups||[]).map(function(g){
       return {
         id: g.id, label: g.label||'Co-Design',
-        submitUrl: g.submitUrl||'', readUrl: g.readUrl||g.submitUrl||'',
+        submitUrl: g.submitUrl||(P.responses||{}).submitUrl||'', readUrl: g.readUrl||g.submitUrl||(P.responses||{}).readUrl||'',
         categories: (g.categories||[]).map(function(c){return {id:c.id,label:c.label};}),
         options: (g.options||[]).map(function(o){return {id:o.id,label:o.label,color:o.color,icon:o.icon||'',categoryId:o.categoryId||null};})
       };
     })) + ';',
-    'var COOKIE_BANNER_ENABLED = ' + (P.cookieBannerEnabled!==false) + ';',
+    // Google Analytics needs consent, so its cookie notice is always shown.
+    'var COOKIE_BANNER_ENABLED = ' + (P.cookieBannerEnabled!==false || /^G-[A-Z0-9]{4,}$/i.test(P.ga4Id||'')) + ';',
     'var RED_LINE = { type:"Feature", geometry:{ type:"Polygon", coordinates:' + JSON.stringify([P.redLine.coordinates]) + ' }, properties:{} };',
     'var CONTEXT_MARKERS = ' + JSON.stringify(markers) + ';',
     'var CONSTRAINTS = ' + JSON.stringify(constraints) + ';',
@@ -10819,8 +10944,8 @@ function buildCfg() {
     'var FB_CLUSTER_ENABLED = ' + (P.feedbackClusterEnabled!==false) + ';',
     'var FB_SCENES = ' + JSON.stringify(feedbackSceneIndexes()) + ';',
     'var FB_VOTING_ENABLED = ' + (!!P.feedbackVotingEnabled) + ';',
-    'var FB_VOTE_SUBMIT_URL = ' + JSON.stringify(P.feedbackVoteSubmitUrl||'') + ';',
-    'var FB_VOTE_READ_URL = ' + JSON.stringify(P.feedbackVoteReadUrl||'') + ';',
+    'var FB_VOTE_SUBMIT_URL = ' + JSON.stringify(P.feedbackVoteSubmitUrl||(P.responses||{}).submitUrl||'') + ';',
+    'var FB_VOTE_READ_URL = ' + JSON.stringify(P.feedbackVoteReadUrl||(P.responses||{}).readUrl||'') + ';',
     'var FB_VOTE_UP_ICON = ' + JSON.stringify(P.feedbackVoteUpIcon||'thumbs-up') + ';',
     'var FB_VOTE_DOWN_ICON = ' + JSON.stringify(P.feedbackVoteDownIcon||'thumbs-down') + ';',
     'var SCENES = [\n' + scenes + '\n];',
@@ -12286,7 +12411,7 @@ function buildJS() {
 'function loadFBVotes(){',
 '  fbVoteTallies = {}; fbMyVotes = {};',
 '  if(!FB_VOTING_ENABLED || !FB_VOTE_READ_URL) return;',
-'  fetch(FB_VOTE_READ_URL).then(function(r){return r.json();}).then(function(rows){',
+'  fetch(FB_VOTE_READ_URL).then(function(r){return r.json();}).then(function(rows){rows=respRows(FB_VOTE_READ_URL,rows,"vote");',
 '    if(!Array.isArray(rows)) return;',
 '    var latest = {};',
 '    rows.forEach(function(row){',
@@ -12319,7 +12444,8 @@ function buildJS() {
 '  if(newType==="down") fbVoteTallies[pinId].down++;',
 '  fbMyVotes[pinId] = newType==="none" ? null : newType;',
 '  refreshFbPopup(pinId);',
-'  fetch(FB_VOTE_SUBMIT_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({data:[vrow]})}).catch(function(){});',
+'  fetch(FB_VOTE_SUBMIT_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({data:respTag(FB_VOTE_SUBMIT_URL,[vrow],"vote")})}).catch(function(){});',
+'  track("feedback_vote",{vote:newType});',
 '}',
 'function sv(id,v){if(map&&map.getLayer(id))map.setLayoutProperty(id,"visibility",v?"visible":"none");}',
 'function setStyleExtrusionsOpacity(v){',
@@ -12341,6 +12467,7 @@ function buildJS() {
 '  if(anim===undefined)anim=true;',
 '  var kcp=document.getElementById("kc-panel");if(kcp){var kch=SCENE_CONTACTS[idx];if(kch){kcp.innerHTML=kch;kcp.classList.add("on");}else kcp.classList.remove("on");}',
 '  var sc=SCENES[idx];if(!sc||!map)return;',
+'  track("scene_view",{scene_index:idx+1,scene_label:sc.label||""});',
 '  closeLightbox();',
 '  document.querySelectorAll(".mapboxgl-popup").forEach(function(e){e.remove();});',
 '  var L=sc.layers;',
@@ -12453,7 +12580,8 @@ function buildJS() {
 '  if(containsProfanity(cm)){showToast("Please remove inappropriate language from your comment and try again.");return;}',
 '  var btn=document.getElementById("ff-submit-btn");btn.disabled=true;btn.textContent="Saving\u2026";',
 '  var row={id:Date.now().toString(),visitorId:getVisitorId(),lat:pendLL.lat.toFixed(6),lng:pendLL.lng.toFixed(6),category:selCat,comment:cm,timestamp:new Date().toISOString()};',
-'  try{var res=await fetch(SHEETDB_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:[row]})});if(!res.ok)throw new Error();}catch(e){}',
+'  try{var res=await fetch(SHEETDB_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:respTag(SHEETDB_URL,[row],"feedback")})});if(!res.ok)throw new Error();}catch(e){}',
+'  track("feedback_submit",{category:selCat});',
 // Submitting always satisfies the "post your own before seeing others" gate \u2014 reveal any
 // community pins that loadFBPins() held back, using the data it already fetched (no need
 // to re-fetch, which would risk the backend not yet reflecting this very row).
@@ -12471,7 +12599,7 @@ function buildJS() {
 '  try{',
 '    var r=await fetch(SHEETDB_READ_URL);',
 '    if(!r.ok)throw new Error();',
-'    var rows=await r.json();',
+'    var rows=respRows(SHEETDB_READ_URL,await r.json(),"feedback");',
 '    if(Array.isArray(rows)){',
 '      var myId=getVisitorId();',
 '      if(FEEDBACK_GATE_ENABLED && !fbHasSubmitted) fbHasSubmitted = rows.some(function(row){return row.visitorId===myId;});',
@@ -12609,6 +12737,20 @@ function buildJS() {
 '}',
 'function updCounter(){var e=document.getElementById("pin-counter");if(e)e.textContent=fbGJ.features.length;}',
 'function showToast(msg){var t=document.getElementById("fb-toast");t.textContent=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},3000);}',
+// Responses on the site's shared SharePoint connection carry their type and the site, and are filtered by type when read.
+'function respTag(url,rows,type){if(url&&url===RESP_SUBMIT)rows.forEach(function(r){r.type=type;if(RESP_SITE)r.site=RESP_SITE;});return rows;}',
+'function respRows(url,rows,type){return (url&&url===RESP_READ&&Array.isArray(rows))?rows.filter(function(r){return r&&(!r.type||r.type===type);}):rows;}',
+// Google Analytics: loaded only once the visitor has accepted cookies; consultation events go with it.
+'var _gaOn=false;',
+'function loadGA(){',
+'  if(!GA4_ID||_gaOn)return;_gaOn=true;',
+'  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};',
+'  gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"granted"});',
+'  gtag("js",new Date());gtag("config",GA4_ID);',
+'  var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(GA4_ID);document.head.appendChild(s);',
+'}',
+'function track(name,params){try{if(_gaOn&&window.gtag)gtag("event",name,params||{});}catch(e){}}',
+'if(GA4_ID){try{if(localStorage.getItem("allto_cookie_consent")==="accepted")loadGA();}catch(e){}}',
 'function cookieConsentState(){',
 '  if(!COOKIE_BANNER_ENABLED) return "accepted";',
 '  try{ return localStorage.getItem("allto_cookie_consent")||""; }catch(e){ return ""; }',
@@ -12637,6 +12779,7 @@ function buildJS() {
 'function acceptCookies(){',
 '  try{localStorage.setItem("allto_cookie_consent","accepted");}catch(e){}',
 '  hideCookieBanner();',
+'  loadGA();',
 '}',
 'function declineCookies(){',
 '  try{localStorage.setItem("allto_cookie_consent","declined");localStorage.removeItem("allto_visitor_id");}catch(e){}',
@@ -12761,7 +12904,9 @@ function buildJS() {
 '    return {id:subId+"-"+zid,submissionId:subId,visitorId:vid,zoneId:zid,zoneName:f?f.properties.name:zid,choice:c.label,timestamp:ts};',
 '  });',
 '  if(group.submitUrl){',
-'    try{ await fetch(group.submitUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:rows})}); }catch(e){}',
+'    rows.forEach(function(r){r.groupId=groupId;});',
+'    try{ await fetch(group.submitUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:respTag(group.submitUrl,rows,"codesign")})}); }catch(e){}',
+'    track("codesign_submit",{budget:group.label,plots:rows.length});',
 '  }',
 '  resetCodesignRound(groupId);',
 '  showToast("Thanks — your picks have been saved. Map\'s reset if someone else wants a go!");',
@@ -12795,7 +12940,7 @@ function buildJS() {
 '  try{',
 '    var res=await fetch(group.readUrl);',
 '    if(!res.ok) throw new Error();',
-'    var rows=await res.json();',
+'    var rows=respRows(group.readUrl,await res.json(),"codesign");',
 '    if(!Array.isArray(rows)) throw new Error();',
 '    var groupZoneIds={}, groupZoneNames={};',
 '    CONSTRAINTS.features.forEach(function(f){ if(f.properties.codesignGroupId===groupId){ groupZoneIds[f.properties.id]=true; groupZoneNames[f.properties.name]=true; } });',
@@ -12868,7 +13013,8 @@ function buildJS() {
 '  if(!rows.length)return;',
 '  if(!QUESTIONS_SHEETDB_URL){ if(status)status.textContent="This site isn\'t connected to a response sheet yet."; return; }',
 '  btn.disabled=true;var origText=btn.textContent;btn.textContent="Saving…";',
-'  try{var res=await fetch(QUESTIONS_SHEETDB_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:rows})});if(!res.ok)throw new Error();}catch(e){}',
+'  try{var res=await fetch(QUESTIONS_SHEETDB_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:respTag(QUESTIONS_SHEETDB_URL,rows,"question")})});if(!res.ok)throw new Error();}catch(e){}',
+'  track("question_submit",{scene:rows[0]&&rows[0].sceneLabel,answers:rows.length});',
 '  if(status)status.textContent=rows.length>1?"Thanks — your answers have been saved.":"Thanks — your answer has been saved.";',
 '  btn.disabled=false;btn.textContent=origText;',
 '}',
@@ -13733,7 +13879,7 @@ function buildLbCSS() {
 if (PRESENTING) (function() {
   document.title = 'allto: Present';
   document.documentElement.classList.add('allto-present');
-  var CONSULT = /^(Have Your Say|Scene Questions|Questions|Co-Design|Feedback)/i;
+  var CONSULT = /^(Have Your Say|Scene Questions|Questions|Co-Design|Feedback|Responses to SharePoint)/i;
   function prune(root) {
     root.querySelectorAll('.rs').forEach(function(sec) { var t = sec.querySelector('.st'); if (t && CONSULT.test(t.textContent.trim())) sec.remove(); });
     root.querySelectorAll('.lr').forEach(function(r) { var l = r.querySelector('.ll'); if (l && /^Have Your Say/i.test(l.textContent.trim())) r.remove(); });

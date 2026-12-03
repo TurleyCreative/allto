@@ -50,6 +50,12 @@ The example site in `public/examples/` keeps its Mapbox token out of git as `__M
 
 `npm run build` writes the whole site to `dist/`. On push to `main`, `.github/workflows/pages.yml` deploys it to GitHub Pages: set **Settings → Pages → Source: GitHub Actions** and add the repository variable `VITE_MAPBOX_TOKEN`.
 
+## Consultation sites: responses, analytics, domains
+
+- **Responses to SharePoint** (Settings): one Power Automate submit flow and one read flow for the whole site. Every response (feedback pins, votes, scene questions, co-design and poll choices) carries `type` and `site` columns, so one flow can file each into its SharePoint list; the read flow returns the rows and the site keeps the ones it needs. "Copy the request schema" gives the trigger's JSON schema. A flow set on a feature still takes priority.
+- **Analytics** (Settings): a Google Analytics 4 measurement ID. GA loads only after a visitor accepts the cookie notice (shown whenever GA is set), with consent mode and ads storage off, and records `scene_view`, `feedback_submit`, `feedback_vote`, `question_submit` and `codesign_submit`.
+- **Domain and email** (Settings): the Google Workspace records for a consultation domain (verification, MX, SPF, DKIM, DMARC), to copy or download as a zone file for Cloudflare's DNS import.
+
 ## The place appraisal brief
 
 Place's **Place Diagnostic** (`ultrahand/src/placediag.ts`) walks through Aspire, the services taking part, the evidence, figures, each service's input, what we heard and prompts. The services (Planning, Sustainability and ESG, Economics, Landscape & Townscape, Heritage and Townscape, Strategic Communications, Landscape & Design, plus any added) can be switched on and off, renamed and given a lead; each draws its evidence from the analysis (`ultrahand/src/appraisal.ts`).
