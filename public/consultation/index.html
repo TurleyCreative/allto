@@ -9166,13 +9166,28 @@ var LD_TYPES = {
   cards:     { label: 'Cards',           icon: 'layout-grid' },
   timeline:  { label: 'Timeline',        icon: 'calendar' },
   quote:     { label: 'Quote',           icon: 'quote' },
-  cta:       { label: 'Call to action',  icon: 'arrow-right' }
+  cta:       { label: 'Call to action',  icon: 'arrow-right' },
+  map:       { label: 'Map',             icon: 'map' },
+  faq:       { label: 'Questions and answers', icon: 'help-circle' },
+  documents: { label: 'Documents',       icon: 'file-text' },
+  gallery:   { label: 'Gallery',         icon: 'image' },
+  video:     { label: 'Video',           icon: 'play' },
+  events:    { label: 'Events',          icon: 'calendar' },
+  people:    { label: 'Contacts',        icon: 'users' }
 };
 var LD_ITEM_FIELDS = {
   facts:    [['value', 'Figure', 'e.g. 240'], ['label', 'Label', 'e.g. new homes']],
   cards:    [['title', 'Title', ''], ['body', 'Text', '']],
-  timeline: [['date', 'When', 'e.g. Spring 2026'], ['title', 'Stage', ''], ['body', 'Text', '']]
+  timeline: [['date', 'When', 'e.g. Spring 2026'], ['title', 'Stage', ''], ['body', 'Text', '']],
+  faq:      [['title', 'Question', ''], ['body', 'Answer', '']],
+  documents:[['title', 'Title', 'e.g. Site location plan'], ['link', 'Link to the file', 'https://…'], ['meta', 'Details', 'e.g. PDF, 2.4 MB']],
+  events:   [['date', 'When', 'e.g. Thursday 12 March, 4pm to 7pm'], ['title', 'What', 'e.g. Drop-in exhibition'], ['place', 'Where', 'e.g. Flixton Village Hall'], ['start', 'Calendar start', 'YYYY-MM-DD HH:MM'], ['end', 'Calendar end', 'YYYY-MM-DD HH:MM']],
+  people:   [['title', 'Name', ''], ['role', 'Role', ''], ['email', 'Email', ''], ['phone', 'Phone', '']],
+  gallery:  [['title', 'Caption', '']]
 };
+/** Item kinds whose items carry an image (uploaded with the same picker as card images). */
+var LD_ITEM_IMAGES = { gallery: 1, people: 1 };
+var LD_ITEM_NAMES = { facts: 'Figure', cards: 'Card', timeline: 'Stage', faq: 'Question', documents: 'Document', events: 'Event', people: 'Contact', gallery: 'Image' };
 function ldNewBlock(type) {
   var b = { id: 'lb' + Date.now() + Math.floor(Math.random() * 1000), type: type, nav: '', tone: 'paper', eyebrow: '', heading: '', body: '' };
   if (type === 'imageText') { b.image = ''; b.side = 'right'; }
@@ -9182,6 +9197,13 @@ function ldNewBlock(type) {
   if (type === 'quote') { b.body = 'A quote from someone involved.'; b.by = ''; }
   if (type === 'cta') { b.heading = 'Have your say'; b.body = 'Explore the proposals and tell us what you think.'; b.button = 'Explore the proposals'; b.target = 'story'; b.url = ''; b.tone = 'dark'; }
   if (type === 'text') { b.eyebrow = 'Introduction'; b.heading = 'About the proposals'; b.body = 'Introduce the site and what is being proposed.\n\nA second paragraph can go here.'; }
+  if (type === 'map') { b.eyebrow = 'The site'; b.heading = 'Where the site is'; b.body = ''; b.mapScene = ''; b.mapH = 'm'; b.mapSide = 'full'; b.button = 'Explore the map'; }
+  if (type === 'faq') { b.heading = 'Questions and answers'; b.items = [{ title: 'How can I have my say?', body: 'Explore the proposals and leave a comment on the map, or come to one of our events.' }, { title: 'What happens next?', body: 'We’ll consider every comment before submitting a planning application.' }]; }
+  if (type === 'documents') { b.heading = 'Documents'; b.items = [{ title: 'Site location plan', link: '', meta: 'PDF' }]; }
+  if (type === 'gallery') { b.heading = 'Gallery'; b.items = []; }
+  if (type === 'video') { b.heading = ''; b.url = ''; b.caption = ''; }
+  if (type === 'events') { b.heading = 'Come and see us'; b.items = [{ date: 'Thursday 12 March, 4pm to 7pm', title: 'Drop-in exhibition', place: 'The village hall', start: '', end: '' }]; }
+  if (type === 'people') { b.heading = 'Contact us'; b.items = [{ title: '', role: '', email: '', phone: '' }]; }
   return b;
 }
 function ldEnsure() {
@@ -9192,7 +9214,48 @@ function ldEnsure() {
   if (!L.blocks) L.blocks = [];
   if (L.logoHeight == null) L.logoHeight = 34;
   if (L.storyLabel == null) L.storyLabel = 'The proposals';
+  // Pages besides the home page, each with its own blocks; the map story can be left out altogether.
+  if (!L.pages) L.pages = [];
+  if (L.story == null) L.story = true;
   return L;
+}
+/** The page being edited: 'home' or a page's id. */
+var LDPAGE = 'home';
+function ldPage() { var L = ldEnsure(); return LDPAGE === 'home' ? null : L.pages.filter(function(pg) { return pg.id === LDPAGE; })[0] || null; }
+/** The blocks of the page being edited. */
+function ldBlocks() { var pg = ldPage(); return pg ? (pg.blocks = pg.blocks || []) : ldEnsure().blocks; }
+/** A block on any page, by id. */
+function ldFindBlock(id) {
+  var L = ldEnsure(), all = L.blocks.concat.apply(L.blocks, L.pages.map(function(pg) { return pg.blocks || []; }));
+  return all.filter(function(x) { return x.id === id; })[0] || null;
+}
+function ldSlug(t) { return String(t || 'page').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page'; }
+/** A static picture of the map at a scene's view (or the site), for the editor's preview of a map block. */
+function ldStaticMap(si, w, hgt) {
+  if (!P.mapboxToken) return '';
+  var st = String(P.mapboxStyle || 'mapbox://styles/mapbox/light-v11').replace('mapbox://styles/', '');
+  var sc = si >= 0 ? P.scenes[si] : null, cam = (sc && sc.camera) || {}, c = (cam.center) || P.siteCentre || [-2.23, 53.48];
+  var z = Math.min(18, Math.max(10, sc ? (cam.zoom || 15) : 15)), pitch = Math.min(60, sc ? (cam.pitch || 0) : 0), bearing = sc ? (cam.bearing || 0) : 0;
+  var rl = P.redLine && P.redLine.coordinates && P.redLine.coordinates.length > 3 ? 'geojson(' + encodeURIComponent(JSON.stringify({ type: 'Feature', properties: { stroke: '#d7262e', 'stroke-width': 3, fill: '#d7262e', 'fill-opacity': 0.08 }, geometry: { type: 'Polygon', coordinates: [P.redLine.coordinates.map(function(q) { return [+(+q[0]).toFixed(5), +(+q[1]).toFixed(5)]; })] } })) + ')/' : '';
+  return 'https://api.mapbox.com/styles/v1/' + st + '/static/' + rl + (+c[0]).toFixed(5) + ',' + (+c[1]).toFixed(5) + ',' + z + ',' + bearing + ',' + pitch + '/' + (w || 1100) + 'x' + (hgt || 620) + '@2x?logo=false&attribution=false&access_token=' + encodeURIComponent(P.mapboxToken);
+}
+/** An event's calendar entry (.ics) as a data link, from "YYYY-MM-DD HH:MM" start and end. */
+function ldIcs(it) {
+  var d = function(v) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(v || '').trim()); return m ? m[1] + m[2] + m[3] + 'T' + m[4] + m[5] + '00' : ''; };
+  var a = d(it.start), b = d(it.end) || a;
+  if (!a) return '';
+  var esc = function(t) { return String(t || '').replace(/[\\;,]/g, function(c) { return '\\' + c; }).replace(/\n/g, '\\n'); };
+  var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//allto//consultation//EN', 'BEGIN:VEVENT', 'UID:' + a + '-' + ldSlug(it.title) + '@allto', 'DTSTAMP:' + a, 'DTSTART:' + a, 'DTEND:' + b, 'SUMMARY:' + esc(it.title || P.siteTitle || 'Event'), 'LOCATION:' + esc(it.place || ''), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+}
+/** A YouTube or Vimeo link as an embed address (no-cookie YouTube); anything else is played as a video file. */
+function ldVideoEmbed(u) {
+  u = String(u || '').trim();
+  var y = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(u);
+  if (y) return { kind: 'frame', src: 'https://www.youtube-nocookie.com/embed/' + y[1] };
+  var v = /vimeo\.com\/(?:video\/)?(\d+)/.exec(u);
+  if (v) return { kind: 'frame', src: 'https://player.vimeo.com/video/' + v[1] };
+  return u ? { kind: 'file', src: u } : null;
 }
 /** Plain text → safe HTML: blank lines make paragraphs, **bold**, [text](https://link). */
 function ldFmt(s) {
@@ -9217,14 +9280,19 @@ function buildLanding(preview) {
   var L = ldEnsure(), H = L.hero || {};
   var bgImg = H.bg === 'image' ? H.image : H.bg === 'map' ? ldHeroMapURL() : '';
   var dark = !!bgImg;
-  var hasFb = feedbackSceneIndexes().length > 0;
-  var nav = L.blocks.filter(function(b) { return b.nav; }).map(function(b) { return '<a href="#ld-' + h(b.id) + '">' + h(b.nav) + '</a>'; });
-  nav.push('<a href="#shell" data-go="story">' + h(L.storyLabel || 'The proposals') + '</a>');
+  var story = L.story !== false;
+  var hasFb = story && feedbackSceneIndexes().length > 0;
+  var pages = (L.pages || []).filter(function(pg) { return pg.title; });
+  // The menu: pages, then blocks on the home page given a menu label, then the map story and Have your say.
+  var nav = pages.filter(function(pg) { return pg.nav !== false; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; });
+  nav = nav.concat(L.blocks.filter(function(b) { return b.nav; }).map(function(b) { return '<a href="#ld-' + h(b.id) + '">' + h(b.nav) + '</a>'; }));
+  if (story) nav.push('<a href="#shell" data-go="story">' + h(L.storyLabel || 'The proposals') + '</a>');
   var hys = L.hysLabel || 'Have your say';
   if (hasFb && L.hysNav !== false) nav.push('<a href="#shell" data-go="feedback" class="ld-nav-cta">' + h(hys) + '</a>');
   var logo = L.logo ? '<img src="' + h(L.logo) + '" alt="' + h(P.name || '') + '" style="height:' + (+L.logoHeight || 34) + 'px"/>' : '<span class="ld-wordmark">' + h(P.siteTitle || P.name || '') + '</span>';
-  var html = '<div id="landing" class="' + (dark ? 'ld-dark-hero' : '') + '">'
-    + '<header class="ld-head" id="ld-head"><a class="ld-logo" href="#landing">' + logo + '</a>'
+  if (L.logo2) logo += '<span class="ld-logo-sep"></span><img src="' + h(L.logo2) + '" alt="" style="height:' + (+L.logoHeight || 34) + 'px"/>';
+  var html = '<div id="landing" class="' + (dark ? 'ld-dark-hero' : '') + (L.headStyle === 'solid' ? ' ld-head-solid' : '') + '">'
+    + '<header class="ld-head" id="ld-head"><a class="ld-logo" href="#/">' + logo + '</a>'
     + '<button class="ld-burger" id="ld-burger" aria-label="Menu" aria-expanded="false" aria-controls="ld-nav"><span></span><span></span><span></span></button>'
     + '<nav class="ld-nav" id="ld-nav" aria-label="Main">' + nav.join('') + '</nav></header>'
     + '<section class="ld-hero' + (dark ? ' has-bg' : '') + '"' + (bgImg ? ' style="--ld-ov:' + (H.overlay != null ? +H.overlay : 0.45) + '"' : '') + '>'
@@ -9232,12 +9300,29 @@ function buildLanding(preview) {
     + '<div class="ld-hero-in">' + (H.showTag !== false && H.eyebrow ? ldTag(H.eyebrow, 'hero|eyebrow') : '')
     + '<h1' + ldEd('hero|title') + '>' + h(H.title || P.siteTitle || P.name || '') + '</h1>'
     + ((H.text || P.siteSubtitle) ? '<div class="ld-hero-text"' + ldEd('hero|text', 1) + '>' + ldFmt(H.text || P.siteSubtitle) + '</div>' : '')
-    + '<div class="ld-actions"><a class="ld-btn" href="#shell" data-go="story"' + ldEd('hero|cta') + '>' + h(H.cta || 'Explore the proposals') + '</a>'
+    + '<div class="ld-actions">' + (story ? '<a class="ld-btn" href="#shell" data-go="story"' + ldEd('hero|cta') + '>' + h(H.cta || 'Explore the proposals') + '</a>' : pages[0] && H.cta ? '<a class="ld-btn" href="#/' + h(pages[0].slug || ldSlug(pages[0].title)) + '" data-page="' + h(pages[0].id) + '"' + ldEd('hero|cta') + '>' + h(H.cta) + '</a>' : '')
     + (hasFb && H.hysBtn !== false ? '<a class="ld-btn ld-btn-ghost" href="#shell" data-go="feedback"' + ldEd('land|hysLabel') + '>' + h(hys) + '</a>' : '') + '</div></div>'
     + '<a class="ld-scroll" href="#ld-main" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="6 9 12 15 18 9"/></svg></a>'
     + (H.bg === 'map' && bgImg ? '<div class="ld-attr">© Mapbox © OpenStreetMap</div>' : '') + '</section>'
-    + '<main id="ld-main">' + L.blocks.map(ldBlockHTML).join('') + '</main></div>';
-  var foot = '';
+    + '<main id="ld-main">' + L.blocks.map(ldBlockHTML).join('') + '</main>';
+  // The home page is everything above; each other page follows, hidden until its address (#/slug) is opened.
+  html = html.replace('<header class="ld-head"', '<header class="ld-head"').replace('<section class="ld-hero', '<div class="ld-page" id="pg-home"><section class="ld-hero') + '</div>'
+    + pages.map(function(pg) {
+        return '<div class="ld-page" id="pg-' + h(pg.id) + '" hidden><section class="ld-ptop"><div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
+          + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.intro ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|intro', 1) + '>' + ldFmt(pg.intro) + '</div>' : '') + '</div></section>'
+          + '<main>' + (pg.blocks || []).map(ldBlockHTML).join('') + '</main></div>';
+      }).join('')
+    + '</div>';
+  // The footer, on every page: about, contact, links, logos and the allto mark.
+  var links = String(L.footLinks || '').split('\n').map(function(x) { var q = x.split('|'); return q.length > 1 ? { t: q[0].trim(), u: q.slice(1).join('|').trim() } : null; }).filter(function(x) { return x && x.t && x.u; });
+  var logos = [L.footLogo1, L.footLogo2, L.footLogo3].filter(Boolean);
+  var contact = [L.footEmail ? '<a href="mailto:' + h(L.footEmail) + '">' + h(L.footEmail) + '</a>' : '', L.footPhone ? '<a href="tel:' + h(String(L.footPhone).replace(/[^+\d]/g, '')) + '">' + h(L.footPhone) + '</a>' : '', L.footAddress ? '<span>' + h(L.footAddress).replace(/\n/g, '<br>') + '</span>' : ''].filter(Boolean);
+  var foot = '<footer class="ld-foot2"><div class="ld-foot-in">'
+    + '<div class="ld-fc ld-fc-about"><div class="ld-foot-name">' + h(P.siteTitle || P.name || '') + '</div>' + ldFmt(L.footer || ((P.companyName && P.companyName !== 'Your Company' ? P.companyName : '') + (P.companyTagline && P.companyName !== 'Your Company' ? ' · ' + P.companyTagline : ''))) + '</div>'
+    + (contact.length ? '<div class="ld-fc"><h4>Contact</h4>' + contact.join('') + '</div>' : '')
+    + (links.length || pages.length ? '<div class="ld-fc"><h4>Links</h4>' + pages.map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; }).join('') + links.map(function(x) { return '<a href="' + h(x.u) + '"' + (/^https?:/.test(x.u) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.t) + '</a>'; }).join('') + '</div>' : '')
+    + '</div><div class="ld-foot-bar">' + (logos.length ? '<div class="ld-foot-logos">' + logos.map(function(u) { return '<img src="' + h(u) + '" alt=""/>'; }).join('') + '</div>' : '<span></span>')
+    + (L.madeWith !== false ? '<a class="ld-made"' + (L.madeWithUrl ? ' href="' + h(L.madeWithUrl) + '" target="_blank" rel="noopener"' : '') + '><span>Made with</span><img src="' + LOGO_LIGHT + '" alt="allto"/></a>' : '') + '</div></footer>';
   var css = ''
     + 'html.has-landing{overflow-x:hidden;overflow-y:auto;height:auto;scroll-snap-type:y proximity}html.has-landing body{overflow:visible;height:auto}'
     + 'html.has-landing{scrollbar-width:none}html.has-landing::-webkit-scrollbar{display:none}'
@@ -9319,34 +9404,121 @@ function buildLanding(preview) {
     + '.ld-nav.open{display:flex}.ld-nav a{padding:16px 0;border-bottom:1px solid var(--mid);font-size:13px}.ld-nav a.ld-nav-cta{margin-top:14px;text-align:center;border:0}'
     + '.ld-hero{padding:110px 20px 80px}.ld-block{padding:72px 20px;scroll-margin-top:64px}.ld-block.ld-sp{padding-top:calc(var(--pt,112px) * .64);padding-bottom:calc(var(--pb,112px) * .64)}.ld-it{grid-template-columns:1fr;gap:32px}.ld-it.left .ld-it-img{order:0}.ld-foot{padding:24px 20px}'
     + '.ld-tl{grid-template-columns:1fr;border-left:1.5px solid currentColor;margin-left:6px}.ld-tl li{border-top:0;padding:0 0 28px 26px}.ld-tl li::before{top:2px;left:-7px}'
-    + '#nav-home{margin:0 0 0 4px}}';
+    + '#nav-home{margin:0 0 0 4px}}'
+    // pages, header options, footer, and the newer blocks
+    + '.ld-logo-sep{width:1px;align-self:stretch;margin:4px 14px;background:currentColor;opacity:.3}'
+    + '.ld-head-solid .ld-head,html.ld-on-page .ld-head{background:var(--paper);color:var(--ink);box-shadow:0 1px 0 var(--mid)}.ld-head-solid .ld-logo img,html.ld-on-page .ld-logo img{filter:none!important}'
+    + '.ld-ptop{padding:170px 48px 40px}.ld-ptop h1{font-size:clamp(36px,5vw,68px);font-weight:600;line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;max-width:900px}.ld-ptop-text{font-size:clamp(16px,1.4vw,19px);line-height:1.65;max-width:700px;opacity:.85}.ld-ptop-text p+p{margin-top:12px}'
+    + '.ld-map{position:relative;width:100%;border-radius:6px;overflow:hidden;background:var(--mid);margin-top:28px}.ld-it .ld-map{margin-top:0}.ld-map-st{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
+    + '.ld-map-note{position:absolute;left:12px;bottom:12px;background:rgba(15,14,13,.78);color:#fff;font-size:11px;padding:6px 10px;border-radius:4px}.ld-map-foot{margin-top:18px}.ld-map-btn{margin-top:22px}.ld-map-foot .ld-map-btn{margin-top:0}'
+    + '.ld-faq{margin-top:30px;border-top:1px solid currentColor}.ld-faq details{border-bottom:1px solid rgba(127,127,127,.35)}'
+    + '.ld-faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;font-size:18px;font-weight:600}.ld-faq summary::-webkit-details-marker{display:none}'
+    + '.ld-faq summary::after{content:"+";font-size:26px;font-weight:300;line-height:1;transition:transform .2s}.ld-faq details[open] summary::after{transform:rotate(45deg)}'
+    + '.ld-faq-a{padding:0 0 24px;font-size:16px;line-height:1.7;opacity:.85}.ld-faq-a p+p{margin-top:12px}'
+    + '.ld-docs{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:10px}.ld-doc{display:flex;align-items:center;gap:16px;padding:18px 20px;border:1px solid var(--mid);border-radius:6px;background:#fff;color:var(--ink);text-decoration:none}'
+    + 'a.ld-doc:hover{border-color:var(--ink)}.ld-doc span{flex:1}.ld-doc b{display:block;font-size:16px;font-weight:600}.ld-doc small{display:block;font-size:13px;opacity:.65;margin-top:3px}.ld-doc svg{flex:none;color:var(--accent)}'
+    + '.ld-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:30px}.ld-gal figure{margin:0}.ld-gal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px}.ld-gal figcaption{font-size:13px;opacity:.75;margin-top:8px}'
+    + '.ld-lightbox{position:fixed;inset:0;z-index:300;background:rgba(15,14,13,.92);display:flex;align-items:center;justify-content:center;padding:40px;cursor:zoom-out}.ld-lightbox img{max-width:100%;max-height:100%;border-radius:4px}'
+    + '.ld-video{position:relative;aspect-ratio:16/9;margin-top:28px;border-radius:6px;overflow:hidden;background:#000}.ld-video iframe,.ld-video video{position:absolute;inset:0;width:100%;height:100%;border:0}.ld-cap{font-size:13px;opacity:.7;margin-top:10px}'
+    + '.ld-ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:30px}.ld-ev-c{padding:24px;border-radius:6px;background:#fff;border:1px solid var(--mid);color:var(--ink);border-top:3px solid var(--accent)}'
+    + '.ld-ev-c small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:8px}.ld-ev-c h3{font-size:20px;font-weight:600;margin:0 0 10px}.ld-ev-c p{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.8}'
+    + '.ld-ev-cal{display:inline-block;margin-top:14px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-decoration:none}'
+    + '.ld-people{margin-top:30px}' + KC_CSS
+    + '.ld-foot2{background:#0f0e0d;color:#bdb8b0;font-family:var(--f-body);padding:64px 48px 28px}.ld-foot-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}'
+    + '.ld-foot-name{color:#f8f6f1;font-size:18px;font-weight:600;margin-bottom:12px}.ld-fc p{font-size:14px;line-height:1.7}.ld-fc h4{color:#f8f6f1;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;margin:0 0 14px}'
+    + '.ld-fc a,.ld-fc span{display:block;color:inherit;font-size:14px;line-height:1.9;text-decoration:none}.ld-fc a:hover{color:#f8f6f1}'
+    + '.ld-foot-bar{max-width:1180px;margin:48px auto 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}'
+    + '.ld-foot-logos{display:flex;align-items:center;gap:28px}.ld-foot-logos img{height:34px;width:auto;filter:brightness(0) invert(1);opacity:.85}'
+    + '.ld-made{display:inline-flex;align-items:center;gap:8px;color:#9a9590;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}.ld-made img{height:18px;width:auto}'
+    + 'html.ld-no-story #shell{display:none!important}'
+    + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}';
   // Runtime: header state, mobile menu, story hand-off. Runs after the narrative's script in the export.
-  var js = function(PREVIEW, FBS) {
+  var js = function(PREVIEW, FBS, PAGES, STORY, START) {
     var root = document.documentElement, head = document.getElementById('ld-head'), shell = document.getElementById('shell');
+    if (!STORY) root.classList.add('ld-no-story');
+    // Pages: #/slug shows that page (the home page and the map story are hidden meanwhile); anything else shows home.
+    var curPage = null, se0 = document.scrollingElement || document.documentElement;
+    var showPage = function(id, keep) {
+      curPage = id || null;
+      document.querySelectorAll('.ld-page').forEach(function(pg) { pg.hidden = pg.id !== 'pg-' + (id || 'home'); });
+      root.classList.toggle('ld-on-page', !!id);
+      if (shell) shell.style.display = id || !STORY ? 'none' : '';
+      if (!keep) se0.scrollTo(0, 0);
+      mapBlocks();
+    };
+    var route = function() { var m = /^#\/(.+)$/.exec(location.hash || ''); showPage(m && PAGES[m[1]] ? PAGES[m[1]] : null); };
+    // Gallery images open full size.
+    document.querySelectorAll('.ld-gal-a').forEach(function(a) {
+      a.addEventListener('click', function(e) { e.preventDefault(); if (PREVIEW) return; var o = document.createElement('div'); o.className = 'ld-lightbox'; o.innerHTML = '<img src="' + a.getAttribute('href') + '" alt=""/>'; o.onclick = function() { o.remove(); }; document.body.appendChild(o); });
+    });
+    // Map blocks: a live map at their scene's view, made once they come into sight (published site only).
+    var mapBlocks = function() {
+      if (PREVIEW || !window.mapboxgl || typeof MAPBOX_TOKEN === 'undefined' || !MAPBOX_TOKEN) return;
+      document.querySelectorAll('.ld-map:not(.ld-map-on)').forEach(function(el) {
+        if (el.offsetParent === null) return;
+        el.classList.add('ld-map-on');
+        var go = function() { makeMap(el); };
+        if (!('IntersectionObserver' in window)) return go();
+        var io = new IntersectionObserver(function(es) { if (es[0].isIntersecting) { io.disconnect(); go(); } }, { rootMargin: '200px' });
+        io.observe(el);
+      });
+    };
+    var makeMap = function(el) {
+      var si = +el.getAttribute('data-scene'), sc = si >= 0 && typeof SCENES !== 'undefined' ? SCENES[si] : null, cam = (sc && sc.camera) || {};
+      mapboxgl.accessToken = MAPBOX_TOKEN;
+      var m = new mapboxgl.Map({ container: el, style: MAPBOX_STYLE, center: cam.center || SITE_CENTRE, zoom: sc ? cam.zoom : 15, pitch: sc ? cam.pitch || 0 : 0, bearing: sc ? cam.bearing || 0 : 0, cooperativeGestures: true, attributionControl: true });
+      m.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+      var onScene = function(list) { var a = String(list == null ? '' : list); return !a ? true : si >= 0 && a.split(',').indexOf(String(si)) >= 0; };
+      m.on('load', function() {
+        try {
+          var zs = (typeof CONSTRAINTS !== 'undefined' ? CONSTRAINTS.features : []).filter(function(f) { return si >= 0 && onScene(f.properties.scenes) && !f.properties.clipMap; });
+          m.addSource('z', { type: 'geojson', data: { type: 'FeatureCollection', features: zs } });
+          m.addLayer({ id: 'z-f', type: 'fill', source: 'z', filter: ['!', ['to-boolean', ['get', 'render3d']]], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['coalesce', ['to-number', ['get', 'opacity']], 0.2] } });
+          m.addLayer({ id: 'z-l', type: 'line', source: 'z', filter: ['!', ['to-boolean', ['get', 'render3d']]], paint: { 'line-color': ['get', 'color'], 'line-width': 1.2 } });
+          m.addLayer({ id: 'z-3', type: 'fill-extrusion', source: 'z', filter: ['to-boolean', ['get', 'render3d']], paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['to-number', ['get', 'height3d']], 'fill-extrusion-base': ['to-number', ['get', 'base3d']], 'fill-extrusion-opacity': 0.9 } });
+          (typeof DATA_LAYERS !== 'undefined' ? DATA_LAYERS : []).forEach(function(dl, i) {
+            if (si < 0 || (dl.scenes || []).indexOf(si) < 0) return;
+            m.addSource('d' + i, dl.source);
+            dl.layers.forEach(function(l, j) { var o = { id: 'd' + i + '-' + j, type: l.type, source: 'd' + i, paint: l.paint || {}, layout: l.layout || {} }; if (l.filter) o.filter = l.filter; m.addLayer(o); });
+          });
+          var mk = (typeof CONTEXT_MARKERS !== 'undefined' ? CONTEXT_MARKERS.features : []).filter(function(f) { return si >= 0 && sc && sc.layers && sc.layers.context && onScene(f.properties.scenes); });
+          m.addSource('mk', { type: 'geojson', data: { type: 'FeatureCollection', features: mk } });
+          m.addLayer({ id: 'mk', type: 'circle', source: 'mk', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+          if (typeof RED_LINE !== 'undefined') { m.addSource('rl', { type: 'geojson', data: RED_LINE }); m.addLayer({ id: 'rl', type: 'line', source: 'rl', paint: { 'line-color': '#d7262e', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } }); }
+        } catch (e) { console.warn('Map block:', e); }
+      });
+    };
     var menu = document.getElementById('ld-nav'), burger = document.getElementById('ld-burger');
     var se = document.scrollingElement || document.documentElement;
     var inStory = false;
     var check = function() {
-      if (head) { head.classList.toggle('solid', se.scrollTop > 40); head.classList.toggle('gone', !!shell && !PREVIEW && shell.getBoundingClientRect().top < head.offsetHeight); }
-      if (!shell || PREVIEW) return;
-      var top = shell.getBoundingClientRect().top, now = Math.abs(top) < 6;
+      // On another page, or with no map story, the story isn't there to scroll into.
+      var sh = curPage || !STORY ? null : shell;
+      if (head) { head.classList.toggle('solid', se.scrollTop > 40); head.classList.toggle('gone', !!sh && !PREVIEW && sh.getBoundingClientRect().top < head.offsetHeight); }
+      if (!sh || PREVIEW) return;
+      var top = sh.getBoundingClientRect().top, now = Math.abs(top) < 6;
       if (now !== inStory) { inStory = now; document.body.classList.toggle('in-story', now); if (window.map && map.resize) { map.resize(); setTimeout(function() { map.resize(); }, 600); } }
     };
     window.addEventListener('scroll', check, { passive: true }); window.addEventListener('resize', check); check();
+    if (PREVIEW) showPage(START, true); else { window.addEventListener('hashchange', route); route(); }
     if (burger) burger.onclick = function() { var o = menu.classList.toggle('open'); burger.setAttribute('aria-expanded', o ? 'true' : 'false'); };
     var goStory = function(scene) {
       if (menu) menu.classList.remove('open');
       if (PREVIEW || !shell) return;
       se.scrollTo({ top: se.scrollTop + shell.getBoundingClientRect().top, behavior: 'smooth' });
+      if (curPage) { location.hash = ''; showPage(null, true); }
       if (scene != null && typeof window.scrollTo === 'function') setTimeout(function() { try { window.scrollTo(scene); } catch (e) {} }, 700);
     };
-    document.querySelectorAll('#landing a[href^="#"], .ld-foot a[href^="#"]').forEach(function(a) {
+    document.querySelectorAll('#landing a[href^="#"], .ld-foot a[href^="#"], .ld-foot2 a[href^="#"]').forEach(function(a) {
       a.addEventListener('click', function(e) {
         var go = a.getAttribute('data-go'), id = a.getAttribute('href').slice(1);
         e.preventDefault();
-        if (go === 'story') return goStory(null);
-        if (go === 'feedback') return goStory(FBS.length ? FBS[0] : null);
         if (menu) menu.classList.remove('open');
+        // Pages: change the address (the back button then works); the logo goes home.
+        if (id.charAt(0) === '/') { if (!PREVIEW) { location.hash = id.length > 1 ? '#' + id : ''; if (id.length <= 1) showPage(null); } return; }
+        if (go === 'story') return goStory(a.getAttribute('data-scene') != null ? +a.getAttribute('data-scene') : null);
+        if (go === 'feedback') return goStory(FBS.length ? FBS[0] : null);
+        if (curPage && !PREVIEW) { location.hash = ''; showPage(null, true); }
         var t = document.getElementById(id);
         if (id === 'landing' || !t) se.scrollTo({ top: 0, behavior: 'smooth' }); else t.scrollIntoView({ behavior: 'smooth' });
       });
@@ -9390,7 +9562,9 @@ function buildLanding(preview) {
       if (/^(ArrowUp|ArrowLeft|PageUp)$/.test(e.key) && typeof cS !== 'undefined' && cS === 0) { e.stopImmediatePropagation(); e.preventDefault(); home && home.onclick(); }
     }, true);
   };
-  return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(feedbackSceneIndexes()) + ');' };
+  var slugs = {};
+  pages.forEach(function(pg) { slugs[pg.slug || ldSlug(pg.title)] = pg.id; });
+  return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDPAGE !== 'home' ? LDPAGE : null) + ');' };
 }
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
 // line icon), fan (overlapping playing cards), panel (image over a coloured panel, cut corners) and
@@ -9492,8 +9666,37 @@ function ldBlockHTML(b) {
   else if (b.type === 'timeline') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
     + '<ol class="ld-tl">' + items.map(function(x) { return '<li><small' + I(x.i, 'date') + '>' + h(x.it.date) + '</small><h3' + I(x.i, 'title') + '>' + h(x.it.title) + '</h3><div' + I(x.i, 'body', 1) + '>' + ldFmt(x.it.body) + '</div></li>'; }).join('') + '</ol></div>';
   else if (b.type === 'quote') inner = '<div class="ld-in"><div class="ld-narrow ld-quote">' + tag + '<blockquote' + ldEd(B + 'body') + '>' + h(b.body) + '</blockquote>' + (b.by ? '<cite' + ldEd(B + 'by') + '>' + h(b.by) + '</cite>' : '') + '</div></div>';
+  else if (b.type === 'map') {
+    // The map at a scene's view (or the site), live on the published site; a picture of it in the editor.
+    var si = b.mapScene === '' || b.mapScene == null ? -1 : +b.mapScene, mh = { s: 320, m: 460, l: 640 }[b.mapH || 'm'] || 460;
+    var stUrl = _LD_PREVIEW ? ldStaticMap(si, 1100, Math.round(mh * 1.2)) : '';
+    var mapEl = '<div class="ld-map" data-scene="' + si + '" style="height:' + mh + 'px">' + (_LD_PREVIEW ? (stUrl ? '<img class="ld-map-st" src="' + h(stUrl) + '" alt=""/>' : '') + '<span class="ld-map-note">Live map on the published site</span>' : '') + '</div>';
+    var mbtn = b.button && ldEnsure().story !== false ? '<a class="ld-btn ld-btn-ghost ld-map-btn" href="#shell" data-go="story"' + (si >= 0 ? ' data-scene="' + si + '"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '';
+    if (b.mapSide === 'left' || b.mapSide === 'right') inner = '<div class="ld-in ld-it ' + (b.mapSide === 'left' ? 'left' : 'right') + '"><div>' + head + (b.body ? body() : '') + mbtn + '</div><div class="ld-it-img">' + mapEl + '</div></div>';
+    else inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + mapEl + (mbtn ? '<div class="ld-map-foot">' + mbtn + '</div>' : '') + '</div>';
+  }
+  else if (b.type === 'faq') inner = '<div class="ld-in"><div class="ld-narrow">' + head + (b.body ? body() : '')
+    + '<div class="ld-faq">' + items.map(function(x) { return '<details' + (_LD_PREVIEW ? ' open' : '') + '><summary><span' + I(x.i, 'title') + '>' + h(x.it.title) + '</span></summary><div class="ld-faq-a"' + I(x.i, 'body', 1) + '>' + ldFmt(x.it.body) + '</div></details>'; }).join('') + '</div></div></div>';
+  else if (b.type === 'documents') inner = '<div class="ld-in"><div class="ld-narrow">' + head + (b.body ? body() : '')
+    + '<ul class="ld-docs">' + items.map(function(x) { var lk = x.it.link && !_LD_PREVIEW; return '<li><' + (lk ? 'a href="' + h(x.it.link) + '" target="_blank" rel="noopener"' : 'div') + ' class="ld-doc">' + ldCardIcon('file-text', 22) + '<span><b' + I(x.i, 'title') + '>' + h(x.it.title) + '</b>' + (x.it.meta ? '<small' + I(x.i, 'meta') + '>' + h(x.it.meta) + '</small>' : '') + '</span>' + (x.it.link ? ldCardIcon('download', 18) : '') + '</' + (lk ? 'a' : 'div') + '></li>'; }).join('') + '</ul></div></div>';
+  else if (b.type === 'gallery') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
+    + '<div class="ld-gal">' + (items.filter(function(x) { return x.it.image; }).map(function(x) { return '<figure><a href="' + h(x.it.image) + '" class="ld-gal-a"><img src="' + h(x.it.image) + '" alt="' + h(x.it.title || '') + '" loading="lazy"/></a>' + (x.it.title ? '<figcaption' + I(x.i, 'title') + '>' + h(x.it.title) + '</figcaption>' : '') + '</figure>'; }).join('') || (_LD_PREVIEW ? '<div class="ld-it-ph">Add images</div>' : '')) + '</div></div>';
+  else if (b.type === 'video') {
+    var vd = ldVideoEmbed(b.url);
+    inner = '<div class="ld-in"><div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>'
+      + '<div class="ld-video">' + (!vd ? '<div class="ld-it-ph">Add a YouTube or Vimeo link</div>' : vd.kind === 'frame' ? '<iframe src="' + h(vd.src) + '" title="' + h(b.heading || 'Video') + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>' : '<video src="' + h(vd.src) + '" controls preload="metadata"></video>') + '</div>'
+      + (b.caption ? '<p class="ld-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '') + '</div>';
+  }
+  else if (b.type === 'events') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
+    + '<div class="ld-ev">' + items.map(function(x) { var ics = ldIcs(x.it); return '<div class="ld-ev-c"><small' + I(x.i, 'date') + '>' + h(x.it.date) + '</small><h3' + I(x.i, 'title') + '>' + h(x.it.title) + '</h3>' + (x.it.place ? '<p' + I(x.i, 'place') + '>' + ldCardIcon('map-pin', 14) + h(x.it.place) + '</p>' : '') + (ics ? '<a class="ld-ev-cal" href="' + ics + '" download="' + ldSlug(x.it.title || 'event') + '.ics">Add to calendar</a>' : '') + '</div>'; }).join('') + '</div></div>';
+  else if (b.type === 'people') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
+    + '<div class="kc-grid ld-people">' + items.map(function(x) {
+        var nm = x.it.title || '', ini = nm.trim().split(/\s+/).map(function(w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?';
+        return '<div class="kc-card">' + (x.it.image ? '<img src="' + h(x.it.image) + '" alt="">' : '<i class="kc-av" aria-hidden="true">' + h(ini) + '</i>') + '<div><b' + I(x.i, 'title') + '>' + h(nm) + '</b>' + (x.it.role ? '<span' + I(x.i, 'role') + '>' + h(x.it.role) + '</span>' : '')
+          + (x.it.email ? '<a href="mailto:' + h(x.it.email) + '">' + h(x.it.email) + '</a>' : '') + (x.it.phone ? '<a href="tel:' + h(String(x.it.phone).replace(/[^+\d]/g, '')) + '">' + h(x.it.phone) + '</a>' : '') + '</div></div>';
+      }).join('') + '</div></div>';
   else if (b.type === 'cta') {
-    var href = b.target === 'url' ? h(b.url || '#') : '#shell', go = b.target === 'url' ? '' : ' data-go="' + (b.target === 'feedback' ? 'feedback' : 'story') + '"';
+    var href = b.target === 'url' ? h(b.url || '#') : b.target && b.target.indexOf('page:') === 0 ? '#/' + h(b.target.slice(5)) : '#shell', go = b.target === 'url' || (b.target || '').indexOf('page:') === 0 ? '' : ' data-go="' + (b.target === 'feedback' ? 'feedback' : 'story') + '"';
     inner = '<div class="ld-in ld-cta"><div class="ld-narrow">' + head + body() + '</div>'
       + (b.button ? '<a class="ld-btn" href="' + href + '"' + go + (b.target === 'url' ? ' target="_blank" rel="noopener"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '') + '</div>';
   }
@@ -9509,7 +9712,7 @@ function buildLandingPreviewHTML() {
     + '<style>*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}:root{--ink:#0f0e0d;--paper:' + (P.paperColor || '#f8f6f1') + ';--mid:#e9e5dc;--ghost:#9a9590;--accent:' + (P.accentColor || '#c0392b') + ';--f-body:"' + (P.fontFamily || 'tt-commons-pro') + '",system-ui,sans-serif}'
     + 'body{font-family:var(--f-body);background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}'
     + '#shell{height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#252524;color:#9a9590;font-size:12px;letter-spacing:.16em;text-transform:uppercase}#shell b{color:#f8f6f1;font-size:15px;letter-spacing:0;text-transform:none;font-weight:600}'
-    + L.css + styleCSS(L.css) + '</style></head><body>' + L.html + '<div id="shell"><span>The narrative continues here</span><b>' + h((P.scenes || []).length + ' scenes') + '</b></div>' + L.foot
+    + L.css + styleCSS(L.css) + '</style></head><body>' + L.html + (ldEnsure().story !== false ? '<div id="shell"><span>The narrative continues here</span><b>' + h((P.scenes || []).length + ' scenes') + '</b></div>' : '') + L.foot
     + '<script>' + L.js + '<' + '/script><script>(' + ldPreviewTools.toString() + ')();<' + '/script></body></html>';
 }
 /** Runs inside the landing preview: a tool bar on each block (drag to reorder, move, duplicate, delete),
@@ -9617,7 +9820,7 @@ function ldPreviewTools() {
 // preview; right: the selected part's fields. Fields carry data-s (scope: land, hero, block, item) and
 // data-k (key); one delegated listener writes them back and refreshes the preview.
 var LDSEL = 'hero', LD_DEVICE = 'desktop', _ldTimer = null;
-function ldBlock() { return ldEnsure().blocks.filter(function(b) { return b.id === LDSEL; })[0] || null; }
+function ldBlock() { return ldBlocks().filter(function(b) { return b.id === LDSEL; })[0] || null; }
 function ldEsc(v) { return h(v == null ? '' : v); }
 function ldField(label, s, k, v, ph, info) {
   return '<div class="f"><label class="fl">' + label + (info ? infoBtn(info) : '') + '</label><input type="text" data-s="' + s + '" data-k="' + k + '" value="' + ldEsc(v) + '" placeholder="' + ldEsc(ph || '') + '"/></div>';
@@ -9666,7 +9869,7 @@ function ldPickImage(keepAlpha, cb) {
   };
   inp.click();
 }
-function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : ldBlock(); }
+function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : ldBlock(); }
 
 function renderLandingList() {
   var L = ldEnsure(), box = el('ld-list');
@@ -9678,11 +9881,24 @@ function renderLandingList() {
   var html = '<div class="ps"><div class="st">Landing page</div>'
     + '<div class="lr"><span class="ll">Use a landing page</span><button class="tg' + (on ? ' on' : '') + '" id="ld-on"></button></div>'
     + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:8px 0 0">' + (on ? 'The site opens on this page; the narrative follows as you scroll down.' : 'Off: the site opens straight on the narrative. Turn on for a traditional page above it.') + '</p></div>';
-  html += '<div class="ps"><div class="st">Page</div>'
-    + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and logo')
-    + item('hero', lucideSVG('image', 12, 'currentColor'), 'Hero') + '</div>';
+  // Pages: the home page, then any others (each with its own blocks).
+  html += '<div class="ps"><div class="st">Pages</div>'
+    + '<div class="si' + (LDPAGE === 'home' ? ' on' : '') + '" data-ld-page="home"><span class="in">' + lucideSVG('home', 12, 'currentColor') + '</span><span class="nm">Home</span></div>'
+    + L.pages.map(function(pg, i) {
+        return '<div class="si' + (LDPAGE === pg.id ? ' on' : '') + '" data-ld-page="' + h(pg.id) + '"><span class="in">' + lucideSVG('file-text', 12, 'currentColor') + '</span><span class="nm">' + h(pg.title || 'Untitled page') + (pg.nav === false ? ' <span style="color:var(--ghost)">· not in the menu</span>' : '') + '</span>'
+          + '<div class="ia"><button class="ib" data-pg-a="up" data-i="' + i + '" title="Move up">' + lucideSVG('arrow-up', 12, 'currentColor') + '</button><button class="ib" data-pg-a="dn" data-i="' + i + '" title="Move down">' + lucideSVG('arrow-down', 12, 'currentColor') + '</button>'
+          + '<button class="ib d" data-pg-a="del" data-i="' + i + '" title="Delete the page">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div></div>';
+      }).join('')
+    + '<button class="btn btn-g btn-ic" id="ld-page-add" style="width:100%;margin-top:6px;font-size:11px">' + lucideSVG('plus', 11, 'currentColor') + 'Add a page</button></div>';
+  html += '<div class="ps"><div class="st">Site</div>'
+    + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and menu')
+    + item('foot', lucideSVG('panel-bottom', 12, 'currentColor'), 'Footer')
+    + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, after the home page. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
+  var pgEd = ldPage();
+  html += '<div class="ps"><div class="st">' + (pgEd ? h(pgEd.title || 'Page') : 'Home page') + '</div>'
+    + (pgEd ? item('page', lucideSVG('type', 12, 'currentColor'), 'Page title and introduction') : item('hero', lucideSVG('image', 12, 'currentColor'), 'Hero')) + '</div>';
   html += '<div class="ps"><div class="st">Blocks</div>';
-  L.blocks.forEach(function(b, i) {
+  ldBlocks().forEach(function(b, i) {
     var t = LD_TYPES[b.type] || { label: b.type };
     html += item(b.id, String(i + 1).padStart(2, '0'), '<span style="color:var(--ghost)">' + h(t.label) + '</span> ' + h(b.heading || (b.body || '').slice(0, 40) || ''),
       '<div class="ia"><button class="ib" data-ld-a="up" data-i="' + i + '" title="Move up">' + lucideSVG('arrow-up', 12, 'currentColor') + '</button>'
@@ -9693,7 +9909,8 @@ function renderLandingList() {
   html += '<div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">' + Object.keys(LD_TYPES).map(function(k) {
     return '<button class="btn btn-g btn-ic" data-ld-add="' + k + '" style="font-size:11px;justify-content:flex-start;padding:7px 9px">' + lucideSVG('plus', 11, 'currentColor') + LD_TYPES[k].label + '</button>';
   }).join('') + '</div>';
-  html += '<div class="si" style="margin-top:10px;cursor:default;opacity:.75"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the narrative (' + P.scenes.length + ' scenes)</span></span></div></div>';
+  if (!pgEd && L.story !== false) html += '<div class="si" style="margin-top:10px;cursor:default;opacity:.75"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the narrative (' + P.scenes.length + ' scenes)</span></span></div>';
+  html += '</div>';
   box.innerHTML = html;
   var tgl = el('ld-on');
   if (tgl) tgl.onclick = function() { P.layout = P.layout === 'landing' ? 'narrative' : 'landing'; markDirty(); renderLandingList(); ldRefresh(); };
@@ -9709,8 +9926,34 @@ function renderLandingList() {
     });
   });
   box.querySelectorAll('[data-ld-add]').forEach(function(b) {
-    b.onclick = function() { var nb = ldNewBlock(b.dataset.ldAdd); L.blocks.push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true); };
+    b.onclick = function() { var nb = ldNewBlock(b.dataset.ldAdd); ldBlocks().push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true); };
   });
+  // Pages: pick, add, move, delete; the map story on or off.
+  box.querySelectorAll('[data-ld-page]').forEach(function(d) {
+    d.addEventListener('click', function(e) {
+      var a = e.target.closest('[data-pg-a]');
+      if (a) {
+        e.stopPropagation();
+        var i = +a.dataset.i, arr = L.pages;
+        if (a.dataset.pgA === 'up' && i > 0) arr.splice(i - 1, 0, arr.splice(i, 1)[0]);
+        else if (a.dataset.pgA === 'dn' && i < arr.length - 1) arr.splice(i + 1, 0, arr.splice(i, 1)[0]);
+        else if (a.dataset.pgA === 'del') { if (!confirm('Delete the page “' + (arr[i].title || 'Untitled') + '” and its blocks?')) return; if (LDPAGE === arr[i].id) { LDPAGE = 'home'; LDSEL = 'hero'; } arr.splice(i, 1); }
+        markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+        return;
+      }
+      LDPAGE = d.dataset.ldPage; LDSEL = LDPAGE === 'home' ? 'hero' : 'page';
+      renderLandingList(); renderLandingEditor(); ldRefresh();
+    });
+  });
+  var pgAdd = el('ld-page-add');
+  if (pgAdd) pgAdd.onclick = function() {
+    var n = L.pages.length + 1, title = ['About the proposals', 'Frequently asked questions', 'Documents', 'Contact'][n - 1] || 'New page';
+    var pg = { id: 'pg' + Date.now(), title: title, slug: ldSlug(title), nav: true, eyebrow: '', intro: '', blocks: [ldNewBlock('text')] };
+    L.pages.push(pg); LDPAGE = pg.id; LDSEL = 'page';
+    markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+  };
+  var stT = el('ld-story');
+  if (stT) stT.onclick = function() { L.story = L.story === false; markDirty(); renderLandingList(); ldRefresh(); };
 }
 
 function renderLandingEditor() {
@@ -9719,6 +9962,8 @@ function renderLandingEditor() {
     html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Header and logo</div></div><div class="rs">'
       + ldImage('Logo', 'land', 'logo', L.logo, 'PNG or SVG with a transparent background works best. On a dark hero it’s shown in white. Without a logo, the site title is used.')
       + '<div class="f"><label class="fl">Logo height (px)</label><input type="number" min="16" max="80" data-s="land" data-k="logoHeight" value="' + (+L.logoHeight || 34) + '"/></div>'
+      + ldImage('Second logo', 'land', 'logo2', L.logo2, 'Optional: a partner, client or Turley logo shown beside the first, with a divider.')
+      + ldSelect('Header', 'land', 'headStyle', L.headStyle || 'auto', [['auto', 'Clear over the hero, solid when scrolling'], ['solid', 'Always solid']])
       + ldField('Menu label for the narrative', 'land', 'storyLabel', L.storyLabel, 'The proposals')
       + ldField('“Have your say” button text', 'land', 'hysLabel', L.hysLabel, 'Have your say', 'Used for the button in the menu and in the hero. They take people to the scene that collects feedback.')
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Show it in the menu</span><button class="tg' + (L.hysNav !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="hysNav"></button></div>'
@@ -9737,8 +9982,25 @@ function renderLandingEditor() {
       + (H.bg !== 'plain' ? '<div class="f"><label class="fl">Darken the background <span id="ld-ov-v">' + Math.round((H.overlay != null ? H.overlay : 0.45) * 100) + '%</span></label><input type="range" min="0" max="0.85" step="0.05" data-s="hero" data-k="overlay" data-num="1" value="' + (H.overlay != null ? H.overlay : 0.45) + '"/></div>' : '')
       + '</div>';
   } else if (LDSEL === 'foot') {
-    html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Footer</div></div><div class="rs">'
-      + ldArea('Footer text', 'land', 'footer', L.footer, (P.companyName || '') + (P.companyTagline ? ' · ' + P.companyTagline : ''), 4, LD_BODY_HINT + ' Leave blank to show your company name.') + '</div>';
+    html = '<div class="rh"><div class="re">Site</div><div class="rt">Footer</div></div><div class="rs">'
+      + ldArea('About', 'land', 'footer', L.footer, 'A line or two about the consultation and who is running it.', 4, LD_BODY_HINT)
+      + ldField('Email', 'land', 'footEmail', L.footEmail, 'e.g. consultation@thesite.co.uk')
+      + ldField('Phone', 'land', 'footPhone', L.footPhone, 'e.g. 0161 000 0000')
+      + ldArea('Address', 'land', 'footAddress', L.footAddress, 'Freepost address, if there is one', 3)
+      + ldArea('Links', 'land', 'footLinks', L.footLinks, 'Privacy notice | https://…\nAccessibility | https://…', 3, 'One per line: the label, a bar ( | ), then the address. Your pages are listed automatically.')
+      + '</div><div class="rs"><div class="st">Logos</div>'
+      + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
+      + '</div><div class="rs"><div class="lr" style="margin-bottom:8px"><span class="ll">“Made with allto”</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
+      + (L.madeWith !== false ? ldField('Links to', 'land', 'madeWithUrl', L.madeWithUrl, 'Optional: an allto page') : '') + '</div>';
+  } else if (LDSEL === 'page') {
+    var pgE = ldPage();
+    if (!pgE) { LDSEL = 'hero'; return renderLandingEditor(); }
+    html = '<div class="rh"><div class="re">Page</div><div class="rt">' + h(pgE.title || 'Page') + '</div></div><div class="rs">'
+      + ldField('Title', 'page', 'title', pgE.title, 'e.g. Frequently asked questions')
+      + '<div class="f"><label class="fl">Web address</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">#/</code><input type="text" data-s="page" data-k="slug" value="' + ldEsc(pgE.slug || ldSlug(pgE.title)) + '"/></div></div>'
+      + '<div class="lr" style="margin-bottom:8px"><span class="ll">In the menu</span><button class="tg' + (pgE.nav !== false ? ' on' : '') + '" data-flag-s="page" data-flag-k="nav"></button></div>'
+      + ldField('Small label', 'page', 'eyebrow', pgE.eyebrow, 'Optional, above the title')
+      + ldArea('Introduction', 'page', 'intro', pgE.intro, 'Optional', 4, LD_BODY_HINT) + '</div>';
   } else {
     var b = ldBlock();
     if (!b) { setHTML('rpc', '<div class="es">Pick a part of the page to edit</div>'); return; }
@@ -9755,9 +10017,15 @@ function renderLandingEditor() {
     if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
     else html += ldArea(b.type === 'text' || b.type === 'imageText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
     if (b.type === 'imageText') html += ldImage('Image', 'block', 'image', b.image) + ldField('Image description (for screen readers)', 'block', 'alt', b.alt, '') + ldSelect('Image on the', 'block', 'side', b.side || 'right', [['right', 'Right'], ['left', 'Left']]);
+    if (b.type === 'map') html += ldSelect('The map shows', 'block', 'mapScene', b.mapScene == null ? '' : b.mapScene, [['', 'The site']].concat(P.scenes.map(function(sc, i) { return [String(i), 'Scene ' + (i + 1) + ': ' + (sc.label || sc.title || '')]; })))
+      + ldSelect('Layout', 'block', 'mapSide', b.mapSide || 'full', [['full', 'Full width, text above'], ['right', 'Text left, map right'], ['left', 'Map left, text right']], true)
+      + ldSelect('Height', 'block', 'mapH', b.mapH || 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']])
+      + (ldEnsure().story !== false ? ldField('Button to the map story', 'block', 'button', b.button, 'Leave blank for no button') : '')
+      + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">A scene’s view, zones, designations and Place data show live on the published site; the editor shows a picture of it.</div>';
+    if (b.type === 'video') html += ldField('YouTube or Vimeo link (or a video file)', 'block', 'url', b.url, 'https://www.youtube.com/watch?v=…') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
     if (b.type === 'cta') {
       html += ldField('Button', 'block', 'button', b.button, 'Explore the proposals')
-        + ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)'], ['url', 'A web address']], true)
+        + ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true)
         + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '');
     }
     if (b.type === 'cards') {
@@ -9782,7 +10050,7 @@ function renderLandingEditor() {
       });
       html += '<button class="btn btn-g btn-ic" id="ld-item-add" style="width:100%">' + lucideSVG('plus', 12, 'currentColor') + 'Add card</button>';
     } else if (LD_ITEM_FIELDS[b.type]) {
-      var F = LD_ITEM_FIELDS[b.type], nm = { facts: 'Figure', cards: 'Card', timeline: 'Stage' }[b.type];
+      var F = LD_ITEM_FIELDS[b.type], nm = LD_ITEM_NAMES[b.type] || 'Item';
       html += '</div><div class="rs"><div class="st">' + nm + 's</div>';
       (b.items || []).forEach(function(it, i) {
         html += '<div style="border:1px solid var(--border);border-radius:6px;padding:10px 10px 2px;margin-bottom:8px;position:relative">'
@@ -9791,7 +10059,10 @@ function renderLandingEditor() {
             return f[0] === 'body'
               ? '<div class="f"><label class="fl">' + f[1] + '</label><textarea data-s="item" data-i="' + i + '" data-k="' + f[0] + '" rows="2" style="min-height:44px">' + ldEsc(it[f[0]]) + '</textarea></div>'
               : '<div class="f"><label class="fl">' + f[1] + '</label><input type="text" data-s="item" data-i="' + i + '" data-k="' + f[0] + '" value="' + ldEsc(it[f[0]]) + '" placeholder="' + ldEsc(f[2]) + '"/></div>';
-          }).join('') + '</div>';
+          }).join('')
+          + (LD_ITEM_IMAGES[b.type] ? '<div class="f"><label class="fl">' + (b.type === 'people' ? 'Photo' : 'Image') + '</label>' + (it.image ? '<img src="' + ldEsc(it.image) + '" alt="" style="display:block;width:100%;max-height:90px;object-fit:cover;border-radius:4px;margin-bottom:6px"/>' : '')
+            + '<div style="display:flex;gap:6px"><button class="btn btn-g" data-card-img="' + i + '" style="flex:1">' + (it.image ? 'Replace' : 'Upload image') + '</button>' + (it.image ? '<button class="btn btn-g" data-card-img-clear="' + i + '">Remove</button>' : '') + '</div></div>' : '')
+          + '</div>';
       });
       html += '<button class="btn btn-g btn-ic" id="ld-item-add" style="width:100%">' + lucideSVG('plus', 12, 'currentColor') + 'Add ' + nm.toLowerCase() + '</button>';
     }
@@ -9809,7 +10080,7 @@ function renderLandingEditor() {
       var lv = rp.querySelector('[data-ldv="' + k + '"]'); if (lv) lv.textContent = inp.value + lv.dataset.unit;
       markDirty();
       if (inp.dataset.re) renderLandingEditor();
-      if (s === 'block' && (k === 'heading' || k === 'body') || k === 'storyLabel') renderLandingList();
+      if (s === 'block' && (k === 'heading' || k === 'body') || k === 'storyLabel' || s === 'page') renderLandingList();
       ldRefresh();
     });
   });
@@ -9850,15 +10121,16 @@ window.__ldInline = function(ref, v) {
   var p = ref.split('|'), L = ldEnsure(), b;
   if (p[0] === 'hero') L.hero[p[1]] = v;
   else if (p[0] === 'land') L[p[1]] = v;
-  else if (p[0] === 'block') { b = L.blocks.filter(function(x) { return x.id === p[1]; })[0]; if (b) b[p[2]] = v; }
-  else if (p[0] === 'item') { b = L.blocks.filter(function(x) { return x.id === p[1]; })[0]; if (b && b.items && b.items[+p[2]]) b.items[+p[2]][p[3]] = v; }
+  else if (p[0] === 'block') { b = ldFindBlock(p[1]); if (b) b[p[2]] = v; }
+  else if (p[0] === 'item') { b = ldFindBlock(p[1]); if (b && b.items && b.items[+p[2]]) b.items[+p[2]][p[3]] = v; }
+  else if (p[0] === 'page') { var pg0 = L.pages.filter(function(x) { return x.id === p[1]; })[0]; if (pg0) pg0[p[2]] = v; }
   markDirty();
   clearTimeout(_ldSync);
   _ldSync = setTimeout(function() { if (mainTab === 'landing') { renderLandingList(); renderLandingEditor(); } }, 350);
 };
 /** Move, duplicate or delete a landing block (from the list or the preview's tool bar). */
 function ldBlockAct(i, act) {
-  var arr = ldEnsure().blocks;
+  var arr = ldBlocks();
   if (!arr[i]) return;
   if (act === 'up' && i > 0) arr.splice(i - 1, 0, arr.splice(i, 1)[0]);
   else if (act === 'dn' && i < arr.length - 1) arr.splice(i + 1, 0, arr.splice(i, 1)[0]);
@@ -9867,11 +10139,11 @@ function ldBlockAct(i, act) {
   else return;
   markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
 }
-function ldIndex(id) { var a = ldEnsure().blocks; for (var i = 0; i < a.length; i++) if (a[i].id === id) return i; return -1; }
+function ldIndex(id) { var a = ldBlocks(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return i; return -1; }
 window.__ldSel = function() { return LDSEL; };
 window.__ldBlockAct = function(id, act) { var i = ldIndex(id); if (i < 0) return; if (act !== 'del') LDSEL = id; ldBlockAct(i, act); };
 window.__ldMoveBlock = function(id, to) {
-  var arr = ldEnsure().blocks, i = ldIndex(id);
+  var arr = ldBlocks(), i = ldIndex(id);
   if (i < 0) return;
   if (to > i) to--;
   if (to === i) return;
@@ -9879,13 +10151,13 @@ window.__ldMoveBlock = function(id, to) {
   LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
 };
 window.__ldBlockSet = function(id, k, v) {
-  var b = ldEnsure().blocks[ldIndex(id)];
+  var b = ldBlocks()[ldIndex(id)];
   if (!b) return;
   b[k] = v; LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
 };
 window.__ldInlineFocus = function(ref) {
   if (mainTab !== 'landing') return;
-  var p = ref.split('|'), sel = p[0] === 'hero' ? 'hero' : p[1];
+  var p = ref.split('|'), sel = p[0] === 'hero' ? 'hero' : p[0] === 'page' ? 'page' : p[1];
   if (sel !== LDSEL) { LDSEL = sel; renderLandingList(); renderLandingEditor(); }
 };
 /** Redraw the preview (debounced), keeping its scroll position; jump: scroll to the selected block after. */
@@ -9905,7 +10177,7 @@ function ldScrollPreview() {
   try {
     var d = f.contentDocument;
     d.querySelectorAll('section.ld-block').forEach(function(s) { s.classList.toggle('ld-on', s.id === 'ld-' + LDSEL); });
-    var t = LDSEL === 'hero' || LDSEL === 'head' ? d.body : LDSEL === 'foot' ? d.querySelector('.ld-foot') : d.getElementById('ld-' + LDSEL);
+    var t = LDSEL === 'hero' || LDSEL === 'head' || LDSEL === 'page' ? d.body : LDSEL === 'foot' ? d.querySelector('.ld-foot2') : d.getElementById('ld-' + LDSEL);
     if (t === d.body) f.contentWindow.scrollTo({ top: 0, behavior: 'smooth' }); else if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {}
 }

@@ -56,6 +56,10 @@ The example site in `public/examples/` keeps its Mapbox token out of git as `__M
 - **Analytics** (Settings): a Google Analytics 4 measurement ID. GA loads only after a visitor accepts the cookie notice (shown whenever GA is set), with consent mode and ads storage off, and records `scene_view`, `feedback_submit`, `feedback_vote`, `question_submit` and `codesign_submit`.
 - **Domain and email** (Settings): the Google Workspace records for a consultation domain (verification, MX, SPF, DKIM, DMARC), to copy or download as a zone file for Cloudflare's DNS import.
 
+## Consultation sites: pages and blocks
+
+With a landing page on (Consultation > Landing page), a site can have **pages** besides the home page, each with its own blocks, listed in the menu and opened at `#/slug` in the same published file (the back button works). The **map story** (the narrative) can be switched off for a site of ordinary pages. Blocks: text, image and text, key facts, cards, timeline, quote, call to action, **map** (a scene's view live on the published site, full width or beside text), **questions and answers**, **documents**, **gallery**, **video** (YouTube, Vimeo or a file), **events** (with add to calendar) and **contacts**. The **header** takes a second logo and an always-solid style; the **footer** has about, contact, links, logos and "Made with allto".
+
 ## The place appraisal brief
 
 Place's **Place Diagnostic** (`ultrahand/src/placediag.ts`) walks through Aspire, the services taking part, the evidence, figures, each service's input, what we heard and prompts. The services (Planning, Sustainability and ESG, Economics, Landscape & Townscape, Heritage and Townscape, Strategic Communications, Landscape & Design, plus any added) can be switched on and off, renamed and given a lead; each draws its evidence from the analysis (`ultrahand/src/appraisal.ts`).
