@@ -148,8 +148,9 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .rt{font-size:16px;font-weight:500}
 .rs{padding:18px;border-bottom:1px solid var(--border)}
 .rs:last-child{border-bottom:none}
-.rs.collapsed>*:not(.st-primary){display:none}
+.rs.collapsed>*:not(.st-primary){display:none!important}
 .rs.collapsed>.st-primary{margin-bottom:0}
+.rs-info{display:none!important}
 .st-label{flex:1;display:flex;align-items:center;gap:6px}
 .st-chev{background:none;border:none;padding:2px;margin:0;flex-shrink:0;display:flex;align-items:center;color:var(--ghost);cursor:pointer;transition:transform .15s ease}
 .st-chev svg{display:block}
@@ -337,30 +338,30 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
     <div class="ps"><div class="st">Scenes <button class="ab" id="btn-add-sc" aria-label="Add scene"><span data-icon="plus" data-icon-size="13"></span></button></div><div id="scene-list"></div></div>
   </div>
   <div class="tc" id="tc-mk">
-    <div class="ps"><div class="st"><span>Context Markers <button type="button" class="rs-info" data-info="Shown on Wider Context scenes. Drag markers on the map to move them; Shift-click several to line them up or spread them out. Right-click one for more." aria-label="More info">i</button></span><div style="display:flex;gap:4px"><button class="ab" id="btn-import-mk" title="Import from GeoJSON" aria-label="Import markers from GeoJSON"><span data-icon="upload" data-icon-size="13"></span></button><button class="ab" id="btn-add-mk-grp" title="New group" aria-label="Add marker group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-mk" aria-label="Add marker"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
+    <div class="ps"><div class="st"><span>Context markers</span><div style="display:flex;gap:4px"><button class="ab" id="btn-import-mk" title="Import from GeoJSON" aria-label="Import markers from GeoJSON"><span data-icon="upload" data-icon-size="13"></span></button><button class="ab" id="btn-add-mk-grp" title="New group" aria-label="Add marker group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-mk" aria-label="Add marker"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
     <div id="marker-list"></div></div>
-    <div class="ps"><div class="st"><span>Text labels <button type="button" class="rs-info" data-info="Big place names and headings drawn on the map, like Town centre or Growth corridor. Drag them on the map to place them." aria-label="More info">i</button></span><button class="ab" id="btn-add-lb" aria-label="Add text label"><span data-icon="plus" data-icon-size="13"></span></button></div>
+    <div class="ps"><div class="st"><span>Text labels</span><button class="ab" id="btn-add-lb" aria-label="Add text label"><span data-icon="plus" data-icon-size="13"></span></button></div>
     <div id="label-list"></div></div>
   </div>
   <div class="tc" id="tc-zn">
-    <div class="ps"><div class="st"><span>Constraint Zones <button type="button" class="rs-info" data-info="Draw on &lt;a href=&quot;https://geojson.io&quot; target=&quot;_blank&quot;&gt;geojson.io&lt;/a&gt; then paste coordinates, or import a GeoJSON file of Polygons." aria-label="More info">i</button></span><div style="display:flex;gap:4px"><button class="ab" id="btn-import-zn" title="Import from GeoJSON" aria-label="Import zones from GeoJSON"><span data-icon="upload" data-icon-size="13"></span></button><button class="ab" id="btn-add-zn-grp" title="New group" aria-label="Add zone group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-zn-circ" title="Add a circle" aria-label="Add circle zone"><span data-icon="circle" data-icon-size="13"></span></button><button class="ab" id="btn-add-zn" aria-label="Add zone"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
+    <div class="ps"><div class="st"><span>Constraint zones</span><div style="display:flex;gap:4px"><button class="ab" id="btn-import-zn" title="Import from GeoJSON" aria-label="Import zones from GeoJSON"><span data-icon="upload" data-icon-size="13"></span></button><button class="ab" id="btn-add-zn-grp" title="New group" aria-label="Add zone group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-zn-circ" title="Add a circle" aria-label="Add circle zone"><span data-icon="circle" data-icon-size="13"></span></button><button class="ab" id="btn-add-zn" aria-label="Add zone"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
     <div id="zone-list"></div></div>
   </div>
   <div class="tc" id="tc-ln">
     <div class="ps">
-      <div class="st"><span>Lines <button type="button" class="rs-info" data-info="Draw lines on &lt;a href=&quot;https://geojson.io&quot; target=&quot;_blank&quot;&gt;geojson.io&lt;/a&gt; then paste GeoJSON. Accepts LineString or MultiLineString." aria-label="More info">i</button></span><div style="display:flex;gap:4px"><button class="ab" id="btn-add-ln-grp" title="New group" aria-label="Add line group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-ln" aria-label="Add line"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
+      <div class="st"><span>Lines</span><div style="display:flex;gap:4px"><button class="ab" id="btn-add-ln-grp" title="New group" aria-label="Add line group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-ln" aria-label="Add line"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
       <div id="line-list"></div>
     </div>
   </div>
     <div class="tc" id="tc-pr">
     <div class="ps">
-      <div class="st"><span>Props <button type="button" class="rs-info" data-info="Low-poly 3D decorations — trees, cars, street furniture — that appear alongside your 3D Buildings, using the same extrusion technique so nothing extra needs to load. Only visible on scenes with 3D Buildings or Orbit switched on." aria-label="More info">i</button></span><div style="display:flex;gap:4px"><button class="ab" id="btn-add-pr-grp" title="New group" aria-label="Add prop group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-pr" aria-label="Add prop"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
+      <div class="st"><span>Props</span><div style="display:flex;gap:4px"><button class="ab" id="btn-add-pr-grp" title="New group" aria-label="Add prop group"><span data-icon="folder-plus" data-icon-size="13"></span></button><button class="ab" id="btn-add-pr" aria-label="Add prop"><span data-icon="plus" data-icon-size="13"></span></button></div></div>
       <div id="prop-list"></div>
     </div>
   </div>
     <div class="tc" id="tc-ov">
     <div class="ps">
-      <div class="st"><span>Map Image Overlays <button type="button" class="rs-info" data-info="Geo-referenced images draped over the map. Site plans, renders, masterplans. PNG with transparency recommended." aria-label="More info">i</button></span><button class="ab" id="btn-add-ov" aria-label="Add image overlay"><span data-icon="plus" data-icon-size="13"></span></button></div>
+      <div class="st"><span>Map image overlays</span><button class="ab" id="btn-add-ov" aria-label="Add image overlay"><span data-icon="plus" data-icon-size="13"></span></button></div>
       <div id="overlay-list"></div>
     </div>
   </div>
@@ -1118,6 +1119,12 @@ function clearDirty() {
 // ── EDITOR THEME (light/dark) ────────────────────────
 var LOGO_LIGHT = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5Ni4xOCAzMi4yMSI+CiAgPHBhdGggZD0iTTExLjgxLDIwLjd2LTMuMDVjMC0zLjI2LS43Ni01LjE2LTMuNzctNS4xNi0xLjI3LDAtMi40MS4zLTIuNDEsMS40LDAsLjE3LjA0LjM4LjA4LjU5aDEuNjFjLjEzLjU1LjI1LDEuMTQuMjUsMS42NSwwLDEuNjktMS4wNiwyLjkyLTMuMjYsMi45MnMtMy4zLTEuNDgtMy4zLTMuMzRjMC0zLjM0LDMuMDUtNS42Myw4LjUxLTUuNjNzOC44NSwxLjksOC44NSw4djguNzJjMCwxLjUyLjA4LDIuMjQuOTcsMi4yNC4zNCwwLC43Ni0uMDgsMS40LS4zNGwuNTksMi4xNmMtLjguNTUtMi42NywxLjM1LTQuNzgsMS4zNS0yLjcxLDAtMy44NS0xLjE0LTQuMzYtMy4xNy0uNzYsMS40LTIuMzcsMy4xNy01Ljk3LDMuMTctMy4zOSwwLTYuMjItMS40OC02LjIyLTUuNTQsMC00LjYxLDMuMjItNS45Nyw4LjgtNS45N2gzLjAxWk0xMS44MSwyNS41MnYtMi42MmgtMS42NWMtMi42NywwLTMuNDMsMS4wNi0zLjQzLDMuMjYsMCwxLjk5LjY4LDIuODgsMi4zMywyLjg4LDEuNDQsMCwyLjc1LS45MywyLjc1LTMuNTFaIiBmaWxsPSIjZTc3ODUxIi8+CiAgPHBhdGggZD0iTTMyLjEzLDB2MjguNTNsMi45Mi4zdjIuOTJoLTEyLjMydi0yLjkybDIuODQtLjNWMy40N2wtMi44NC0uM1YuMzRsOS40LS4zNFoiIGZpbGw9IiNmM2JmNTciLz4KICA8cGF0aCBkPSJNNDYuMjYsMHYyOC41M2wyLjkyLjN2Mi45MmgtMTIuMzJ2LTIuOTJsMi44NC0uM1YzLjQ3bC0yLjg0LS4zVi4zNGw5LjQtLjM0WiIgZmlsbD0iIzgyYzBlOSIvPgogIDxwYXRoIGQ9Ik01My4yOSwxMy43NmgtMy4xN3YtMy4yMmgzLjE3di01LjI5bDQuMTUtLjg1aDIuNDF2Ni4xNGg1LjY3djMuMjJoLTUuNjd2MTIuMTVjMCwxLjkuNTUsMi44NCwyLjAzLDIuODQsMS41NywwLDIuMzMtMS40LDMuMTctNC40OWwyLjQ2LjYzYy0uOCw0LjY2LTIuOTYsNy4zMi03LjU4LDcuMzItNC4yMywwLTYuNjUtMS43OC02LjY1LTYuNDN2LTEyLjAyWiIgZmlsbD0iIzc4YmM0MyIvPgogIDxwYXRoIGQ9Ik03OS41MywxMC4wN2M3LjU4LDAsMTAuNjcsNC41NywxMC42NywxMXMtMy42NCwxMS4xMy0xMC45MiwxMS4xMy0xMC43NS00LjUzLTEwLjc1LTEwLjk2LDMuODEtMTEuMTcsMTEuMDEtMTEuMTdaTTc5LjMyLDEyLjY2Yy0zLjE3LDAtMy44NSwzLjA1LTMuODUsOC4zLDAsNS42Ny42OCw4LjYzLDMuOTgsOC42MywzLjA5LDAsMy44MS0zLDMuODEtOC4zNHMtLjU5LTguNTktMy45NC04LjU5WiIgZmlsbD0iI2Y3YWNiMCIvPgogIDxwYXRoIGQ9Ik04OS42NCw5LjQ4bC0yLjA0LTEuNjMsMS45OS0yLjM3LTIuOTQtLjY4LjgyLTIuNTksMi44NiwxLjE0LS4zMy0zLjE5aDIuODZsLS4zNSwzLjE5LDIuODYtMS4xNC44MiwyLjU5LTIuOTEuNjgsMS45NiwyLjM3LTIuMDQsMS42My0xLjc3LTIuNzgtMS43NywyLjc4WiIgZmlsbD0iIzI1MjUyNCIvPgo8L3N2Zz4K';
 var LOGO_DARK = null;
+/** The allto wordmark for dark backgrounds: the same colours, with a white asterisk. */
+function LOGO_ON_DARK() {
+  if (LOGO_ON_DARK._u) return LOGO_ON_DARK._u;
+  var svg = atob(LOGO_LIGHT.split(',')[1]).replace(/fill="#252524"/g, 'fill="#ffffff"');
+  return (LOGO_ON_DARK._u = 'data:image/svg+xml;base64,' + btoa(svg));
+}
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   var btn = el('btn-theme-toggle');
@@ -1189,7 +1196,7 @@ function updateRangeFill(inp) {
   inp.style.setProperty('--pct', pct + '%');
 }
 // ── COLLAPSIBLE RIGHT-PANEL SECTIONS ──
-var RS_DEFAULT_COLLAPSED = {'Client Info':true, 'App Info':true, 'Colours':true, 'Typography':true, 'Text Styles':true};
+var RS_DEFAULT_COLLAPSED = {'Client info':true, 'App info':true, 'Colours':true, 'Typography':true, 'Text styles':true};
 function enhanceCollapsibleSections(root) {
   var container = (root || document).querySelector('#rpc');
   if(!container) return;
@@ -1408,7 +1415,7 @@ function renderLineEditor(i) {
   html += '</div>';
 
   // Entrance animation override
-  html += '<div class="rs"><div class="st">'+lucideSVG('play',14,'currentColor')+' Entrance Animation'+(ln.animOverride?infoBtn('Only applies while Settings > Entrance Animations is switched on.'):'')+'</div>';
+  html += '<div class="rs"><div class="st">Entrance animation'+(ln.animOverride?infoBtn('Only applies while Settings > Entrance Animations is switched on.'):'')+'</div>';
   html += animSelectHTML('line', ln, 'ln-anim-style');
   if(!ln.animOff) html += '<div class="lr"><span class="ll">Override default duration/easing/delay</span><button class="tg'+(ln.animOverride?' on':'')+'" id="ln-anim-tog"></button></div>';
   if(ln.animOverride && !ln.animOff) {
@@ -1417,7 +1424,7 @@ function renderLineEditor(i) {
   html += '</div>';
 
   // Scenes
-  html += '<div class="rs"><div class="st">Visible in scenes'+infoBtn('Leave all off to show in every scene.')+'</div>' + pageOnlyRowHTML('line', i, ln);
+  html += '<div class="rs"><div class="st">Visible on scenes'+infoBtn('Leave all off to show in every scene.')+'</div>' + pageOnlyRowHTML('line', i, ln);
   P.scenes.forEach(function(sc,si){
     var on=(ln.scenes||[]).indexOf(sc.id)>=0;
     html += '<div class="lr"><span class="ll">'+h(sc.label||'Scene '+(si+1))+'</span><button class="tg'+(on?' on':'')+'" data-lnsc="'+sc.id+'"></button></div>';
@@ -1425,7 +1432,7 @@ function renderLineEditor(i) {
   html += '</div>';
 
   // GeoJSON
-  html += '<div class="rs"><div class="st">GeoJSON Coordinates'+infoBtn('Paste a GeoJSON Feature or FeatureCollection with LineString / MultiLineString geometry.')+'</div>';
+  html += '<div class="rs"><div class="st">GeoJSON coordinates'+infoBtn('Paste a GeoJSON Feature or FeatureCollection with LineString / MultiLineString geometry.')+'</div>';
   html += penToolsHTML('ln');
   html += '<button class="btn btn-g btn-ic" id="ln-draw-btn" style="width:100%;margin-bottom:8px;justify-content:center">'+lucideSVG('pencil',13,'currentColor')+'Draw on map (simple)</button>';
   html += '<textarea id="ln-geojson" style="min-height:120px;font-family:var(--mono);font-size:10px">'+h(ln.geojson||'')+'</textarea>';
@@ -1924,7 +1931,7 @@ function renderBuildingEditor(i) {
   html += '<input type="range" id="bld-opacity" min="0" max="1" step="0.05" value="'+(b.opacity||0.85)+'"/></div>';
   html += '</div>';
 
-  html += '<div class="rs"><div class="st">Visible in scenes'+infoBtn('Leave all off to show in every scene.')+'</div>';
+  html += '<div class="rs"><div class="st">Visible on scenes'+infoBtn('Leave all off to show in every scene.')+'</div>';
   P.scenes.forEach(function(sc,si){
     var on=(b.scenes||[]).indexOf(sc.id)>=0;
     html += '<div class="lr"><span class="ll">'+h(sc.label||'Scene '+(si+1))+'</span><button class="tg'+(on?' on':'')+'" data-bldsc="'+sc.id+'"></button></div>';
@@ -2445,7 +2452,7 @@ function renderOverlayEditor(i) {
     });
   }
   html += '</div>';
-  html += '<div class="rs"><div class="st">Corner Coordinates'+infoBtn('Click <b>Place</b> next to a corner, then click the map to drop it. Or use <b>Fit to red line</b> to auto-fill from your boundary.')+'</div>';
+  html += '<div class="rs"><div class="st">Corner coordinates'+infoBtn('Click <b>Place</b> next to a corner, then click the map to drop it. Or use <b>Fit to red line</b> to auto-fill from your boundary.')+'</div>';
   var corners = ['NW (top-left)','NE (top-right)','SE (bottom-right)','SW (bottom-left)'];
   var cornerIcons = ['corner-up-left','corner-up-right','corner-down-right','corner-down-left'];
   corners.forEach(function(lbl, ci) {
@@ -3583,7 +3590,7 @@ function renderRightPanel() {
 
   var html = '<div class="rh"><div class="re">Scene ' + String(AS+1).padStart(2,'0') + '</div><div class="rt">'+h(sc.label||'Untitled')+'</div></div>';
   // Scene type presets
-  html += '<div class="rs"><div class="st">Quick Presets</div>';
+  html += '<div class="rs"><div class="st">Quick presets</div>';
   html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">';
   var presets = [
     {label:'Site Boundary',layers:{redline:true,context:false,constraints:false,buildings3d:false,orbit:false,buildings:true},zoom:17.5,pitch:30},
@@ -3627,7 +3634,7 @@ function renderRightPanel() {
   html += '</div>';
   html += '</div>';
   var sqs = sc.questions || [];
-  html += '<div class="rs"><div class="st">Questions &amp; Accessibility'+(sqs.length?infoBtn('Answers post to the Scene Questions submit URL (Settings), tagged with this scene’s label and a per-visitor ID so you can match up everything one person answered.'):'')+'</div>';
+  html += '<div class="rs"><div class="st">Questions and accessibility'+(sqs.length?infoBtn('Answers post to the Scene Questions submit URL (Settings), tagged with this scene’s label and a per-visitor ID so you can match up everything one person answered.'):'')+'</div>';
   sqs.forEach(function(sq, qi) {
     html += '<div style="padding:12px;border:1px solid var(--border2);border-radius:8px;margin-bottom:10px">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
@@ -3689,7 +3696,7 @@ function renderRightPanel() {
     html += '<button type="button" class="btn btn-g" id="sc-kc-add" style="width:100%">+ Add a contact</button>';
   }
   html += '</div>';
-  html += '<div class="rs"><div class="st">Visible Layers</div><div class="lt">';
+  html += '<div class="rs"><div class="st">Visible layers</div><div class="lt">';
   html += lyr('sc-l-redline','Red Line Boundary', sc.layers.redline);
   html += lyr('sc-l-context','Context Markers', sc.layers.context);
   html += lyr('sc-l-constraints','Constraint Zones', sc.layers.constraints);
@@ -3702,7 +3709,7 @@ function renderRightPanel() {
   html += '</div></div>';
   html += mpSectionHTML(sc);
   if(P.codesignEnabled && (P.codesignGroups||[]).length) {
-    html += '<div class="rs"><div class="st">Co-Design</div>';
+    html += '<div class="rs"><div class="st">Co-design</div>';
     html += '<div class="f"><label class="fl">Participatory budget'+infoBtn('Choose which budget this scene shows. Adds a “Submit your picks” and “See how people would use this space” prompt to this scene’s prose for that budget\'s plots — pick a different budget on another scene to give it its own independent submit/results panel, instead of floating over the map on every scene.')+'</label><select id="sc-l-cd-group">'
       + '<option value=""'+(!sc.codesignGroupId?' selected':'')+'>None</option>'
       + P.codesignGroups.map(function(g){ return '<option value="'+h(g.id)+'"'+(sc.codesignGroupId===g.id?' selected':'')+'>'+h(g.label||'Budget')+'</option>'; }).join('')
@@ -4023,11 +4030,11 @@ function renderMarkerEditor(i) {
   html += '</div>';
 
   // Accessibility drawer visibility
-  html += '<div class="rs"><div class="lr"><span class="ll">Show in accessibility drawer'+infoBtn('Lists this marker in the keyboard/screen-reader “Map Contents” panel. Turn off for markers that don’t need a text-based entry, e.g. purely decorative pins.')+'</span>'
+  html += '<div class="rs"><div class="st">Display</div><div class="lr"><span class="ll">Show in accessibility drawer'+infoBtn('Lists this marker in the keyboard/screen-reader “Map Contents” panel. Turn off for markers that don’t need a text-based entry, e.g. purely decorative pins.')+'</span>'
     + '<button class="tg'+(m.showInDrawer!==false?' on':'')+'" id="mk-showdrawer-tog"></button></div>';
   html += '</div>';
   html += '<div class="rs"><div class="st">Layer</div>' + mkLayerHTML('mk-z', m.layer) + '</div>';
-  html += '<div class="rs"><div class="st">'+lucideSVG('play',14,'currentColor')+' Entrance Animation</div>';
+  html += '<div class="rs"><div class="st">Entrance animation</div>';
   html += animSelectHTML('marker', m, 'mk-anim-style');
   if(!m.animOff) html += '<div class="lr"><span class="ll">Override default duration/easing/delay'+infoBtn('Give this marker its own timing, e.g. a delay so it lands after the others.')+'</span><button class="tg'+(m.animOverride?' on':'')+'" id="mk-anim-tog"></button></div>';
   if(m.animOverride && !m.animOff) html += animControlsHTML('mk-anim', m.animDuration, m.animEasing, m.animDelay, m.animEasingCurve);
@@ -4048,7 +4055,7 @@ function renderMarkerEditor(i) {
   html += '</div>';
 
   // Camera Preset section
-  html += '<div class="rs"><div class="st">Camera Preset</div>';
+  html += '<div class="rs"><div class="st">Camera preset</div>';
   html += '<div class="lr"><span class="ll">Fly to camera on click</span>'
     + '<button class="tg'+(m.flyCamera?' on':'')+' " id="mk-fly-tog"></button></div>';
   if(m.flyCamera){
@@ -4459,10 +4466,10 @@ function renderZoneEditor(i) {
       + '<div class="f"><label class="fl">Centre</label><div style="display:flex;gap:6px;align-items:center"><button class="btn btn-g btn-ic" id="zn-circ-pick">'+lucideSVG('crosshair',12,'currentColor')+'Pick on map</button><span id="zn-circ-c" style="font-size:10.5px;font-family:var(--mono);color:var(--ghost)">'+z.circle.center[1].toFixed(5)+', '+z.circle.center[0].toFixed(5)+'</span></div></div>';
   }
   html += '</div>';
-  html += '<div class="rs"><div class="lr"><span class="ll">Interactive'+infoBtn('Turn off to make this zone a pure colour wash — no outline, no hover highlight or tooltip, no cursor change, and clicks fall straight through to whatever\'s underneath (so it never opens a lightbox and never blocks pin placement on Have Your Say). Useful for a soft land-use tint you want visible but not clickable, e.g. shading a whole neighbourhood without every zone competing for attention as a distinct feature. Leave on for anything meant to be a distinct, clickable feature.')+'</span>'
+  html += '<div class="rs"><div class="st">Interaction</div><div class="lr"><span class="ll">Interactive'+infoBtn('Turn off to make this zone a pure colour wash — no outline, no hover highlight or tooltip, no cursor change, and clicks fall straight through to whatever\'s underneath (so it never opens a lightbox and never blocks pin placement on Have Your Say). Useful for a soft land-use tint you want visible but not clickable, e.g. shading a whole neighbourhood without every zone competing for attention as a distinct feature. Leave on for anything meant to be a distinct, clickable feature.')+'</span>'
     + '<button class="tg'+(z.interactive!==false?' on':'')+'" id="zn-interactive-tog"></button></div>';
   html += '</div>';
-  html += '<div class="rs"><div class="st">3D Building</div>';
+  html += '<div class="rs"><div class="st">3D building</div>';
   html += '<div class="lr"><span class="ll">Render as 3D building</span>'
     + '<button class="tg'+(z.render3d?' on':'')+' " id="zn-3d-tog"></button></div>';
   if(z.render3d){
@@ -4472,7 +4479,7 @@ function renderZoneEditor(i) {
       + '<input type="number" id="zn-3d-h" value="'+(z.height3d||20)+'" min="0.1" max="500" step="0.1"/></div>';
   }
   html += '</div>';
-  html += '<div class="rs"><div class="st">Clip Map</div>';
+  html += '<div class="rs"><div class="st">Clip map</div>';
   html += '<div class="lr"><span class="ll">Hide map content in zone area'+infoBtn('Hides Mapbox buildings & labels inside this zone. Use with \'Render as 3D building\' to show only your custom content.')+'</span>'
     + '<button class="tg'+(z.clipMap?' on':'')+' " id="zn-clip-tog"></button></div>';
   html += '</div>';
@@ -4492,12 +4499,12 @@ function renderZoneEditor(i) {
   }
   html += '</div>';
   // Accessibility drawer visibility
-  html += '<div class="rs"><div class="lr"><span class="ll">Show in accessibility drawer'+infoBtn('Lists this zone in the keyboard/screen-reader “Map Contents” panel. Turn off for zones that don’t need a text-based entry, e.g. a clip mask used only to hide existing buildings.')+'</span>'
+  html += '<div class="rs"><div class="st">Display</div><div class="lr"><span class="ll">Show in accessibility drawer'+infoBtn('Lists this zone in the keyboard/screen-reader “Map Contents” panel. Turn off for zones that don’t need a text-based entry, e.g. a clip mask used only to hide existing buildings.')+'</span>'
     + '<button class="tg'+(z.showInDrawer!==false?' on':'')+'" id="zn-showdrawer-tog"></button></div>';
   html += '<div style="margin-top:12px">' + animSelectHTML('zone', z, 'zn-anim-style') + '</div>';
   html += '</div>';
   if(P.codesignEnabled && (P.codesignGroups||[]).length) {
-    html += '<div class="rs"><div class="f"><label class="fl">Participatory budget'+infoBtn('Lets visitors click this plot and pick a use from that budget\'s options (Settings > Co-Design). Takes priority over the lightbox below while a use hasn’t been picked yet. "None" leaves this plot out of co-design entirely.')+'</label><select id="zn-cd-group">'
+    html += '<div class="rs"><div class="st">Co-design</div><div class="f"><label class="fl">Participatory budget'+infoBtn('Lets visitors click this plot and pick a use from that budget\'s options (Settings > Co-Design). Takes priority over the lightbox below while a use hasn’t been picked yet. "None" leaves this plot out of co-design entirely.')+'</label><select id="zn-cd-group">'
       + '<option value=""'+(!z.codesignGroupId?' selected':'')+'>None</option>'
       + P.codesignGroups.map(function(g){ return '<option value="'+h(g.id)+'"'+(z.codesignGroupId===g.id?' selected':'')+'>'+h(g.label||'Budget')+'</option>'; }).join('')
       + '</select></div>'
@@ -4542,7 +4549,7 @@ function renderZoneEditor(i) {
   }
   html += '</div>';
   if (z.circle) html += '<div class="rs" style="display:none">';
-  html += '<div class="rs"><div class="st">Polygon Coordinates</div>';
+  html += '<div class="rs"><div class="st">Polygon coordinates</div>';
   html += penToolsHTML('zn');
   html += '<button class="btn btn-g btn-ic" id="zn-draw-btn" style="width:100%;margin-bottom:8px;justify-content:center">'+lucideSVG('pencil',13,'currentColor')+'Draw on map (simple)</button>';
   html += '<div class="nt w">Draw on <a href="https://geojson.io" target="_blank">geojson.io</a> &rarr; copy coordinates array &rarr; paste below.</div>';
@@ -5781,20 +5788,20 @@ function renderSettings() {
   html += fld('Site title (drawer)','cfg-title',h(P.siteTitle));
   html += fld('Site subtitle','cfg-sub',h(P.siteSubtitle));
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('briefcase',14,'currentColor')+'Client Info</span></div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('briefcase',14,'currentColor')+'Client info</span></div>';
   html += fld('Client / site name','cfg-client-name',h(P.clientName||''));
   html += '<div class="f"><label class="fl">Client logo URL <span style="font-size:9px;color:var(--ghost);font-family:var(--mono)">(PNG/SVG, transparent bg)</span></label>'
     + '<input type="text" id="cfg-client-logo" value="'+h(P.clientLogoUrl||'')+'" placeholder="https://example.com/client-logo.png"/>' + imageUploadRowHTML('cfg-client-logo') + '</div>';
   html += '<div class="f"><label class="fl">About</label><textarea id="cfg-client-about" style="min-height:60px">'+h(P.clientAbout||'')+'</textarea></div>';
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('info',14,'currentColor')+'App Info</span></div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('info',14,'currentColor')+'App info</span></div>';
   html += '<div class="f"><label class="fl">App logo URL <span style="font-size:9px;color:var(--ghost);font-family:var(--mono)">(PNG/SVG, transparent bg)</span></label>'
     + '<input type="text" id="cfg-app-logo" value="'+h(P.appLogoUrl||'')+'" placeholder="https://example.com/app-logo.png"/>' + imageUploadRowHTML('cfg-app-logo') + '</div>';
   html += '<div class="f"><label class="fl">About this tool</label><textarea id="cfg-app-about" style="min-height:60px">'+h(P.appAbout||'')+'</textarea></div>';
   html += '<div class="f"><label class="fl">Data &amp; Privacy</label><textarea id="cfg-app-privacy" style="min-height:50px">'+h(P.appPrivacy||'')+'</textarea></div>';
   html += '<div class="f"><label class="fl">Accessibility Statement'+infoBtn('Leave blank to use a default statement covering this tool’s built-in accessibility features (keyboard navigation, screen reader support, the Map Contents text list, etc). Edit or replace it with your own wording if you need to.')+'</label><textarea id="cfg-app-a11y" style="min-height:50px">'+h(P.accessibilityStatement||'')+'</textarea></div>';
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('check-circle',14,'currentColor')+'Cookie Notice</span>'+infoBtn('Shows a one-time banner on the exported site asking visitors to accept or decline non-essential cookies. If declined (or before a choice is made), the anonymous ID normally used to link a visitor’s feedback, question answers and co-design picks together across visits won’t be remembered — each visit starts fresh instead.')+'</div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('check-circle',14,'currentColor')+'Cookie notice</span>'+infoBtn('Shows a one-time banner on the exported site asking visitors to accept or decline non-essential cookies. If declined (or before a choice is made), the anonymous ID normally used to link a visitor’s feedback, question answers and co-design picks together across visits won’t be remembered — each visit starts fresh instead.')+'</div>';
   html += '<div class="lr" style="margin-bottom:12px"><span class="ll">Show cookie notice</span><button class="tg'+(P.cookieBannerEnabled!==false?' on':'')+'" id="cfg-cookie-tog"></button></div>';
   if(P.cookieBannerEnabled!==false) {
     html += '<div class="f"><label class="fl">Message</label><textarea id="cfg-cookie-msg" style="min-height:70px" placeholder="This site uses cookies to remember your preferences and link your feedback together. You can accept or decline below.">'+h(P.cookieMessage||'')+'</textarea></div>';
@@ -5828,7 +5835,7 @@ function renderSettings() {
   html += '<div class="lr" style="margin-bottom:8px"><span class="ll">Show the site pin on the first scene</span><button class="tg'+(P.sitePinShow!==false?' on':'')+'" id="cfg-pin-show"></button></div>';
   if (P.sitePinShow !== false) html += fld('Site pin label','cfg-pin',h(P.sitePinLabel));
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('pentagon',14,'currentColor')+'Red Line Boundary</span>'+infoBtn('Draw on <a href="https://geojson.io" target="_blank">geojson.io</a> → paste coordinates array.')+'</div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('pentagon',14,'currentColor')+'Red line boundary</span>'+infoBtn('Draw on <a href="https://geojson.io" target="_blank">geojson.io</a> → paste coordinates array.')+'</div>';
   (function() {
     // Take the red line from a site drawn in Place (sites without one are left out).
     var sites = mpSites().filter(function(st) { var d = mpRead(st.id); return d && d.red; });
@@ -5872,7 +5879,7 @@ function renderSettings() {
     + '<div class="f" id="cfg-dom-records">' + domainRecordsHTML(dr) + '</div>'
     + '<button type="button" class="btn btn-g" id="cfg-dom-zone" style="width:100%"'+(dr.domain?'':' disabled')+'>Download the zone file for Cloudflare</button>'
     + '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('map-pin',14,'currentColor')+'Have Your Say</span>'+infoBtn('Two Power Automate flows: submit receives new pins, read returns existing ones for the live map. Paste the submit-flow URL and the read-flow URL your admin gave you into the two fields below, then click Test on each.')+'</div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('map-pin',14,'currentColor')+'Have your say</span>'+infoBtn('Two Power Automate flows: submit receives new pins, read returns existing ones for the live map. Paste the submit-flow URL and the read-flow URL your admin gave you into the two fields below, then click Test on each.')+'</div>';
   html += '<div class="f"><label class="fl">Submit URL</label>'
     + '<div style="display:flex;gap:6px">'
     + '<input type="text" id="cfg-sdb" value="'+h(P.sheetdbUrl)+'" placeholder="Your Power Automate submit-flow URL"/>'
@@ -5948,7 +5955,7 @@ function renderSettings() {
     html += '</div>';
   }
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('message-circle',14,'currentColor')+'Scene Questions</span>'+infoBtn('Add an optional question to any scene (Scene editor > Content > Question). Answers post here — use a <b>separate</b> Power Automate flow / SharePoint list from Have Your Say, since the columns are different. Submit-only — no read URL needed.')+'</div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('message-circle',14,'currentColor')+'Scene questions</span>'+infoBtn('Add an optional question to any scene (Scene editor > Content > Question). Answers post here — use a <b>separate</b> Power Automate flow / SharePoint list from Have Your Say, since the columns are different. Submit-only — no read URL needed.')+'</div>';
   html += '<div class="f"><label class="fl">Submit URL'+infoBtn('Every visitor gets a random ID stored in their browser (localStorage), included with every question answer <i>and</i> every Have Your Say pin — so you can filter both sheets by <code>visitorId</code> to see everything one person submitted across the whole site.')+'</label>'
     + '<div style="display:flex;gap:6px">'
     + '<input type="text" id="cfg-sq-sdb" value="'+h(P.questionsSheetdbUrl||'')+'" placeholder="Your Power Automate submit-flow URL"/>'
@@ -5957,7 +5964,7 @@ function renderSettings() {
     + '<div id="sq-sdb-status" style="font-size:11px;font-family:var(--mono);margin-top:6px;height:16px"></div>'
     + '</div>';
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('users',14,'currentColor')+'Co-Design &amp; Participatory Budgeting</span>'+infoBtn('Let visitors click plots you\'ve assigned to a budget below and pick a use for them (library, café, workspace, etc). Plots recolour live as they experiment. Nothing is saved until they hit “Submit your picks” — that sends everything they’ve chosen to that budget’s sheet in one go and resets the map, so the next person can have a go too. Add more than one budget to run several independent participatory-budgeting exercises on the same site — each with its own plots, options and results, even if they all share the same sheet.')+'</div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('users',14,'currentColor')+'Co-design and participatory budgeting</span>'+infoBtn('Let visitors click plots you\'ve assigned to a budget below and pick a use for them (library, café, workspace, etc). Plots recolour live as they experiment. Nothing is saved until they hit “Submit your picks” — that sends everything they’ve chosen to that budget’s sheet in one go and resets the map, so the next person can have a go too. Add more than one budget to run several independent participatory-budgeting exercises on the same site — each with its own plots, options and results, even if they all share the same sheet.')+'</div>';
   html += '<div class="lr" style="margin-bottom:12px"><span class="ll">Enable co-design'+(P.codesignEnabled?infoBtn('Then, for each budget below: (1) on each plot you want voteable for it, open it under Constraint Zones and set “Participatory budget” to it; (2) on the scene where visitors should submit and see its results, open it under Scenes and set “Participatory budget” to it too — that adds the Submit/Results prompts to that scene’s text panel. Each submission writes one row per plot the visitor picked, all sharing the same <code>submissionId</code>, so you can group everything one person submitted in one go — and since the map resets after each submit, several people can use the same device in turn.'):'')+'</span><button class="tg'+(P.codesignEnabled?' on':'')+'" id="cfg-cd-tog"></button></div>';
   if(P.codesignEnabled) {
     (P.codesignGroups||[]).forEach(function(g, gi){
@@ -5986,7 +5993,7 @@ function renderSettings() {
     html += '<button class="btn btn-g btn-ic" id="btn-cd-add-group" style="width:100%;justify-content:center">'+lucideSVG('plus',13,'currentColor')+'Add participatory budget</button>';
   }
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('upload',14,'currentColor')+'Custom 3D Models</span>'+infoBtn('Upload your own .glb model — or paste a link to one hosted elsewhere — to use as a Prop instead of the built-in low-poly shapes. Placed, rotated and scaled the same way as any other prop, but with real geometry and textures. Uploaded files are embedded directly in your exported site (simple and self-contained, but can meaningfully add to its file size for anything beyond a small model); a pasted link keeps the export small but depends on that link staying reachable. This uses an experimental part of Mapbox\'s renderer — real and shipped by others, but less battle-tested than everything else in this tool.')+'</div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('upload',14,'currentColor')+'Custom 3D models</span>'+infoBtn('Upload your own .glb model — or paste a link to one hosted elsewhere — to use as a Prop instead of the built-in low-poly shapes. Placed, rotated and scaled the same way as any other prop, but with real geometry and textures. Uploaded files are embedded directly in your exported site (simple and self-contained, but can meaningfully add to its file size for anything beyond a small model); a pasted link keeps the export small but depends on that link staying reachable. This uses an experimental part of Mapbox\'s renderer — real and shipped by others, but less battle-tested than everything else in this tool.')+'</div>';
   (P.customModels||[]).forEach(function(cm, mi){
     html += '<div class="cd-group-card" style="border:1px solid var(--border2);border-radius:8px;padding:12px;margin-bottom:12px">';
     html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'
@@ -6014,14 +6021,14 @@ function renderSettings() {
   html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('text',14,'currentColor')+'Narrative</span></div>';
   html += '<div class="lr"><span class="ll">Show scene tags above headings'+infoBtn('The small coloured dot and label (like \u201cWider context\u201d) above each scene\u2019s heading in the text column, and above the name on marker story pages.')+'</span><button class="tg'+(P.showSceneTags!==false?' on':'')+'" id="cfg-scenetags"></button></div>';
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('move',14,'currentColor')+'Scene Transitions</span></div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('move',14,'currentColor')+'Scene transitions</span></div>';
   html += '<div class="f"><label class="fl">Camera movement'+infoBtn('How the map moves from one scene to the next. Fly lifts up and comes back down on the way, which can feel dramatic over long distances. Glide moves straight there, which feels calmer.')+'</label><select id="cfg-tr-style">'
     + '<option value="fly"'+(P.sceneTransStyle!=='glide'?' selected':'')+'>Fly (zooms out and back in)</option>'
     + '<option value="glide"'+(P.sceneTransStyle==='glide'?' selected':'')+'>Glide (calmer, no zoom out)</option></select></div>';
   html += rng('cfg-tr-dur','Length of each move',800,6000,100,P.sceneTransDur||2000,'ms');
   html += '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin-top:-4px">Longer moves feel slower and gentler. The default is 2000 ms.</div>';
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('play',14,'currentColor')+'Entrance Animations</span></div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('play',14,'currentColor')+'Entrance animations</span></div>';
   html += '<div class="lr"><span class="ll">Animate markers, lines &amp; zones on entry'+infoBtn('Things animate in whenever a scene brings them into view. Pick the default style for each kind below; any line, marker or zone can pick its own under Entrance in its panel, or right-click it on the map to stop it animating.')+'</span>'
     + '<button class="tg'+(P.animateEntrances!==false?' on':'')+'" id="cfg-anim-tog"></button></div>';
   if(P.animateEntrances!==false) {
@@ -6033,7 +6040,7 @@ function renderSettings() {
     html += animControlsHTML('cfg-anim', P.animDuration, P.animEasing, P.animDelay, P.animEasingCurve);
   }
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('square',14,'currentColor')+'Lightbox Transitions</span></div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('square',14,'currentColor')+'Lightbox transitions</span></div>';
   html += '<div class="lr"><span class="ll">Animate popup open/close'+infoBtn('Controls how marker & zone lightbox popups fade and scale in when opened.')+'</span>'
     + '<button class="tg'+(P.lbAnimEnabled!==false?' on':'')+'" id="cfg-lbanim-tog"></button></div>';
   if(P.lbAnimEnabled!==false) {
@@ -6068,7 +6075,7 @@ function renderSettings() {
   html += '<div class="f"><label class="fl">Adobe Typekit kit ID (for custom fonts)</label><input type="text" id="cfg-kit" value="'+h(P.typekitId||'dfg2dug')+'" placeholder="dfg2dug"/></div>';
   html += '<div class="f"><label class="fl">Body font family</label><input type="text" id="cfg-font" value="'+h(P.fontFamily||'tt-commons-pro')+'" placeholder="tt-commons-pro"/></div>';
   html += '</div>';
-  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('text',14,'currentColor')+'Text Styles</span>'+infoBtn('Controls how scene titles and body text look in the exported/preview output.')+'</div>';
+  html += '<div class="rs"><div class="st"><span class="ico-h">'+lucideSVG('text',14,'currentColor')+'Text styles</span>'+infoBtn('Controls how scene titles and body text look in the exported/preview output.')+'</div>';
   function styleGroup(label, key, defSize, defWeight, defColor) {
     var size = P[key+'Size'] || defSize;
     var weight = P[key+'Weight'] || defWeight;
@@ -6599,9 +6606,8 @@ function closeCdIconPicker(){
 // Compact "i" badge + shared floating tooltip — used to move longer explanatory copy out
 // of always-visible .nt note boxes and into a click-to-reveal popover instead, so panels
 // with several explanations in a row (e.g. Have Your Say) don\'t read as a wall of blue text.
-function infoBtn(text) {
-  return '<button type="button" class="rs-info" data-info="'+h(text)+'" aria-label="More info">i</button>';
-}
+// The "i" info buttons are off until the editor has proper, easy-to-follow tooltips; the texts stay in the code.
+function infoBtn(text) { return ''; }
 var _rsTooltipInit = false;
 function ensureRsTooltip() {
   if (_rsTooltipInit) return;
@@ -6633,7 +6639,7 @@ function ensureRsTooltip() {
 
 function renderSEO() {
   var html = '<div class="rh"><div class="rt">SEO &amp; Sharing</div></div>';
-  html += '<div class="rs"><div class="st">Search &amp; Social'+infoBtn('Controls what shows up in search results and when this link is shared on social media (Slack, X, LinkedIn, etc). Leave blank to fall back to the project name.')+'</div>';
+  html += '<div class="rs"><div class="st">Search and social'+infoBtn('Controls what shows up in search results and when this link is shared on social media (Slack, X, LinkedIn, etc). Leave blank to fall back to the project name.')+'</div>';
   html += fld('Page title','cfg-seo-title',h(P.seoTitle||''), P.name);
   html += '<div class="f"><label class="fl">Meta description</label><textarea id="cfg-seo-desc" style="min-height:60px" placeholder="A short summary shown in search results and link previews.">'+h(P.seoDescription||'')+'</textarea></div>';
   html += '<div class="f"><label class="fl">Social share image URL <span style="font-size:9px;color:var(--ghost);font-family:var(--mono);font-weight:400;margin-left:4px">1200&times;630px recommended</span></label>'
@@ -9322,7 +9328,7 @@ function buildLanding(preview) {
     + (contact.length ? '<div class="ld-fc"><h4>Contact</h4>' + contact.join('') + '</div>' : '')
     + (links.length || pages.length ? '<div class="ld-fc"><h4>Links</h4>' + pages.map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; }).join('') + links.map(function(x) { return '<a href="' + h(x.u) + '"' + (/^https?:/.test(x.u) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.t) + '</a>'; }).join('') + '</div>' : '')
     + '</div><div class="ld-foot-bar">' + (logos.length ? '<div class="ld-foot-logos">' + logos.map(function(u) { return '<img src="' + h(u) + '" alt=""/>'; }).join('') + '</div>' : '<span></span>')
-    + (L.madeWith !== false ? '<a class="ld-made"' + (L.madeWithUrl ? ' href="' + h(L.madeWithUrl) + '" target="_blank" rel="noopener"' : '') + '><span>Made with</span><img src="' + LOGO_LIGHT + '" alt="allto"/></a>' : '') + '</div></footer>';
+    + (L.madeWith !== false ? '<a class="ld-made"' + (L.madeWithUrl ? ' href="' + h(L.madeWithUrl) + '" target="_blank" rel="noopener"' : '') + ' aria-label="allto by Turley"><img src="' + LOGO_ON_DARK() + '" alt="allto"/><span>by Turley</span></a>' : '') + '</div></footer>';
   var css = ''
     + 'html.has-landing{overflow-x:hidden;overflow-y:auto;height:auto;scroll-snap-type:y proximity}html.has-landing body{overflow:visible;height:auto}'
     + 'html.has-landing{scrollbar-width:none}html.has-landing::-webkit-scrollbar{display:none}'
@@ -9429,7 +9435,7 @@ function buildLanding(preview) {
     + '.ld-fc a,.ld-fc span{display:block;color:inherit;font-size:14px;line-height:1.9;text-decoration:none}.ld-fc a:hover{color:#f8f6f1}'
     + '.ld-foot-bar{max-width:1180px;margin:48px auto 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}'
     + '.ld-foot-logos{display:flex;align-items:center;gap:28px}.ld-foot-logos img{height:34px;width:auto;filter:brightness(0) invert(1);opacity:.85}'
-    + '.ld-made{display:inline-flex;align-items:center;gap:8px;color:#9a9590;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}.ld-made img{height:18px;width:auto}'
+    + '.ld-made{display:inline-flex;align-items:center;gap:7px;color:#d9d5cd;font-size:14px;font-weight:500;letter-spacing:0;text-decoration:none;line-height:1}.ld-made img{height:20px;width:auto;display:block}.ld-made span{position:relative;top:2px}'
     + 'html.ld-no-story #shell{display:none!important}'
     + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}';
   // Runtime: header state, mobile menu, story hand-off. Runs after the narrative's script in the export.
@@ -9959,7 +9965,7 @@ function renderLandingList() {
 function renderLandingEditor() {
   var L = ldEnsure(), H = L.hero, html = '';
   if (LDSEL === 'head') {
-    html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Header and logo</div></div><div class="rs">'
+    html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Header and menu</div></div><div class="rs"><div class="st">Logo and menu</div>'
       + ldImage('Logo', 'land', 'logo', L.logo, 'PNG or SVG with a transparent background works best. On a dark hero it’s shown in white. Without a logo, the site title is used.')
       + '<div class="f"><label class="fl">Logo height (px)</label><input type="number" min="16" max="80" data-s="land" data-k="logoHeight" value="' + (+L.logoHeight || 34) + '"/></div>'
       + ldImage('Second logo', 'land', 'logo2', L.logo2, 'Optional: a partner, client or Turley logo shown beside the first, with a divider.')
@@ -9969,7 +9975,7 @@ function renderLandingEditor() {
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Show it in the menu</span><button class="tg' + (L.hysNav !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="hysNav"></button></div>'
       + '<p style="font-size:11px;line-height:1.55;color:var(--ghost)">The menu (top right) lists blocks you’ve given a menu label, then the narrative, then <b>Have your say</b> if a scene collects feedback.</p></div>';
   } else if (LDSEL === 'hero') {
-    html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Hero</div></div><div class="rs">'
+    html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Hero</div></div><div class="rs"><div class="st">Text and background</div>'
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Small label above the title</span><button class="tg' + (H.showTag !== false ? ' on' : '') + '" data-tag-s="hero"></button></div>'
       + (H.showTag !== false ? ldField('Label', 'hero', 'eyebrow', H.eyebrow, 'Public consultation') : '')
       + ldField('Title', 'hero', 'title', H.title, P.siteTitle || '')
@@ -9982,7 +9988,7 @@ function renderLandingEditor() {
       + (H.bg !== 'plain' ? '<div class="f"><label class="fl">Darken the background <span id="ld-ov-v">' + Math.round((H.overlay != null ? H.overlay : 0.45) * 100) + '%</span></label><input type="range" min="0" max="0.85" step="0.05" data-s="hero" data-k="overlay" data-num="1" value="' + (H.overlay != null ? H.overlay : 0.45) + '"/></div>' : '')
       + '</div>';
   } else if (LDSEL === 'foot') {
-    html = '<div class="rh"><div class="re">Site</div><div class="rt">Footer</div></div><div class="rs">'
+    html = '<div class="rh"><div class="re">Site</div><div class="rt">Footer</div></div><div class="rs"><div class="st">About and contact</div>'
       + ldArea('About', 'land', 'footer', L.footer, 'A line or two about the consultation and who is running it.', 4, LD_BODY_HINT)
       + ldField('Email', 'land', 'footEmail', L.footEmail, 'e.g. consultation@thesite.co.uk')
       + ldField('Phone', 'land', 'footPhone', L.footPhone, 'e.g. 0161 000 0000')
@@ -9990,12 +9996,12 @@ function renderLandingEditor() {
       + ldArea('Links', 'land', 'footLinks', L.footLinks, 'Privacy notice | https://…\nAccessibility | https://…', 3, 'One per line: the label, a bar ( | ), then the address. Your pages are listed automatically.')
       + '</div><div class="rs"><div class="st">Logos</div>'
       + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
-      + '</div><div class="rs"><div class="lr" style="margin-bottom:8px"><span class="ll">“Made with allto”</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
+      + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
       + (L.madeWith !== false ? ldField('Links to', 'land', 'madeWithUrl', L.madeWithUrl, 'Optional: an allto page') : '') + '</div>';
   } else if (LDSEL === 'page') {
     var pgE = ldPage();
     if (!pgE) { LDSEL = 'hero'; return renderLandingEditor(); }
-    html = '<div class="rh"><div class="re">Page</div><div class="rt">' + h(pgE.title || 'Page') + '</div></div><div class="rs">'
+    html = '<div class="rh"><div class="re">Page</div><div class="rt">' + h(pgE.title || 'Page') + '</div></div><div class="rs"><div class="st">Page</div>'
       + ldField('Title', 'page', 'title', pgE.title, 'e.g. Frequently asked questions')
       + '<div class="f"><label class="fl">Web address</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">#/</code><input type="text" data-s="page" data-k="slug" value="' + ldEsc(pgE.slug || ldSlug(pgE.title)) + '"/></div></div>'
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">In the menu</span><button class="tg' + (pgE.nav !== false ? ' on' : '') + '" data-flag-s="page" data-flag-k="nav"></button></div>'
@@ -10005,7 +10011,7 @@ function renderLandingEditor() {
     var b = ldBlock();
     if (!b) { setHTML('rpc', '<div class="es">Pick a part of the page to edit</div>'); return; }
     var t = LD_TYPES[b.type] || { label: b.type };
-    html = '<div class="rh"><div class="re">Landing block</div><div class="rt">' + h(t.label) + '</div></div><div class="rs">'
+    html = '<div class="rh"><div class="re">Landing block</div><div class="rt">' + h(t.label) + '</div></div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
       + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour']])
       + ldRange('Space above', 'spaceTop', b.spaceTop != null ? b.spaceTop : 112, 0, 320, 4, 'px') + ldRange('Space below', 'spaceBottom', b.spaceBottom != null ? b.spaceBottom : 112, 0, 320, 4, 'px')
