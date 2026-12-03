@@ -4031,8 +4031,15 @@ const placeDiagnostic = createPlaceDiagnostic({
     // Frame the red line with its surroundings, about three times over, in the map half of the screen (some 760 px).
     // Mapbox GL draws 512 px tiles: 78271.52 m a pixel at zoom 0 on the equator.
     const zoomSite = Math.min(17.5, Math.max(12, Math.log2((78271.52 * Math.cos((centre[1] * Math.PI) / 180) * 760) / (span * 3)))); 
+    // Place's model for Present: the study area and every building in it, at its height (nearest the site first).
+    const outer = (g: Polygon | MultiPolygon) => (g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((p) => p[0])) as number[][][];
+    const study = S.study ? outer(S.study.geometry)[0] : null;
+    const buildings = (S.model?.buildings || []).filter((b) => b.inStudy && b.h > 0).map((b) => ({
+      rings: outer(b.feature.geometry), h: b.h, minH: b.minH, site: b.inSite, listed: b.listed.length > 0, name: b.places[0] || '',
+      d: turf.distance(centre, b.ll, { units: 'meters' }),
+    }));
     const red = S.red ? (S.red.geometry.type === 'Polygon' ? (S.red.geometry.coordinates as number[][][])[0] : (S.red.geometry.coordinates as number[][][][])[0][0]) : null;
-    const p = await presentation(sections, figs, A.aspire, { red, centre, zoomSite, designations: S.designations, datasets: DATASETS }, S.place || '', mapboxgl.accessToken || '');
+    const p = await presentation(sections, figs, A.aspire, { red, centre, zoomSite, designations: S.designations, datasets: DATASETS, study, buildings }, S.place || '', mapboxgl.accessToken || '');
     localStorage.setItem(INCOMING_KEY, JSON.stringify(p));
     await ((window as any).alltoStore?.flush?.() ?? Promise.resolve());
     const url = Allto?.url ? Allto.url('present') : '../present/index.html';

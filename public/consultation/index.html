@@ -969,14 +969,17 @@ function migrateProject(data) {
 // from allto: Place ("present:project:incoming"). Same scenes, map and published site, nothing to answer.
 var PRESENTING = /[?&]mode=present\b/.test(location.search);
 var autoSaveKey = PRESENTING ? 'present:project' : 'consultation_builder_project';
-/** Settings a presentation takes from the consultation (token, map style, brand, type), not its content. */
-var PRESENT_SETTINGS = /^(mapbox|accent|paper|progress|font|typekit|h[1-6][A-Z]|p(Size|Weight|Color)$|company|client|app|accessibility|favicon|layout$|exportPassword$|seo)/;
+/** Settings a presentation takes from the consultation (token, brand, type), not its content or its dark map. */
+var PRESENT_MAP = { mapboxStyle: 'mapbox://styles/mapbox/light-v11', buildingColor: '#dcd9d2' };
+var PRESENT_SETTINGS = /^(mapboxToken$|accent|paper|progress|font|typekit|h[1-6][A-Z]|p(Size|Weight|Color)$|company|client|app|accessibility|favicon|layout$|exportPassword$|seo)/;
 function presentBase() {
   var b = JSON.parse(JSON.stringify(DEF));
   b.name = 'Presentation'; b.siteTitle = 'Presentation'; b.siteSubtitle = '';
   b.scenes = [{id:'s'+Date.now(),label:'The site',title:'The site',body:'<p>Add the story of the place here, scene by scene, or send a place appraisal from allto: Place.</p>',camera:{zoom:16,pitch:30,bearing:0,duration:2000,center:null},layers:{redline:true,context:false,constraints:false,buildings3d:true,orbit:false,buildings:true,feedback:false},codesignGroupId:null,questions:[]}];
   // Nothing is collected from viewers, so no cookie notice unless it is turned back on in Settings.
   b.markers = []; b.zones = []; b.codesignEnabled = false; b.feedbackEnabled = false; b.cookieBannerEnabled = false;
+  // A light map with light buildings, unlike the consultation's dark default (Settings > Map to change).
+  b.mapboxStyle = PRESENT_MAP.mapboxStyle; b.buildingColor = PRESENT_MAP.buildingColor; b.presentLook = 1;
   try {
     var c = JSON.parse(localStorage.getItem('consultation_builder_project') || 'null');
     if (c) Object.keys(c).forEach(function(k) { if (PRESENT_SETTINGS.test(k)) b[k] = c[k]; });
@@ -997,17 +1000,30 @@ if (PRESENTING) try {
     if (!hadOwn || confirm('Replace this presentation with the ' + incoming.scenes.length + ' scenes just sent from allto: Place? Its settings and style stay.')) {
       var base = presentBase();
       Object.keys(P).forEach(function(k) { if (PRESENT_SETTINGS.test(k)) base[k] = P[k]; });
+      // Keep a map style or building colour chosen here over the one Place sends.
+      var ownStyle = saved && P.presentLook && P.mapboxStyle, ownBld = saved && P.presentLook && P.buildingColor;
       var fallback = incoming.mapboxTokenFallback;
       ['source', 'sentAt', 'mapboxTokenFallback'].forEach(function(k) { delete incoming[k]; });
       P = Object.assign(base, incoming);
       if (!P.mapboxToken && fallback) P.mapboxToken = fallback;
+      if (ownStyle) P.mapboxStyle = ownStyle;
+      if (ownBld) P.buildingColor = ownBld;
+      P.presentLook = 1;
       window.__presentTookIn = incoming.scenes.length;
     }
     localStorage.removeItem('present:project:incoming');
     localStorage.setItem(autoSaveKey, JSON.stringify(P));
   }
 } catch(e) {}
-if (PRESENTING) { P.feedbackEnabled = false; P.codesignEnabled = false; }
+if (PRESENTING) {
+  P.feedbackEnabled = false; P.codesignEnabled = false;
+  // Presentations made before Present went light: move them onto the light map once.
+  if (!P.presentLook) {
+    if (!P.mapboxStyle || /dark/.test(P.mapboxStyle)) P.mapboxStyle = PRESENT_MAP.mapboxStyle;
+    if (!P.buildingColor || P.buildingColor === '#2a3a4a') P.buildingColor = PRESENT_MAP.buildingColor;
+    P.presentLook = 1;
+  }
+}
 // Migrate old projects - add any missing properties
 P = migrateProject(P);
 var AS = 0, AM = null, AZ = null, ALN = -1, AP = null;
@@ -6980,7 +6996,7 @@ function easingGraphSVG(name, curve) {
 }
 // Entrance styles. Each item can follow the default set in Settings or pick its own; "none" is stored
 // as animOff so the right-click "Don't animate" switch and this choice stay the same thing.
-var ANIM_STYLES = { line: [['draw', 'Draw on'], ['fade', 'Fade in']], marker: [['drop', 'Drop in'], ['fade', 'Fade in']], zone: [['fade', 'Fade in']] };
+var ANIM_STYLES = { line: [['draw', 'Draw on'], ['fade', 'Fade in']], marker: [['drop', 'Drop in'], ['fade', 'Fade in']], zone: [['fade', 'Fade in'], ['rise', 'Rise up (3D zones)']] };
 function animDefault(kind) { return kind === 'line' ? (P.animLineStyle || 'draw') : kind === 'marker' ? (P.animMarkerStyle || 'drop') : (P.animZoneStyle || 'none'); }
 function animMode(kind, it) { if (!it || it.animOff) return 'none'; return it.anim || animDefault(kind); }
 function animStyleName(kind, v) { var o = ANIM_STYLES[kind].filter(function(x) { return x[0] === v; })[0]; return o ? o[1] : 'None'; }
@@ -8626,7 +8642,7 @@ function updatePreview() {
   // (this sweep also covers p-props-ex below, same as it does p-bld's real building layer —
   // props only actually render once a scene's 3D Buildings/Orbit layer is switched on, matching
   // how they were asked for: little 3D objects alongside the 3D buildings, not a separate layer)
-  var _pShowBld = L.buildings3d||L.orbit;
+  var _pShowBld = (L.buildings3d||L.orbit) && !L.modelOnly; // modelOnly: only 3D zones stand up (a place appraisal's model)
   var _pOp = _pShowBld ? 0.85 : 0;
   var _pPageMp = !!(PP_PREVIEW && ((PP_PREVIEW.m.lightbox.pageMap || {}).mp || []).length);
   // "model" layers aren't fill-extrusion, so the opacity sweep below never touches this one —
@@ -10576,7 +10592,7 @@ function buildCfg() {
       // scene always did; one with a custom focal point gets its own fixed [lng,lat] baked
       // in instead, e.g. to zoom into a single floor plan on a co-design scene.
       + '    camera: { center:'+((sc.camera&&sc.camera.center)?JSON.stringify(sc.camera.center):'SITE_CENTRE')+', zoom:'+((sc.camera&&sc.camera.zoom)||14)+', pitch:'+((sc.camera&&sc.camera.pitch)||0)+', bearing:'+((sc.camera&&sc.camera.bearing)||0)+', duration:'+((sc.camera&&sc.camera.duration)||2000)+' },\n'
-      + '    layers: { redline:'+!!(sc.layers&&sc.layers.redline)+', context:'+!!(sc.layers&&sc.layers.context)+', constraints:'+!!(sc.layers&&sc.layers.constraints)+', buildings3d:'+!!(sc.layers&&sc.layers.buildings3d)+', orbit:'+!!(sc.layers&&sc.layers.orbit)+' }\n'
+      + '    layers: { redline:'+!!(sc.layers&&sc.layers.redline)+', context:'+!!(sc.layers&&sc.layers.context)+', constraints:'+!!(sc.layers&&sc.layers.constraints)+', buildings3d:'+!!(sc.layers&&sc.layers.buildings3d)+', orbit:'+!!(sc.layers&&sc.layers.orbit)+', modelOnly:'+!!(sc.layers&&sc.layers.modelOnly)+' }\n'
       + '  }';
   }).join(',\n');
 
@@ -11017,7 +11033,21 @@ function buildJS() {
 '    requestAnimationFrame(step);',
 '  }',
 '  var vis3d=visible.filter(function(f){return f.properties&&f.properties.render3d===true;});',
-'  if(map.getSource("con3d")) map.getSource("con3d").setData({type:"FeatureCollection",features:vis3d});',
+// 3D zones set to "rise" grow out of the ground when their scene brings them in, one after another in the order
+// they were drawn (a place appraisal's model sends them nearest the site first).
+'  var rising=anim&&ANIMATE_ENTRANCES?vis3d.filter(function(f){return f.properties.anim==="rise"&&!was[CONSTRAINTS.features.indexOf(f)];}):[];',
+'  var grownAt=function(k){var n=rising.length;return {type:"FeatureCollection",features:vis3d.map(function(f){var i=rising.indexOf(f);if(i<0)return f;var kk=Math.max(0,Math.min(1,(k*(1+0.6)-0.6*i/Math.max(1,n-1))));kk=EASE_FN(kk,ANIM_EASING,ANIM_EASING_CURVE);var b=+f.properties.base3d||0,h=+f.properties.height3d||0;return {type:"Feature",id:f.id,geometry:f.geometry,properties:Object.assign({},f.properties,{height3d:b+(h-b)*kk})};})};};',
+'  if(map.getSource("con3d")) map.getSource("con3d").setData(rising.length?grownAt(0):{type:"FeatureCollection",features:vis3d});',
+'  if(rising.length&&map.getSource("con3d")){',
+'    var g0=null,grow=function(ts){',
+'      if(mySess!==znAnimSess)return;',
+'      if(!g0)g0=ts;',
+'      var el=ts-g0-ANIM_DELAY,t=el<0?0:Math.min(1,el/Math.max(1400,ANIM_DURATION*2));',
+'      map.getSource("con3d").setData(t<1?grownAt(t):{type:"FeatureCollection",features:vis3d});',
+'      if(t<1)requestAnimationFrame(grow);',
+'    };',
+'    requestAnimationFrame(grow);',
+'  }',
 '  var visClip=visible.filter(function(f){return f.properties&&f.properties.clipMap===true;});',
 '  if(map.getSource("con-clip")) map.getSource("con-clip").setData({type:"FeatureCollection",features:visClip});',
 '}',
@@ -12188,10 +12218,11 @@ function buildJS() {
 '  sv("con-3d",L.constraints);sv("con-ex",L.constraints);zIds("con-f").forEach(function(id){sv(id,L.constraints);});zIds("con-s").forEach(function(id){sv(id,L.constraints);});',
 '  // Always restore con-ex opacity to data-driven (in case hideStyleExtrusions zeroed it)',
 '  // opacity is constant 0.85 - Standard style does not support data expressions for fill-extrusion-opacity',
-'  sv("bld",L.buildings3d||L.orbit);',
+// modelOnly (a place appraisal's model scenes): the map's own buildings stay off, so only the zones drawn in 3D stand up.
+'  sv("bld",(L.buildings3d||L.orbit)&&!L.modelOnly);',
 '  sv("props-ex",L.buildings3d||L.orbit);',
 '  sv("custom-models-layer",L.buildings3d||L.orbit);',
-'  var _showBld=L.buildings3d||L.orbit;',
+'  var _showBld=(L.buildings3d||L.orbit)&&!L.modelOnly;',
 '  if(_showBld){ showStyleExtrusions(); }',
 '  else{ hideStyleExtrusions(); setTimeout(hideStyleExtrusions,200); setTimeout(hideStyleExtrusions,600); }',
 '  setFbMarkersVisible(FB_SCENES.indexOf(idx)>=0);',
