@@ -6,27 +6,35 @@ import type { Blk, Module } from './appraisal';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-const FONT = "font-family:Arial,Helvetica,sans-serif;";
+const FONT = 'font-family:Arial,Helvetica,sans-serif;';
 const INK = '#1f2a2e', MUTED = '#5b6b70', RED = '#c8102e', RULE = '#d5dcde', TINT = '#f2f5f6', ASK = '#fff6d6';
-const P = `${FONT}font-size:14px;line-height:1.5;color:${INK};margin:0 0 10px;`;
-const NOTE = `${FONT}font-size:12px;line-height:1.45;color:${MUTED};font-style:italic;margin:0 0 10px;`;
-const H2 = `${FONT}font-size:17px;font-weight:bold;color:${INK};margin:26px 0 8px;padding-bottom:5px;border-bottom:2px solid ${RED};`;
-const H3 = `${FONT}font-size:14px;font-weight:bold;color:${INK};margin:16px 0 6px;`;
-const TABLE = `border-collapse:collapse;width:100%;margin:0 0 12px;${FONT}font-size:13px;`;
-const TD = `padding:6px 8px;border-top:1px solid ${RULE};border-bottom:1px solid ${RULE};vertical-align:top;color:${INK};${FONT}font-size:13px;line-height:1.4;`;
-const TH = `${TD}background:${TINT};font-weight:bold;text-align:left;`;
 
-/** One block of evidence as email-safe HTML. */
+// Outlook (Word underneath) drops margins and type set on paragraphs when an email is pasted in, but keeps what is
+// set on table cells. So every heading and paragraph is its own cell, styled there and again on a span inside it, and
+// space between them comes from spacer rows of a fixed height.
+const span = (style: string, html: string) => `<span style="${FONT}${style}">${html}</span>`;
+const cell = (style: string, inner: string, html: string) => `<tr><td style="${FONT}${style}">${span(inner, html)}</td></tr>`;
+const gap = (px: number) => `<tr><td style="height:${px}px;line-height:${px}px;font-size:1px;mso-line-height-rule:exactly;">&nbsp;</td></tr>`;
+const TYPE = { body: `font-size:15px;line-height:23px;color:${INK};`, note: `font-size:13px;line-height:20px;color:${MUTED};font-style:italic;`, h3: `font-size:16px;line-height:22px;font-weight:bold;color:${INK};`, h2: `font-size:19px;line-height:26px;font-weight:bold;color:${INK};` };
+const para = (html: string) => cell(`${TYPE.body}padding:0 0 12px 0;`, TYPE.body, html);
+const note = (html: string) => cell(`${TYPE.note}padding:0 0 12px 0;`, TYPE.note, html);
+const h3 = (html: string) => gap(10) + cell(`${TYPE.h3}padding:0 0 10px 0;`, TYPE.h3, html);
+const h2 = (html: string) => gap(26) + cell(`${TYPE.h2}padding:0 0 8px 0;border-bottom:2px solid ${RED};`, TYPE.h2, html) + gap(14);
+const TD = `${FONT}font-size:14px;line-height:21px;color:${INK};padding:9px 12px;border-bottom:1px solid ${RULE};vertical-align:top;`;
+const TH = `${TD}background:${TINT};font-weight:bold;text-align:left;`;
+const grid = (rows: string) => `<tr><td style="padding:0 0 16px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;border-top:1px solid ${RULE};">${rows}</table></td></tr>`;
+
+/** One block of evidence as rows of the email's table. */
 export function blkEmail(b: Blk): string {
-  if (b.k === 'p') return `<p style="${P}">${esc(b.t)}</p>`;
-  if (b.k === 'note' || b.k === 'see') return `<p style="${NOTE}">${esc(b.t)}</p>`;
-  if (b.k === 'h') return `<p style="${H3}">${esc(b.t)}</p>`;
+  if (b.k === 'p') return para(esc(b.t));
+  if (b.k === 'note' || b.k === 'see') return note(esc(b.t));
+  if (b.k === 'h') return h3(esc(b.t));
   if (b.k === 'facts') {
     const rows = b.rows.filter(([, v]) => v && v !== '–');
-    return rows.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="${TABLE}">${rows.map(([k, v]) => `<tr><td style="${TH}width:34%;">${esc(k)}</td><td style="${TD}">${esc(v)}</td></tr>`).join('')}</table>` : '';
+    return rows.length ? grid(rows.map(([k, v]) => `<tr><td width="34%" style="${TH}width:34%;">${span('font-weight:bold;', esc(k))}</td><td style="${TD}">${esc(v)}</td></tr>`).join('')) : '';
   }
-  if (b.k === 'table') return `<table cellpadding="0" cellspacing="0" style="${TABLE}"><tr>${b.head.map((h, i) => `<th style="${TH}${b.widths?.[i] ? `width:${b.widths[i]}%;` : ''}">${esc(h)}</th>`).join('')}</tr>${b.rows.map((r) => `<tr>${r.map((x) => `<td style="${TD}">${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
-  if (b.k === 'bullets') return `<ul style="margin:0 0 10px;padding-left:20px;">${b.items.map((x) => `<li style="${P}margin:0 0 4px;">${esc(x)}</li>`).join('')}</ul>`;
+  if (b.k === 'table') return grid(`<tr>${b.head.map((h, i) => `<td${b.widths?.[i] ? ` width="${b.widths[i]}%"` : ''} style="${TH}">${span('font-weight:bold;', esc(h))}</td>`).join('')}</tr>${b.rows.map((r) => `<tr>${r.map((x) => `<td style="${TD}">${esc(x)}</td>`).join('')}</tr>`).join('')}`);
+  if (b.k === 'bullets') return b.items.map((x) => cell(`${TYPE.body}padding:0 0 8px 14px;`, TYPE.body, `•&nbsp;&nbsp;${esc(x)}`)).join('') + gap(4);
   return '';
 }
 
@@ -36,35 +44,40 @@ export interface ServiceEmail {
   glance: [string, string][]; evidence: Module[]; landstack: boolean;
 }
 
-/** The section as an email body (HTML) and its subject line. */
+const lines = (s: string) => s.split(/\n+/).map((x) => x.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean);
+
+/** The section as an email body (HTML), its subject line and a plain-text version. */
 export function serviceEmail(e: ServiceEmail): { subject: string; html: string; text: string } {
   const subject = `${e.project}: place appraisal, ${e.service} input`;
   const ask = e.questions.length
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:0 0 6px;"><tr><td style="background:${ASK};padding:14px 16px;border-left:4px solid ${RED};">
-        <p style="${P}font-weight:bold;margin:0 0 8px;">What we need from ${esc(e.service)}</p>
-        <ol style="margin:0;padding-left:20px;">${e.questions.map((q) => `<li style="${P}margin:0 0 6px;">${esc(q)}</li>`).join('')}</ol>
-      </td></tr></table>`
+    ? `<tr><td style="background:${ASK};border-left:5px solid ${RED};padding:18px 20px 10px 20px;${FONT}">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+          ${cell(`${TYPE.h3}padding:0 0 12px 0;`, TYPE.h3, `What we need from ${esc(e.service)}`)}
+          ${e.questions.map((q, i) => `<tr><td style="${FONT}${TYPE.body}padding:0 0 12px 0;">${span(TYPE.body, `<b>${i + 1}.</b>&nbsp;&nbsp;${esc(q)}`)}</td></tr>`).join('')}
+        </table></td></tr>`
     : '';
-  const input = e.input.trim()
-    ? `<p style="${H2}">What we have so far</p>${e.input.split(/\n+/).map((x) => x.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).map((x) => `<p style="${P}">${esc(x)}</p>`).join('')}`
-    : '';
-  const html = `<div style="max-width:680px;${FONT}color:${INK};">
-    <p style="${FONT}font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${RED};margin:0 0 4px;">Place appraisal · ${esc(e.service)}</p>
-    <p style="${FONT}font-size:22px;font-weight:bold;color:${INK};margin:0 0 4px;line-height:1.2;">${esc(e.project)}</p>
-    <p style="${FONT}font-size:13px;color:${MUTED};margin:0 0 18px;">${esc([e.type, e.client && `for ${e.client}`, e.lead && `${e.service} lead: ${e.lead}`].filter(Boolean).join(' · '))}</p>
-    ${ask}
-    ${e.ambition.trim() ? `<p style="${H2}">The ambition</p>${e.ambition.split(/\n+/).filter((x) => x.trim()).map((x) => `<p style="${P}">${esc(x.trim())}</p>`).join('')}` : ''}
-    ${e.glance.length ? `<p style="${H2}">The site at a glance</p>${blkEmail({ k: 'facts', rows: e.glance })}` : ''}
-    ${input}
-    ${e.evidence.length ? `<p style="${H2}">The evidence</p><p style="${NOTE}">From allto’s analysis of the site: a starting point to check, not a conclusion.</p>` : ''}
-    ${e.evidence.map((m) => `<p style="${H3}font-size:15px;margin-top:20px;">${esc(m.title)}</p>${m.blocks.map(blkEmail).join('')}`).join('')}
-    <p style="${NOTE}margin-top:24px;border-top:1px solid ${RULE};padding-top:10px;">Internal: for the place team.${e.landstack ? ' Landstack figures are licensed for internal use; check before using them in client documents.' : ''}</p>
-  </div>`;
+  const meta = [e.type, e.client && `for ${e.client}`, e.lead && `${e.service} lead: ${e.lead}`].filter(Boolean).join('&nbsp;&nbsp;·&nbsp;&nbsp;');
+  const rows = [
+    cell(`font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${RED};padding:0 0 6px 0;`, `font-size:12px;font-weight:bold;letter-spacing:1px;color:${RED};`, `PLACE APPRAISAL&nbsp;&nbsp;·&nbsp;&nbsp;${esc(e.service.toUpperCase())}`),
+    cell(`font-size:26px;line-height:32px;font-weight:bold;color:${INK};padding:0 0 8px 0;`, `font-size:26px;font-weight:bold;color:${INK};`, esc(e.project)),
+    meta ? cell(`font-size:14px;line-height:21px;color:${MUTED};padding:0 0 4px 0;`, `font-size:14px;color:${MUTED};`, meta.split('&nbsp;&nbsp;·&nbsp;&nbsp;').map(esc).join('&nbsp;&nbsp;·&nbsp;&nbsp;')) : '',
+    gap(22),
+    ask,
+    e.ambition.trim() ? h2('The ambition') + lines(e.ambition).map((x) => para(esc(x))).join('') : '',
+    e.glance.length ? h2('The site at a glance') + blkEmail({ k: 'facts', rows: e.glance }) : '',
+    e.input.trim() ? h2('What we have so far') + lines(e.input).map((x) => para(esc(x))).join('') : '',
+    e.evidence.length ? h2('The evidence') + note('From allto’s analysis of the site: a starting point to check, not a conclusion.') : '',
+    ...e.evidence.map((m) => gap(8) + cell(`${TYPE.h3}font-size:17px;padding:0 0 10px 0;`, `${TYPE.h3}font-size:17px;`, esc(m.title)) + m.blocks.map(blkEmail).join('')),
+    gap(24),
+    cell(`${TYPE.note}border-top:1px solid ${RULE};padding:12px 0 0 0;`, TYPE.note, `Internal: for the place team.${e.landstack ? ' Landstack figures are licensed for internal use; check before using them in client documents.' : ''}`),
+  ];
+  const html = `<table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;max-width:680px;${FONT}color:${INK};">${rows.join('')}</table>`;
   const text = [
     `${e.project}: place appraisal, ${e.service}`,
     e.questions.length ? `\nWHAT WE NEED FROM ${e.service.toUpperCase()}\n${e.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}` : '',
     e.ambition.trim() ? `\nTHE AMBITION\n${e.ambition.trim()}` : '',
     e.glance.length ? `\nTHE SITE AT A GLANCE\n${e.glance.map(([k, v]) => `${k}: ${v}`).join('\n')}` : '',
+    e.input.trim() ? `\nWHAT WE HAVE SO FAR\n${e.input.trim()}` : '',
     ...e.evidence.map((m) => `\n${m.title.toUpperCase()}\n${m.blocks.map(blkText).filter(Boolean).join('\n')}`),
     '\nInternal: for the place team.',
   ].filter(Boolean).join('\n');
