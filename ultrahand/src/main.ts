@@ -4053,7 +4053,8 @@ const placeDiagnostic = createPlaceDiagnostic({
         walk: lastWalkFC ? { fc: lastWalkFC, colours: walkStyle.colours, on: BANDS.filter((_, i) => walkStyle.on[i]), limit: WALK_LIMIT } : null,
         walkAreas: S.walk.features.length ? S.walk : null,
       },
-    }, S.place || '', mapboxgl.accessToken || '', A.presentEvidence === 'open' ? 'open' : 'dropdown');
+    }, S.place || '', mapboxgl.accessToken || '', A.presentEvidence === 'open' ? 'open' : 'dropdown',
+      (A.order || Object.keys(A.services)).filter((id) => A.services[id]?.on).map((id) => ({ name: A.services[id].lead || '', role: `${A.services[id].name} lead` })));
     localStorage.setItem(INCOMING_KEY, JSON.stringify(p));
     await ((window as any).alltoStore?.flush?.() ?? Promise.resolve());
     const url = Allto?.url ? Allto.url('present') : '../present/index.html';

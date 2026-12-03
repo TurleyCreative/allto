@@ -218,7 +218,7 @@ const pointOf = (f: Feature): number[] | null => {
 };
 
 /** The presentation, in the consultation editor's project format (only the parts that differ from its defaults). */
-export async function presentation(sections: Section[], figs: Partial<Record<FigureKind, Figure>>, a: { project: string; client: string; type: string }, geo: PresentGeo, place: string, token = '', mode: EvidenceMode = 'dropdown') {
+export async function presentation(sections: Section[], figs: Partial<Record<FigureKind, Figure>>, a: { project: string; client: string; type: string }, geo: PresentGeo, place: string, token = '', mode: EvidenceMode = 'dropdown', contacts: { name: string; role: string }[] = []) {
   const pics = new Map<FigureKind, string>();
   for (const [k, f] of Object.entries(figs) as [FigureKind, Figure][]) pics.set(k, await jpeg(f));
   const stamp = Date.now().toString(36);
@@ -322,6 +322,12 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
       scenes: modelScenes, codesignGroupId: null, lightbox: lb, coordinates: bz(r), groupId: gid, showInDrawer: false, anim: 'rise',
     })));
   }
+  // The last scene: key contacts on the right in place of the map, starting from the service leads named in the wizard.
+  const people = contacts.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), role: c.role, org: '', email: '', phone: '', photo: '' }));
+  const kc = { heading: 'Key contacts', intro: 'The team behind this place appraisal, and who to speak to about each part of it.', people: people.length ? people : [{ name: '', role: '', org: '', email: '', phone: '', photo: '' }] };
+  const last = scenes.find((sc) => sections[sc._i]?.id === 'next');
+  if (last) Object.assign(last, { panel: 'contacts', contacts: kc });
+  else scenes.push(Object.assign(sceneOf({ id: 'contacts', kicker: 'Contacts', title: 'Key contacts', blocks: [], figs: [], map: { view: 'site', layers: [] } }, sections.length - 1), { panel: 'contacts', contacts: kc, body: '<p>Get in touch with the team.</p>' }));
   scenes.forEach((sc) => delete (sc as any)._i);
   return {
     name: `${a.project} place appraisal`,

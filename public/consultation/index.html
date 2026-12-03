@@ -612,6 +612,40 @@ function renderStaticIcons(root) {
 }
 
 // ── IMAGE UPLOAD (compress + embed as data URI) ──────
+// ── KEY CONTACTS: a scene can show a page of contacts on the right instead of the map (sc.panel = 'contacts',
+// sc.contacts = { heading, intro, people: [{ name, role, org, email, phone, photo }] }). Built here, shown the same
+// in the editor's preview and the published site.
+var KC_CSS = '.kc{position:absolute;inset:0;z-index:16;background:var(--paper,#f8f6f1);color:var(--ink,#0f0e0d);overflow:auto;display:flex;align-items:center;justify-content:center;padding:56px 48px;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;font-family:var(--f-body,inherit)}'
+  + '.kc.on{opacity:1;visibility:visible}'
+  + '.kc-in{width:100%;max-width:780px}'
+  + '.kc-tag{display:inline-flex;align-items:center;gap:10px;font-size:9px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:18px}.kc-tag i{width:8px;height:8px;border-radius:50%;background:var(--accent,#c0392b)}.kc-tag span{opacity:.7}'
+  + '.kc h2{font-size:clamp(26px,3vw,38px);font-weight:700;line-height:1.1;margin:0 0 12px}'
+  + '.kc-intro{font-size:15px;line-height:1.7;color:#3a3733;margin:0 0 26px;max-width:560px}'
+  + '.kc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}'
+  + '.kc-card{display:flex;gap:14px;align-items:flex-start;padding:18px;background:#fff;border:1px solid rgba(15,14,13,.1);border-radius:6px}'
+  + '.kc-card img,.kc-card .kc-av{width:60px;height:60px;border-radius:50%;object-fit:cover;flex:none}'
+  + '.kc-card b{display:block;font-size:16px;font-weight:600;line-height:1.25;margin:2px 0 4px}'
+  + '.kc-card span{display:block;font-size:13px;line-height:1.45;color:#4a4845}.kc-card .kc-org{color:#8a8680}'
+  + '.kc-card .kc-av{display:flex;align-items:center;justify-content:center;background:var(--accent,#c0392b);color:#fff;font-style:normal;font-weight:600;font-size:19px;line-height:1;letter-spacing:.02em}'
+  + '.kc-card a{display:block;font-size:13px;line-height:1.5;color:var(--ink,#0f0e0d);text-decoration:underline;text-underline-offset:3px;word-break:break-word;margin-top:6px}.kc-card a+a{margin-top:0}'
+  + '.kc-empty{font-size:13px;color:#8a8680}'
+  + '@media(max-width:768px){.kc{padding:28px 20px;align-items:flex-start}.kc-grid{grid-template-columns:1fr}}';
+function kcPeople(c) { return ((c && c.people) || []).filter(function(p) { return p && (p.name || p.role || p.email); }); }
+/** The inside of a scene's contacts panel. */
+function contactsHTML(c) {
+  c = c || {};
+  var initials = function(n) { return String(n || '?').trim().split(/\s+/).map(function(w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; };
+  var people = kcPeople(c);
+  return '<div class="kc-in"><div class="kc-tag"><i></i><span>' + h(c.kicker || 'Get in touch') + '</span></div>'
+    + '<h2>' + h(c.heading || 'Key contacts') + '</h2>' + (c.intro ? '<p class="kc-intro">' + h(c.intro) + '</p>' : '')
+    + (people.length ? '<div class="kc-grid">' + people.map(function(p) {
+        return '<div class="kc-card">' + (p.photo ? '<img src="' + h(p.photo) + '" alt="">' : '<i class="kc-av" aria-hidden="true">' + h(initials(p.name)) + '</i>')
+          + '<div><b>' + h(p.name || '') + '</b>' + (p.role ? '<span>' + h(p.role) + '</span>' : '') + (p.org ? '<span class="kc-org">' + h(p.org) + '</span>' : '')
+          + (p.email ? '<a href="mailto:' + h(p.email) + '">' + h(p.email) + '</a>' : '') + (p.phone ? '<a href="tel:' + h(String(p.phone).replace(/[^+\d]/g, '')) + '">' + h(p.phone) + '</a>' : '') + '</div></div>';
+      }).join('') + '</div>' : '<p class="kc-empty">Add people in the scene editor: Right-hand side, Key contacts.</p>')
+    + '</div>';
+}
+
 function imageUploadRowHTML(fieldId) {
   return '<div style="display:flex;align-items:center;gap:8px;margin-top:6px">'
     + '<label class="btn btn-g btn-ic" style="cursor:pointer;font-size:11px;padding:6px 12px">'+lucideSVG('upload',12,'currentColor')+'Upload image<input type="file" id="'+fieldId+'-upload" accept="image/*" style="display:none"/></label>'
@@ -3629,6 +3663,28 @@ function renderRightPanel() {
       + '</div>';
   }
   html += '</div>';
+  // Right-hand side: the map, or a page of key contacts in its place.
+  var kc = sc.contacts || {};
+  html += '<div class="rs"><div class="st">Right-hand side' + infoBtn('What fills the right of the screen on this scene: the map, or a page of key contacts (name, role, organisation, email, phone and photo) in its place. Useful as the last scene.') + '</div>'
+    + '<div class="f"><select id="sc-panel"><option value="">Map</option><option value="contacts"' + (sc.panel === 'contacts' ? ' selected' : '') + '>Key contacts</option></select></div>';
+  if (sc.panel === 'contacts') {
+    html += fld('Heading', 'sc-kc-heading', h(kc.heading || 'Key contacts'))
+      + '<div class="f"><label class="fl">Introduction</label><textarea id="sc-kc-intro" style="min-height:54px" placeholder="Who to talk to about what.">' + h(kc.intro || '') + '</textarea></div>';
+    (kc.people || []).forEach(function(pp, pi) {
+      html += '<div style="padding:10px;border:1px solid var(--border2);border-radius:8px;margin-bottom:8px">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:11px;color:var(--ghost)">Contact ' + (pi + 1) + '</span>'
+        + '<span style="display:flex;gap:4px"><button type="button" class="ib kc-up" data-pi="' + pi + '" aria-label="Move contact ' + (pi + 1) + ' up"' + (pi ? '' : ' disabled') + '>' + lucideSVG('chevron-up', 12, 'currentColor') + '</button>'
+        + '<button type="button" class="ib d kc-del" data-pi="' + pi + '" aria-label="Remove contact ' + (pi + 1) + '">' + lucideSVG('x', 12, 'currentColor') + '</button></span></div>'
+        + ['name', 'role', 'org', 'email', 'phone'].map(function(k) {
+            var lab = { name: 'Name', role: 'Role', org: 'Organisation', email: 'Email', phone: 'Phone' }[k];
+            return '<div class="f" style="margin-bottom:6px"><label class="fl">' + lab + '</label><input type="text" class="kc-f" data-pi="' + pi + '" data-k="' + k + '" value="' + h(pp[k] || '') + '"/></div>';
+          }).join('')
+        + '<div class="f" style="margin-bottom:0"><label class="fl">Photo</label><input type="text" id="sc-kc-photo-' + pi + '" class="kc-f" data-pi="' + pi + '" data-k="photo" value="' + h(pp.photo && pp.photo.indexOf('data:') !== 0 ? pp.photo : '') + '" placeholder="' + (pp.photo && pp.photo.indexOf('data:') === 0 ? 'Uploaded image' : 'https://…') + '"/>' + imageUploadRowHTML('sc-kc-photo-' + pi) + '</div>'
+        + '</div>';
+    });
+    html += '<button type="button" class="btn btn-g" id="sc-kc-add" style="width:100%">+ Add a contact</button>';
+  }
+  html += '</div>';
   html += '<div class="rs"><div class="st">Visible Layers</div><div class="lt">';
   html += lyr('sc-l-redline','Red Line Boundary', sc.layers.redline);
   html += lyr('sc-l-context','Context Markers', sc.layers.context);
@@ -3827,6 +3883,28 @@ function renderRightPanel() {
   bindTg('sc-l-redline', function(v) { P.scenes[AS].layers.redline=v; updatePreview(); });
   bindTg('sc-l-context', function(v) { P.scenes[AS].layers.context=v; updatePreview(); });
   bindTg('sc-l-constraints', function(v) { P.scenes[AS].layers.constraints=v; updatePreview(); });
+  // Right-hand side and the contacts builder
+  var scPanel = el('sc-panel');
+  if (scPanel) scPanel.addEventListener('change', function() {
+    var s2 = P.scenes[AS];
+    s2.panel = this.value || undefined;
+    if (s2.panel === 'contacts' && !s2.contacts) s2.contacts = { heading: 'Key contacts', intro: '', people: [{ name: '', role: '', org: '', email: '', phone: '', photo: '' }] };
+    markDirty(); renderRightPanel(); updatePreview();
+  });
+  var kcSet = function(fn) { var s2 = P.scenes[AS]; s2.contacts = s2.contacts || { people: [] }; s2.contacts.people = s2.contacts.people || []; fn(s2.contacts); markDirty(); refreshKC(); };
+  bindInput('sc-kc-heading', function(v) { kcSet(function(c) { c.heading = v; }); });
+  var kcIntro = el('sc-kc-intro');
+  if (kcIntro) kcIntro.addEventListener('input', function() { var v = this.value; kcSet(function(c) { c.intro = v; }); });
+  document.querySelectorAll('.kc-f').forEach(function(inp) {
+    inp.addEventListener('input', function() { var pi = +this.dataset.pi, k = this.dataset.k, v = this.value; kcSet(function(c) { c.people[pi][k] = v; }); });
+  });
+  ((P.scenes[AS].contacts || {}).people || []).forEach(function(pp, pi) {
+    bindImageUpload('sc-kc-photo-' + pi, 320, function(uri) { kcSet(function(c) { c.people[pi].photo = uri; }); renderRightPanel(); });
+  });
+  document.querySelectorAll('.kc-del').forEach(function(b) { b.addEventListener('click', function() { var pi = +this.dataset.pi; kcSet(function(c) { c.people.splice(pi, 1); }); renderRightPanel(); }); });
+  document.querySelectorAll('.kc-up').forEach(function(b) { b.addEventListener('click', function() { var pi = +this.dataset.pi; kcSet(function(c) { var x = c.people.splice(pi, 1)[0]; c.people.splice(pi - 1, 0, x); }); renderRightPanel(); }); });
+  var kcAdd = el('sc-kc-add');
+  if (kcAdd) kcAdd.addEventListener('click', function() { kcSet(function(c) { c.people.push({ name: '', role: '', org: '', email: '', phone: '', photo: '' }); }); renderRightPanel(); });
   (P.dataLayers||[]).forEach(function(dl, di) {
     var t = el('sc-dl-'+di); if (!t) return;
     t.addEventListener('click', function() {
@@ -8634,7 +8712,21 @@ function znGJ() { return {type:'FeatureCollection',features:zonesForMap().map(fu
 
 function ps(id,v) { if(pMap&&pMap.getLayer(id))pMap.setLayoutProperty(id,'visibility',v?'visible':'none'); }
 
+/** The contacts panel over the preview map, on scenes that have one. */
+function refreshKC() {
+  var mp = el('mp'); if (!mp) return;
+  if (!el('kc-style')) { var st = document.createElement('style'); st.id = 'kc-style'; st.textContent = KC_CSS; document.head.appendChild(st); }
+  var box = el('p-kc');
+  if (!box) { box = document.createElement('div'); box.id = 'p-kc'; box.className = 'kc'; mp.appendChild(box); }
+  var sc = P.scenes[AS];
+  var on = !!(sc && sc.panel === 'contacts');
+  box.style.background = P.paperColor || '#f8f6f1';
+  box.style.setProperty('--accent', P.accentColor || '#c0392b'); // the presentation's accent, not the editor's
+  if (on) box.innerHTML = contactsHTML(sc.contacts);
+  box.classList.toggle('on', on);
+}
 function updatePreview() {
+  refreshKC();
   if (!pMap) return;
   // While a new source (an image overlay, say) loads, the style reads as not loaded; 'style.load' has
   // already fired by then, so wait for the map to settle instead.
@@ -9995,6 +10087,7 @@ function buildMapPanel() {
     + '    <button class="map-btn" id="orbit-btn" onclick="toggleOrbit()" style="display:none">&#9208; Pause Orbit</button>\n'
     + '    <button class="map-btn" id="reset-scene-btn" onclick="resetToScene()">Reset Scene</button>\n'
     + '  </div>\n'
+    + '  <div id="kc-panel" class="kc" aria-live="polite"></div>\n'
     + '  <div id="map-loading"><div class="loading-ring"></div><p>Loading map\u2026</p></div>\n'
     + '  <div id="token-notice" style="display:none"></div>\n'
     + '  <div id="lb-overlay">'+'<div id="lb-box" role="dialog" aria-modal="true">'+'<div id="lb-content"></div></div>'+'<div id="lb-stem"></div></div>\n'
@@ -10731,6 +10824,8 @@ function buildCfg() {
     'var FB_VOTE_UP_ICON = ' + JSON.stringify(P.feedbackVoteUpIcon||'thumbs-up') + ';',
     'var FB_VOTE_DOWN_ICON = ' + JSON.stringify(P.feedbackVoteDownIcon||'thumbs-down') + ';',
     'var SCENES = [\n' + scenes + '\n];',
+    // Scenes that show key contacts in place of the map: their panels, by scene index.
+    'var SCENE_CONTACTS = ' + JSON.stringify(P.scenes.reduce(function(o, sc, i) { if (sc.panel === 'contacts') o[i] = contactsHTML(sc.contacts); return o; }, {})).replace(/<\//g, '<\\/') + ';',
     'var PROGRESS_COLS = ' + JSON.stringify(P.scenes.map(function(sc, i) { return sc.tagColor || SCENE_TAG_COLORS[i % SCENE_TAG_COLORS.length]; })) + ';',
     'var SCENE_LABELS = [' + labels + '];',
     'var LINES=['+lnData.join(',')+'];',
@@ -12241,6 +12336,7 @@ function buildJS() {
 '  if(_pp)closeProsePage(true);',
 '  var _pf=document.getElementById("progress-fill");if(_pf&&PROGRESS_COLS[idx])_pf.style.background=PROGRESS_COLS[idx];',
 '  if(anim===undefined)anim=true;',
+'  var kcp=document.getElementById("kc-panel");if(kcp){var kch=SCENE_CONTACTS[idx];if(kch){kcp.innerHTML=kch;kcp.classList.add("on");}else kcp.classList.remove("on");}',
 '  var sc=SCENES[idx];if(!sc||!map)return;',
 '  closeLightbox();',
 '  document.querySelectorAll(".mapboxgl-popup").forEach(function(e){e.remove();});',
@@ -13135,6 +13231,7 @@ function buildCSS() {
 + '#progress-fill{height:100%;background:var(--accent);width:0%;transition:width .25s,background-color .4s}'
 + '#map-panel{flex:1;height:100vh;height:100dvh;position:relative}'
 + '#map{width:100%;height:100%}'
++ KC_CSS
 + '#map-label{position:absolute;top:20px;left:24px;height:auto;background:rgba(15,14,13,.82);backdrop-filter:blur(8px);padding:12px 18px;border-radius:4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#e8e4dd;pointer-events:none;border-top:2px solid var(--accent)}'
 + '#map-controls{position:absolute;bottom:28px;right:16px;display:flex;flex-direction:column;gap:8px}'
 + '.map-btn{background:rgba(248,246,241,.92);backdrop-filter:blur(6px);border:1px solid var(--mid);padding:8px 14px;font-family:var(--f-body);font-size:10px;letter-spacing:.1em;color:var(--ink);border-radius:4px;cursor:pointer;text-transform:uppercase;transition:background .18s}'
