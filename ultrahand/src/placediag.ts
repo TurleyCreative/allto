@@ -341,6 +341,10 @@ export function createPlaceDiagnostic(opts: {
 
   async function captureAll(only?: FigureKind[]) {
     const want = (only ?? FIGURES.map((f) => f.id)).filter((k) => A!.figures[k]);
+    // Walking reach wanted but not yet worked out: work it out from the site first, so it is never left out.
+    if (want.includes('walk') && !opts.context()?.walkingReach) {
+      try { await opts.run.walk(); } catch (e) { console.warn('Walking reach could not be worked out', e); }
+    }
     for (const k of want) {
       if (k === 'axo') {
         const svg = opts.axoSVG();

@@ -128,6 +128,7 @@ export interface PresentGeo {
   layers?: {
     plan: FeatureCollection | null; imd: FeatureCollection | null; imdColours: string[]; flood: string;
     walk: { fc: FeatureCollection; colours: string[]; on: number[]; limit: number } | null; walkAreas: FeatureCollection | null;
+    pois?: FeatureCollection | null; // stations, stops and everyday places, as Place shows them
   };
 }
 
@@ -321,6 +322,15 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
         { type: 'line', paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [3, 2] } },
       ] });
     }
+  }
+  // Stations, bus stops and everyday places, as Place draws them, on the scene about movement and access: stations
+  // larger and named, bus stops small and grey, shops, schools, health and parks in their own colours.
+  if (geo.layers?.pois?.features.length) {
+    const on = scenes.filter((sc) => sc.id === `pa-${sections[sc._i].id}-${stamp}` && sections[sc._i].blocks.some((b) => b.k === 'h' && b.t === 'Movement and access')).map((sc) => sc.id);
+    if (on.length) dataLayers.push({ id: `pa-dl-pois-${stamp}`, name: 'Stations, stops and everyday places (from Place)', scenes: on, popup: 'name', source: { type: 'geojson', data: geo.layers.pois }, layers: [
+      { type: 'circle', paint: { 'circle-radius': ['match', ['get', 'cat'], 'rail', 6, 'bus', 3, 3.5], 'circle-color': ['match', ['get', 'cat'], 'rail', '#141414', 'bus', '#555', 'shop', '#f08a1c', 'school', '#2b7bb9', 'health', '#c0392b', 'park', '#3f8f3f', '#888'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } },
+      { type: 'symbol', filter: ['==', ['get', 'cat'], 'rail'], layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'] }, paint: { 'text-color': '#141414', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } },
+    ] });
   }
   // The model's zones: each building in the study area at its height, rising in nearest the site first, and a pale
   // wash over everything outside the study area. Grouped, so the editor lists them as one item.

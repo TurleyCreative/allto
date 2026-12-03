@@ -26,7 +26,7 @@ import { sectionSVG, type SectionPoint } from './section';
 import { fetchPeople, IMD_COLOURS, type People } from './people';
 import { USES, useOf, heightOf, footprintOf, giaOf, totals as massTotals, blocksGeoJSON, newBlock, DEFAULT_ASSUMPTIONS, type Block, type Use } from './massing';
 import { buildModel, modelGeoJSON, GREEN, type SiteModel, type Bldg } from './model';
-import { fetchPois, fetchBuildingAt, reverseGeocode, type Poi } from './osm';
+import { fetchPois, fetchBuildingAt, reverseGeocode, CAT_LABEL, type Poi } from './osm';
 import { renderAxo, groundLayers, LOOK, ROAD_WIDTH_M, type AxoBuilding, type GroundPolys, type GroundLines } from './axo';
 import { openPassport, useLabel } from './passport';
 import { layoutAtlas, translateFeature, ease, type AtlasLayout } from './atlas';
@@ -4052,6 +4052,7 @@ const placeDiagnostic = createPlaceDiagnostic({
         flood: ROFSW_TILES,
         walk: lastWalkFC ? { fc: lastWalkFC, colours: walkStyle.colours, on: BANDS.filter((_, i) => walkStyle.on[i]), limit: WALK_LIMIT } : null,
         walkAreas: S.walk.features.length ? S.walk : null,
+        pois: S.pois.length ? { type: 'FeatureCollection', features: S.pois.map((q) => ({ type: 'Feature', properties: { cat: q.cat, name: q.name || CAT_LABEL[q.cat] || '', kind: CAT_LABEL[q.cat] || '' }, geometry: { type: 'Point', coordinates: [+q.lon.toFixed(6), +q.lat.toFixed(6)] } })) } : null,
       },
     }, S.place || '', mapboxgl.accessToken || '', A.presentEvidence === 'open' ? 'open' : 'dropdown',
       (A.order || Object.keys(A.services)).filter((id) => A.services[id]?.on).map((id) => ({ name: A.services[id].lead || '', role: `${A.services[id].name} lead` })));
