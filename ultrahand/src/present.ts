@@ -47,7 +47,7 @@ function body(s: Section, figs: Partial<Record<FigureKind, Figure>>, pics: Map<F
   // The team's conclusions up front; how they got there, and the data, a click away.
   const ev = tidy(evidence.join(''));
   return lead + (input.length ? input.join('') : `<p><em>Input from ${esc(s.title)} to follow.</em></p>`)
-    + (ev ? `<details style="margin:14px 0 6px;border-top:1px solid rgba(0,0,0,.15);padding-top:10px"><summary style="cursor:pointer;font-weight:600;list-style-position:outside">How did we reach this? Show the evidence</summary><div style="margin-top:10px">${ev}</div></details>` : '');
+    + (ev ? `<details style="margin:14px 0 6px;border-top:1px solid rgba(0,0,0,.15);padding-top:10px"><summary style="cursor:pointer;font-weight:600">How did we reach this? Show the evidence</summary><div style="margin-top:10px">${ev}</div></details>` : '');
 }
 
 /** A figure as a smaller JPEG for the scene (the brief keeps the full-size PNG). */
