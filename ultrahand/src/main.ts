@@ -3539,7 +3539,7 @@ function drawingSVG(kind: 'axo' | 'plan'): string | null {
  * A picture of the map for reports: the plan, a 3D view, or one layer (deprivation, surface water, walking reach),
  * framed on the study area. The view and layers are put back afterwards.
  */
-async function captureFigure(kind: 'plan' | '3d' | 'imd' | 'flood' | 'walk'): Promise<{ src: string; w: number; h: number } | null> {
+async function captureFigure(kind: 'plan' | '3d' | 'imd' | 'flood' | 'walk'): Promise<{ src: string; w: number; h: number; geo?: { corners: number[][]; area: number[][] } } | null> {
   if (!S.model || !S.study) return null;
   const prevView = S.view, prevVisible = new Set(S.visible);
   const cam = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
@@ -3568,7 +3568,13 @@ async function captureFigure(kind: 'plan' | '3d' | 'imd' | 'flood' | 'walk'): Pr
     out.width = Math.round(box.w * k);
     out.height = Math.round(box.h * k);
     out.getContext('2d')!.drawImage(c, Math.round(px * k), Math.round(py * k), out.width, out.height, 0, 0, out.width, out.height);
-    return { src: out.toDataURL('image/jpeg', 0.85), w: out.width, h: out.height };
+    // A flat (top-down) figure also says where it sits on the ground, so Present can lay it on its map: the corners
+    // of the crop (top left, top right, bottom right, bottom left) and the area it shows.
+    const geo = kind === '3d' ? undefined : {
+      corners: [[px, py], [px + box.w, py], [px + box.w, py + box.h], [px, py + box.h]].map(([x, y]) => { const l = map.unproject([x, y]); return [l.lng, l.lat]; }),
+      area: (area.geometry.type === 'Polygon' ? area.geometry.coordinates[0] : (area.geometry as MultiPolygon).coordinates[0][0]) as number[][],
+    };
+    return { src: out.toDataURL('image/jpeg', 0.85), w: out.width, h: out.height, geo };
   } finally {
     S.visible = prevVisible;
     applyVisibility();
@@ -4022,8 +4028,9 @@ const placeDiagnostic = createPlaceDiagnostic({
     const centre = turf.centroid(area).geometry.coordinates as [number, number];
     const [w, s, e, n] = turf.bbox(area);
     const span = Math.max(turf.distance([w, s], [e, s], { units: 'meters' }), turf.distance([w, s], [w, n], { units: 'meters' }), 60);
-    // Frame the red line with its surroundings, about three and a half times over, in the map half of the screen (some 700 px).
-    const zoomSite = Math.min(17.5, Math.max(12, Math.log2((156543.03 * Math.cos((centre[1] * Math.PI) / 180) * 700) / (span * 3.5))));
+    // Frame the red line with its surroundings, about three times over, in the map half of the screen (some 760 px).
+    // Mapbox GL draws 512 px tiles: 78271.52 m a pixel at zoom 0 on the equator.
+    const zoomSite = Math.min(17.5, Math.max(12, Math.log2((78271.52 * Math.cos((centre[1] * Math.PI) / 180) * 760) / (span * 3)))); 
     const red = S.red ? (S.red.geometry.type === 'Polygon' ? (S.red.geometry.coordinates as number[][][])[0] : (S.red.geometry.coordinates as number[][][][])[0][0]) : null;
     const p = await presentation(sections, figs, A.aspire, { red, centre, zoomSite, designations: S.designations, datasets: DATASETS }, S.place || '', mapboxgl.accessToken || '');
     localStorage.setItem(INCOMING_KEY, JSON.stringify(p));

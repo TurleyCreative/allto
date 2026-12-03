@@ -7,7 +7,8 @@ import { copyEmail, emlFile, serviceEmail } from './email';
 import { SERVICES, buildBrief, freshServices, questionsFor, serviceEvidence, type Blk, type BriefInput, type FigureKind, type ServiceAnswer } from './appraisal';
 
 type Ctx = any; // the site context Place builds for the site assistant (main.ts siteContext)
-export interface Figure { src: string; w: number; h: number }
+/** A figure; a flat one also carries where it sits on the ground (corners TL, TR, BR, BL and the area it shows). */
+export interface Figure { src: string; w: number; h: number; geo?: { corners: number[][]; area: number[][] } }
 
 export interface Prompt { id: string; title: string; evidence: string; question: string; on: boolean; custom?: boolean }
 export interface Answers extends BriefInput {
