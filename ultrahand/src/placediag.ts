@@ -382,17 +382,29 @@ export function createPlaceDiagnostic(opts: {
     collect();
     busy = what;
     render();
-    let said = '';
+    let said = '', stale = false;
     try {
       said = await fn();
     } catch (e) {
       console.error(`Place appraisal: ${what} failed`, e); // the full error, for whoever looks into it
-      said = `That didn’t work: ${(e as Error)?.message || e}`;
+      // allto was updated after this page opened: the export code it asks for has been replaced by a newer version.
+      stale = isStaleChunk(e);
+      said = stale ? 'allto has been updated since this page was opened. Reload to export: your answers are saved.' : `That didn’t work: ${(e as Error)?.message || e}`;
     }
     busy = '';
     render();
     const m = root?.querySelector<HTMLElement>('#pdExportMsg');
-    if (m) m.textContent = said;
+    if (m) {
+      m.textContent = said;
+      if (stale) {
+        const b = document.createElement('button');
+        b.className = 'ghost';
+        b.textContent = 'Reload';
+        b.style.marginLeft = '10px';
+        b.onclick = () => (save(), location.reload());
+        m.appendChild(b);
+      }
+    }
   }
 
   function bind() {
@@ -520,6 +532,9 @@ export function createPlaceDiagnostic(opts: {
 
   return { open, close, suggestPrompts };
 }
+
+/** A failed dynamic import because the site was updated after the page loaded (the old file is gone). */
+export const isStaleChunk = (e: unknown) => /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS/i.test(String((e as Error)?.message || e));
 
 /** An SVG drawing as a PNG (for Word, which needs a picture). */
 export function svgToPng(svg: string, maxWidth: number): Promise<Figure | null> {

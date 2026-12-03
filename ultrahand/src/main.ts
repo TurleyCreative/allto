@@ -4063,6 +4063,8 @@ const placeDiagnostic = createPlaceDiagnostic({
   },
 });
 $('#pdOpen').onclick = () => (S.model ? placeDiagnostic.open() : toast('Analyse the site first: step 3.'));
+// After an update, a page opened before it asks for code files that have been replaced: say so, rather than fail quietly.
+window.addEventListener('vite:preloadError', () => toast('allto has been updated since this page was opened. Reload the page to carry on: your work is saved.'));
 
 // Back from connecting Landstack: say so, and tidy the address.
 if (new URLSearchParams(location.search).get('landstack') === 'connected') {
