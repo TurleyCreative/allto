@@ -14,6 +14,8 @@ export interface Prompt { id: string; title: string; evidence: string; question:
 export interface Answers extends BriefInput {
   prompts: Prompt[];
   figures: Record<FigureKind, boolean>;
+  /** In Present, each service's scene shows the team's input with the evidence in a drop-down, or everything open. */
+  presentEvidence?: 'dropdown' | 'open';
 }
 
 export const FIGURES: { id: FigureKind; label: string; note: string }[] = [
@@ -270,6 +272,10 @@ export function createPlaceDiagnostic(opts: {
         <div><b>For InDesign</b><small>A zip: the brief in Word, with named paragraph styles to map onto the template, and every figure as a full-size file (the axonometric also as SVG).</small>
           <div class="row"><button class="solid" id="pdExport"${busy ? ' disabled' : ''}>${busy === 'export' ? 'Writing the brief…' : 'Download for InDesign (.zip)'}</button><button class="ghost" id="pdExportDocx"${busy ? ' disabled' : ''}>Word only</button></div></div>
         <div><b>As a presentation</b><small>Each section becomes a scene in allto: Present: the words on the left, the map on the right, showing the site and the designations each service looks at. No questions or feedback.</small>
+          <fieldset class="pd-checks pd-radio"><legend>Each service’s scene shows</legend>
+            <label><input type="radio" name="pdPev" value="dropdown"${A!.presentEvidence !== 'open' ? ' checked' : ''}> The team’s input, with the evidence in a “How did we reach this?” drop-down</label>
+            <label><input type="radio" name="pdPev" value="open"${A!.presentEvidence === 'open' ? ' checked' : ''}> The evidence and the input, all open</label>
+          </fieldset>
           <div class="row"><button class="solid" id="pdPresent"${busy ? ' disabled' : ''}>${busy === 'present' ? 'Building the presentation…' : 'Send to allto: Present'}</button></div></div>
       </div>
       <p class="hint" id="pdExportMsg" role="status"></p>`;
@@ -319,7 +325,11 @@ export function createPlaceDiagnostic(opts: {
         p.evidence = root!.querySelector<HTMLTextAreaElement>(`[data-pe="${i}"]`)?.value ?? p.evidence;
         p.question = root!.querySelector<HTMLInputElement>(`[data-pq="${i}"]`)?.value ?? p.question;
       });
-    if (id === 'export') A.nextSteps = val('pdNext');
+    if (id === 'export') {
+      A.nextSteps = val('pdNext');
+      const pev = root.querySelector<HTMLInputElement>('input[name="pdPev"]:checked');
+      if (pev) A.presentEvidence = pev.value === 'open' ? 'open' : 'dropdown';
+    }
     save();
   }
   const go = (i: number) => {

@@ -3336,6 +3336,7 @@ async function walkFromPoint(ll: [number, number]) {
     const { fc, lengthIn } = walkPieces(graph, res.dist, frame, WALK_LIMIT);
     (map.getSource('walkpt') as mapboxgl.GeoJSONSource).setData(fc);
     lastWalk = { lengthIn, start: res.start };
+    lastWalkFC = fc;
     renderWalkKey();
     agent.contextChanged();
     // Spread outward from the marker.
@@ -3356,6 +3357,7 @@ async function walkFromPoint(ll: [number, number]) {
 
 let walkReach = 0; // metres revealed so far by the spreading animation
 let lastWalk: { lengthIn: Record<number, number>; start: number } | null = null;
+let lastWalkFC: FeatureCollection | null = null; // the walking reach as drawn, for allto: Present
 
 function walkColourExpr(): any {
   return ['match', ['get', 'band'], 5, walkStyle.colours[0], 10, walkStyle.colours[1], walkStyle.colours[2]];
@@ -3439,6 +3441,7 @@ function clearWalk(all = true) {
   if (all) {
     walkSeq++;
     lastWalk = null;
+    lastWalkFC = null;
     $('#walkPanel').hidden = true;
   }
 }
@@ -4039,7 +4042,18 @@ const placeDiagnostic = createPlaceDiagnostic({
       d: turf.distance(centre, b.ll, { units: 'meters' }),
     }));
     const red = S.red ? (S.red.geometry.type === 'Polygon' ? (S.red.geometry.coordinates as number[][][])[0] : (S.red.geometry.coordinates as number[][][][])[0][0]) : null;
-    const p = await presentation(sections, figs, A.aspire, { red, centre, zoomSite, designations: S.designations, datasets: DATASETS, study, buildings }, S.place || '', mapboxgl.accessToken || '');
+    const p = await presentation(sections, figs, A.aspire, {
+      red, centre, zoomSite, designations: S.designations, datasets: DATASETS, study, buildings,
+      // Place's own layers as data, with the styles Place draws them in.
+      layers: {
+        plan: S.modelFC.features.length ? S.modelFC : null,
+        imd: S.people?.map ?? null,
+        imdColours: IMD_COLOURS,
+        flood: ROFSW_TILES,
+        walk: lastWalkFC ? { fc: lastWalkFC, colours: walkStyle.colours, on: BANDS.filter((_, i) => walkStyle.on[i]), limit: WALK_LIMIT } : null,
+        walkAreas: S.walk.features.length ? S.walk : null,
+      },
+    }, S.place || '', mapboxgl.accessToken || '', A.presentEvidence === 'open' ? 'open' : 'dropdown');
     localStorage.setItem(INCOMING_KEY, JSON.stringify(p));
     await ((window as any).alltoStore?.flush?.() ?? Promise.resolve());
     const url = Allto?.url ? Allto.url('present') : '../present/index.html';

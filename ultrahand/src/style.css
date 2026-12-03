@@ -528,6 +528,10 @@ body.mp-mode #toast { bottom: 22px; }
 .pd-out b { font-size: 13.5px; }
 .pd-out small { font-size: 12.5px; color: var(--muted); line-height: 1.45; flex: 1; }
 .pd-out .row { margin-top: 8px; }
+.pd-radio { flex-direction: column; gap: 6px; margin: 6px 0 0; }
+.pd-radio legend { font-size: 12px; }
+.pd-radio label { font-size: 12.5px; align-items: flex-start; line-height: 1.4; }
+.pd-radio input { margin-top: 2px; }
 .pd .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .pd-foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-top: 1px solid var(--line); }
 .pd-count { font-size: 12.5px; color: var(--muted); }

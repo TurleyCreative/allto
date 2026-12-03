@@ -19,22 +19,35 @@ const onMap = (k: FigureKind, f?: Figure) => ON_MAP.includes(k) && !!f?.geo;
 
 /** A scene's words: the lead, then the evidence kept short (facts and paragraphs, not big tables), the team's input and figures. */
 const MODEL: FigureKind[] = ['axo', '3d'];
-function body(s: Section, figs: Partial<Record<FigureKind, Figure>>, pics: Map<FigureKind, string>, modelOn = true): string {
-  const out: string[] = [];
-  if (s.lead) out.push(`<p><strong>${esc(s.lead)}</strong></p>`);
+/** How a service's scene is written: the team's input with the evidence behind a drop-down, or everything open. */
+export type EvidenceMode = 'dropdown' | 'open';
+const TCELL = 'padding:5px 6px;border-bottom:1px solid rgba(0,0,0,.12);text-align:left;vertical-align:top;';
+
+function body(s: Section, figs: Partial<Record<FigureKind, Figure>>, pics: Map<FigureKind, string>, modelOn = true, mode: EvidenceMode = 'dropdown', live: Set<FigureKind> = new Set()): string {
+  const dropdown = mode === 'dropdown' && !!s.service;
+  const input: string[] = [], evidence: string[] = [];
   let facts = 0;
   for (const b of s.blocks as Blk[]) {
-    if (b.k === 'p') out.push(`<p>${esc(b.t)}</p>`);
-    else if (b.k === 'h' && !/ input$|^Questions for /.test(b.t)) out.push(`<h3>${esc(b.t)}</h3>`);
-    else if (b.k === 'facts' && facts < 3) {
-      const rows = b.rows.filter(([, v]) => v && v !== '–' && v.length < 220).slice(0, 6);
-      if (rows.length) (facts++, out.push(`<ul>${rows.map(([k, v]) => `<li><strong>${esc(k)}:</strong> ${esc(v)}</li>`).join('')}</ul>`));
-    } else if (b.k === 'bullets') out.push(`<ul>${b.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
-    else if (b.k === 'input' && b.text.trim()) out.push(...b.text.split(/\n+/).map((x) => x.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).map((x) => `<p>${esc(x)}</p>`));
-    else if (b.k === 'fig' && figs[b.id] && pics.get(b.id) && !onMap(b.id, figs[b.id]) && !(MODEL.includes(b.id) && modelOn)) out.push(`<p><img src="${pics.get(b.id)}" alt="${esc(b.caption)}" style="width:100%;height:auto;display:block;border-radius:4px"><em>${esc(b.caption)}. Source: ${esc(b.source)}.</em></p>`);
+    if (b.k === 'p') evidence.push(`<p>${esc(b.t)}</p>`);
+    else if (b.k === 'h' && !/ input$|^Questions for /.test(b.t)) evidence.push(`<h3>${esc(b.t)}</h3>`);
+    else if (b.k === 'facts' && (dropdown || facts < 3)) {
+      const rows = b.rows.filter(([, v]) => v && v !== '–' && (dropdown || v.length < 220)).slice(0, dropdown ? 12 : 6);
+      if (rows.length) (facts++, evidence.push(`<ul>${rows.map(([k, v]) => `<li><strong>${esc(k)}:</strong> ${esc(v)}</li>`).join('')}</ul>`));
+    } else if (b.k === 'table' && dropdown)
+      // Behind the drop-down there's room for the tables too: the data, for those who want it.
+      evidence.push(`<table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.4;margin:4px 0 12px"><tr>${b.head.map((h) => `<th style="${TCELL}font-weight:600">${esc(h)}</th>`).join('')}</tr>${b.rows.slice(0, 12).map((r) => `<tr>${r.map((x) => `<td style="${TCELL}">${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`);
+    else if (b.k === 'note' && dropdown) evidence.push(`<p><em>${esc(b.t)}</em></p>`);
+    else if (b.k === 'bullets') evidence.push(`<ul>${b.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
+    else if (b.k === 'input' && b.text.trim()) input.push(...b.text.split(/\n+/).map((x) => x.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).map((x) => `<p>${esc(x)}</p>`));
+    else if (b.k === 'fig' && figs[b.id] && pics.get(b.id) && !onMap(b.id, figs[b.id]) && !live.has(b.id) && !(MODEL.includes(b.id) && modelOn)) evidence.push(`<p><img src="${pics.get(b.id)}" alt="${esc(b.caption)}" style="width:100%;height:auto;display:block;border-radius:4px"><em>${esc(b.caption)}. Source: ${esc(b.source)}.</em></p>`);
   }
-  // Tables stay in the brief; the slide keeps to what reads at a glance.
-  return out.join('').replace(/<h3>[^<]*<\/h3>(?=<h3>|$)/g, '');
+  const tidy = (html: string) => html.replace(/<h3>[^<]*<\/h3>(?=<h3>|$)/g, '');
+  const lead = s.lead ? `<p><strong>${esc(s.lead)}</strong></p>` : '';
+  if (!dropdown) return lead + tidy(evidence.join('') + input.join(''));
+  // The team's conclusions up front; how they got there, and the data, a click away.
+  const ev = tidy(evidence.join(''));
+  return lead + (input.length ? input.join('') : `<p><em>Input from ${esc(s.title)} to follow.</em></p>`)
+    + (ev ? `<details style="margin:14px 0 6px;border-top:1px solid rgba(0,0,0,.15);padding-top:10px"><summary style="cursor:pointer;font-weight:600;list-style-position:outside">How did we reach this? Show the evidence</summary><div style="margin-top:10px">${ev}</div></details>` : '');
 }
 
 /** A figure as a smaller JPEG for the scene (the brief keeps the full-size PNG). */
@@ -111,6 +124,65 @@ export interface PresentGeo {
   datasets: { id: string; label: string; color: string; kind: string }[];
   study: number[][] | null; // the study area's outline
   buildings: { rings: number[][][]; h: number; minH: number; site: boolean; listed: boolean; name: string; d: number }[];
+  /** Place's own map layers as data, drawn in Present with Place's styles (an image is used only where one is missing). */
+  layers?: {
+    plan: FeatureCollection | null; imd: FeatureCollection | null; imdColours: string[]; flood: string;
+    walk: { fc: FeatureCollection; colours: string[]; on: number[]; limit: number } | null; walkAreas: FeatureCollection | null;
+  };
+}
+
+/** Coordinates to 6 places (about 10 cm), to keep the presentation small. */
+const r6 = (c: any): any => (typeof c[0] === 'number' ? [+c[0].toFixed(6), +c[1].toFixed(6)] : c.map(r6));
+const slim = (fc: FeatureCollection, keep: string[]): FeatureCollection => ({
+  type: 'FeatureCollection',
+  features: fc.features.filter((f) => f.geometry && (f.geometry as any).coordinates).map((f) => ({
+    type: 'Feature', geometry: { ...f.geometry, coordinates: r6((f.geometry as any).coordinates) } as any,
+    properties: Object.fromEntries(keep.map((k) => [k, f.properties?.[k] ?? null])),
+  })),
+});
+
+/**
+ * The walking reach is thousands of short street pieces; as one line set per time band and 20 m of distance it draws
+ * the same, spreads out from the site the same, and is a fraction of the size.
+ */
+function mergeWalk(fc: FeatureCollection): FeatureCollection {
+  const groups = new Map<string, { band: number; d: number; lines: number[][][] }>();
+  const r5 = (c: number[]) => [+c[0].toFixed(5), +c[1].toFixed(5)];
+  for (const f of fc.features) {
+    const g = f.geometry as any, band = +f.properties?.band, d = Math.ceil((+f.properties?.d || 0) / 20) * 20;
+    if (!g || !band) continue;
+    const key = `${band}:${d}`;
+    const grp = groups.get(key) ?? (groups.set(key, { band, d, lines: [] }), groups.get(key)!);
+    const parts: number[][][] = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    for (const line of parts) if (line.length > 1) grp.lines.push(line.map(r5));
+  }
+  return { type: 'FeatureCollection', features: [...groups.values()].map((x) => ({ type: 'Feature', properties: { band: x.band, d: x.d }, geometry: { type: 'MultiLineString', coordinates: x.lines } })) };
+}
+
+/** The data layers for a kind of figure, in the styles Place uses for them; null if Place has no data for it. */
+function liveLayers(kind: FigureKind, L: NonNullable<PresentGeo['layers']>, study: number[][] | null): { name: string; source: any; layers: any[]; animate?: any }[] | null {
+  const mask = study ? [{ name: 'Outside the study area', source: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [keyhole(study)] } } }, layers: [{ type: 'fill', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.55 } }] }] : [];
+  if (kind === 'plan' && L.plan)
+    // Figure-ground, as Place's plan view: black buildings in the study area, the site's darkest, grey beyond.
+    return [{ name: 'Figure-ground (from Place)', source: { type: 'geojson', data: slim(L.plan, ['inStudy', 'inSite', 'listed']) }, layers: [{ type: 'fill', paint: { 'fill-color': ['case', ['all', ['get', 'listed'], ['get', 'inStudy']], '#5d3d7d', ['get', 'inSite'], '#1a1a1a', ['get', 'inStudy'], '#232323', '#c9c9c9'], 'fill-opacity': 1 } }] }, ...mask];
+  if (kind === 'flood' && L.flood)
+    return [{ name: 'Surface water flood risk (Environment Agency)', source: { type: 'raster', tiles: [L.flood], tileSize: 256, attribution: 'Surface water: © Environment Agency' }, layers: [{ type: 'raster', paint: { 'raster-opacity': 0.7 } }] }, ...mask];
+  if (kind === 'imd' && L.imd)
+    return [{ name: 'Deprivation, IMD 2019 (from Place)', source: { type: 'geojson', data: slim(L.imd, ['decile', 'name', 'code']) }, layers: [
+      { type: 'fill', paint: { 'fill-color': ['match', ['get', 'decile'], ...L.imdColours.slice(1).flatMap((c, i) => [i + 1, c]), '#e4e3df'], 'fill-opacity': 0.45 } },
+      { type: 'line', paint: { 'line-color': '#6d1a36', 'line-width': 0.8, 'line-opacity': 0.6 } },
+    ] }];
+  if (kind === 'walk' && L.walk) {
+    const w = L.walk;
+    // The streets coloured by how long they take to walk to, spreading out from the site as the scene opens.
+    const out: { name: string; source: any; layers: any[]; animate?: any }[] = [{ name: 'Walking reach (from Place)', source: { type: 'geojson', data: mergeWalk(w.fc) }, animate: { prop: 'd', max: w.limit, ms: 2600 }, layers: [{
+      type: 'line', filter: ['in', ['get', 'band'], ['literal', w.on]], layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': ['match', ['get', 'band'], 5, w.colours[0], 10, w.colours[1], w.colours[2]], 'line-width': ['interpolate', ['linear'], ['zoom'], 14, ['match', ['get', 'band'], 5, 1.8, 10, 1.2, 0.9], 18, ['match', ['get', 'band'], 5, 4.5, 10, 3, 2.2]] },
+    }] }];
+    if (L.walkAreas) out.push({ name: 'Walking 5, 10 and 15 minutes (outlines)', source: { type: 'geojson', data: slim(L.walkAreas, ['contour']) }, layers: [{ type: 'line', paint: { 'line-color': '#f08a1c', 'line-width': ['match', ['get', 'contour'], 5, 1.6, 10, 1.3, 1], 'line-dasharray': [1, 2] } }] });
+    return out;
+  }
+  return null;
 }
 
 /** One ring that covers a wide box round the area with the area cut out of it (outer one way, the hole the other,
@@ -146,7 +218,7 @@ const pointOf = (f: Feature): number[] | null => {
 };
 
 /** The presentation, in the consultation editor's project format (only the parts that differ from its defaults). */
-export async function presentation(sections: Section[], figs: Partial<Record<FigureKind, Figure>>, a: { project: string; client: string; type: string }, geo: PresentGeo, place: string, token = '') {
+export async function presentation(sections: Section[], figs: Partial<Record<FigureKind, Figure>>, a: { project: string; client: string; type: string }, geo: PresentGeo, place: string, token = '', mode: EvidenceMode = 'dropdown') {
   const pics = new Map<FigureKind, string>();
   for (const [k, f] of Object.entries(figs) as [FigureKind, Figure][]) pics.set(k, await jpeg(f));
   const stamp = Date.now().toString(36);
@@ -156,13 +228,29 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
     id: `pa-${sec.id}-${stamp}`,
     label: sec.kicker,
     title: sec.title,
-    body: body(sec, figs, pics, geo.buildings.length > 0),
+    body: body(sec, figs, pics, geo.buildings.length > 0, mode, live),
     camera: { zoom: +zoom[sec.map.view].toFixed(2), pitch: sec.map.three ? 50 : sec.map.view === 'site' ? 30 : 0, bearing: sec.map.three ? -20 : 0, duration: 2200, center: null as number[] | null },
     layers: { redline: true, context: false, constraints: sec.map.layers.length > 0, buildings3d: !!sec.map.three || sec.map.view === 'site', orbit: false, buildings: true, feedback: false },
     codesignGroupId: null,
     questions: [],
     _i: i,
   });
+  // Place's layers as live data, one set per kind of figure, shared by the scenes that show it.
+  const dataLayers: any[] = [], liveByKind = new Map<FigureKind, any[]>(), live = new Set<FigureKind>();
+  if (geo.layers) for (const k of ON_MAP) {
+    const ls = liveLayers(k, geo.layers, geo.study);
+    if (!ls) continue;
+    const made = ls.map((l, n) => {
+      // The study-area wash is one layer, whichever figures use it.
+      const same = l.name === 'Outside the study area' ? dataLayers.find((d) => d.name === l.name) : null;
+      if (same) return same;
+      const d = { id: `pa-dl-${k}-${n}-${stamp}`, scenes: [] as string[], ...l };
+      dataLayers.push(d);
+      return d;
+    });
+    liveByKind.set(k, made);
+    live.add(k);
+  }
   const scenes: ReturnType<typeof sceneOf>[] = [];
   // Place's model: framed on the study area, seen at an angle.
   const modelScenes: string[] = [];
@@ -174,22 +262,26 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
     const sc = sceneOf(sec, i);
     scenes.push(sc);
     const figBlocks = sec.blocks.filter((b): b is Extract<Blk, { k: 'fig' }> => b.k === 'fig' && !!figs[b.id]);
-    const flat = figBlocks.filter((b) => onMap(b.id, figs[b.id]));
+    const flat = figBlocks.filter((b) => live.has(b.id) || onMap(b.id, figs[b.id]));
     // The axonometric or the 3D view: Place's model on the map, on this scene (or one of its own if a plan already has it).
     const three = figBlocks.find((b) => b.id === '3d' || b.id === 'axo');
     // Each flat figure on the map: the first on the section's own scene, any more on scenes that follow it.
     for (const [j, fb] of flat.entries()) {
-      const f = figs[fb.id]!, url = await overlayImage(f);
-      if (!url) continue;
-      const target = j === 0 ? sc : sceneOf({ ...sec, id: `${sec.id}-${fb.id}`, title: fb.caption, lead: undefined, blocks: [] }, i);
+      const f = figs[fb.id]!, data = live.has(fb.id) ? liveByKind.get(fb.id)! : null;
+      const url = data ? '' : await overlayImage(f);
+      if (!data && !url) continue;
+      const target = j === 0 ? sc : sceneOf({ ...sec, id: `${sec.id}-${fb.id}`, title: fb.caption, lead: undefined, blocks: [], service: undefined }, i);
       if (j > 0) scenes.push(target);
-      target.camera = { ...target.camera, ...frameOn(f), duration: 2200 };
+      if (f?.geo) target.camera = { ...target.camera, ...frameOn(f), duration: 2200 };
+      else target.camera = { ...target.camera, pitch: 0, bearing: 0, zoom: +(zoom.context - (fb.id === 'walk' ? 1.4 : fb.id === 'imd' ? 0.6 : 0)).toFixed(2) };
       target.layers.buildings3d = false;
       target.body += `<p><em>On the map: ${esc(fb.caption)}. Source: ${esc(fb.source)}.</em></p>`;
-      overlays.push({ id: `pa-ov-${fb.id}-${stamp}`, name: fb.caption, url, opacity: 1, scenes: [target.id], global: false, coords: f.geo!.corners.map((c) => [+c[0].toFixed(7), +c[1].toFixed(7)]) });
+      // The data itself, in Place's styles; a picture only where Place had no data to send.
+      if (data) data.forEach((d) => (d.scenes.includes(target.id) || d.scenes.push(target.id)));
+      else overlays.push({ id: `pa-ov-${fb.id}-${stamp}`, name: fb.caption, url, opacity: 1, scenes: [target.id], global: false, coords: f.geo!.corners.map((c) => [+c[0].toFixed(7), +c[1].toFixed(7)]) });
     }
     if (three && geo.buildings.length) {
-      const target = flat.length ? sceneOf({ ...sec, id: `${sec.id}-${three.id}`, title: three.caption, lead: undefined, blocks: [] }, i) : sc;
+      const target = flat.length ? sceneOf({ ...sec, id: `${sec.id}-${three.id}`, title: three.caption, lead: undefined, blocks: [], service: undefined }, i) : sc;
       if (flat.length) scenes.push(target);
       const axo = three.id === 'axo';
       target.camera = { ...target.camera, pitch: axo ? 55 : 60, bearing: axo ? -35 : -25, zoom: modelZoom, center: modelCentre };
@@ -221,10 +313,11 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
     zoneGroups.push({ id: gid, name: 'Model of the study area (from Place)', collapsed: true });
     const bz = (r: number[][]) => r.map((c) => [+c[0].toFixed(7), +c[1].toFixed(7)]);
     const lb = { enabled: false, layout: 'popover', heading: '', subheading: '', body: '', img: '', imgCaption: '', embedUrl: '' };
-    if (geo.study) zones.push({ id: `pa-mask-${stamp}`, name: 'Outside the study area', popup: '', color: '#ffffff', opacity: 0.62, smoothRadius: 0, render3d: false, height3d: 0, base3d: 0, interactive: false, clipMap: false, scenes: modelScenes, codesignGroupId: null, lightbox: lb, coordinates: keyhole(geo.study), groupId: gid, showInDrawer: false, anim: 'fade' });
+    if (geo.study) zones.push({ id: `pa-mask-${stamp}`, name: 'Outside the study area', popup: '', color: '#ffffff', opacity: 0.55, smoothRadius: 0, render3d: false, height3d: 0, base3d: 0, interactive: false, clipMap: false, scenes: modelScenes, codesignGroupId: null, lightbox: lb, coordinates: keyhole(geo.study), groupId: gid, showInDrawer: false, anim: 'fade' });
     [...geo.buildings].sort((a, b) => a.d - b.d).forEach((b, j) => b.rings.filter(isRing).forEach((r, k) => zones.push({
       id: `pa-b${j}-${k}-${stamp}`, name: b.name || (b.site ? 'Building on the site' : 'Building'), popup: `${Math.round(b.h)} m`,
-      color: b.site ? '#d9878b' : b.listed ? '#b89ad1' : '#e4e1da', opacity: 0.9, smoothRadius: 0,
+      // Place's 3D model colours: white buildings, the site's pink, listed buildings lilac.
+      color: b.site ? '#f1b2b5' : b.listed ? '#c9b2de' : '#ffffff', opacity: 0.97, smoothRadius: 0,
       render3d: true, height3d: +b.h.toFixed(1), base3d: +b.minH.toFixed(1), interactive: false, clipMap: false,
       scenes: modelScenes, codesignGroupId: null, lightbox: lb, coordinates: bz(r), groupId: gid, showInDrawer: false, anim: 'rise',
     })));
@@ -239,6 +332,7 @@ export async function presentation(sections: Section[], figs: Partial<Record<Fig
     redLine: geo.red ? { coordinates: geo.red.map((c) => [+c[0].toFixed(7), +c[1].toFixed(7)]) } : undefined,
     scenes,
     overlays,
+    dataLayers: dataLayers.filter((d) => d.scenes.length),
     zones,
     zoneGroups,
     markers,

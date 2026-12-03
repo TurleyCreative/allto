@@ -855,6 +855,7 @@ function migrateProject(data) {
   if(!data.buildings) data.buildings = [];
   (data.markers||[]).forEach(function(m){ if(m.flyCamera===undefined) m.flyCamera=false; });
   if(!data.overlays) data.overlays = [];
+  if(!data.dataLayers) data.dataLayers = [];
   if(!data.zones) data.zones = [];
   if(!data.markers) data.markers = [];
   if(!data.markerGroups) data.markerGroups = [];
@@ -3635,6 +3636,7 @@ function renderRightPanel() {
   html += lyr('sc-l-custom-bld','Custom Buildings', sc.layers.buildings!==false);
   html += lyr('sc-l-buildings3d','3D Buildings', sc.layers.buildings3d);
   html += lyr('sc-l-orbit','3D Buildings + Orbit', sc.layers.orbit||false);
+  (P.dataLayers||[]).forEach(function(dl, di) { html += lyr('sc-dl-'+di, h(dl.name||'Data layer'), (dl.scenes||[]).indexOf(sc.id) >= 0); });
   sc.layers.feedback = isFeedbackScene(sc);
   html += '<div class="lr"><span class="ll">Have Your Say'+infoBtn('Visitors can drop a pin and leave a comment on this slide. Turn it off for a slide that only shows information. Feedback can also be switched off for the whole site in Settings &gt; Have Your Say.')+'</span><button class="tg'+(sc.layers.feedback && P.feedbackEnabled!==false?' on':'')+'" id="sc-l-feedback"'+(P.feedbackEnabled===false?' disabled title="Feedback is off for the whole site (Settings)"':'')+'></button></div>';
   html += '</div></div>';
@@ -3825,6 +3827,14 @@ function renderRightPanel() {
   bindTg('sc-l-redline', function(v) { P.scenes[AS].layers.redline=v; updatePreview(); });
   bindTg('sc-l-context', function(v) { P.scenes[AS].layers.context=v; updatePreview(); });
   bindTg('sc-l-constraints', function(v) { P.scenes[AS].layers.constraints=v; updatePreview(); });
+  (P.dataLayers||[]).forEach(function(dl, di) {
+    var t = el('sc-dl-'+di); if (!t) return;
+    t.addEventListener('click', function() {
+      var id = P.scenes[AS].id, sc2 = dl.scenes = dl.scenes || [], k = sc2.indexOf(id);
+      if (k < 0) sc2.push(id); else sc2.splice(k, 1);
+      this.classList.toggle('on', k < 0); markDirty(); updatePreview();
+    });
+  });
   bindTg('sc-l-custom-bld', function(v){ P.scenes[AS].layers.buildings=v; markDirty(); updatePreview(); });
   bindTg('sc-l-buildings3d', function(v) { P.scenes[AS].layers.buildings3d=v; updatePreview(); });
   bindTg('sc-l-orbit', function(v) { if(!P.scenes[AS].layers) P.scenes[AS].layers={}; P.scenes[AS].layers.orbit=v; updatePreview(); });
@@ -8700,6 +8710,10 @@ function updatePreview() {
     else if((ov.scenes||[]).length>0 && sceneId) show = (ov.scenes.indexOf(sceneId)>=0);
     pMap.setLayoutProperty(lid,'visibility', show?'visible':'none');
   });
+  (P.dataLayers||[]).forEach(function(dl, i) {
+    var show = !!(sc && (dl.scenes||[]).indexOf(sc.id) >= 0);
+    dl.layers.forEach(function(l, j) { var id = 'p-dl-'+i+'-'+j; if (pMap.getLayer(id)) pMap.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none'); });
+  });
   el('pl').textContent = 'Scene '+(AS+1)+' \u00b7 '+(sc.label||'');
   try { mtLbVis(); } catch (e) {}
 
@@ -8789,8 +8803,26 @@ function refreshOV() {
         layout:{visibility:'none'}}, 'p-rl-f');
     } catch(e) {}
   });
+  refreshDL();
   // A change to an overlay keeps the view where it is (only switching scenes flies).
   window._pNoFly=true; updatePreview(); window._pNoFly=false;
+}
+/** Data layers sent from allto: Place (P.dataLayers), in the preview: a source each and Place's layer styles. */
+function refreshDL() {
+  if(!pMap||!pReady) return;
+  var st = pMap.getStyle(); if (!st) return;
+  st.layers.filter(function(l) { return /^p-dl-/.test(l.id); }).forEach(function(l) { pMap.removeLayer(l.id); });
+  Object.keys(st.sources).filter(function(k) { return /^p-dl-/.test(k); }).forEach(function(k) { pMap.removeSource(k); });
+  (P.dataLayers||[]).forEach(function(dl, i) {
+    try {
+      pMap.addSource('p-dl-'+i, dl.source);
+      dl.layers.forEach(function(l, j) {
+        var o = {id:'p-dl-'+i+'-'+j, type:l.type, source:'p-dl-'+i, paint:l.paint||{}, layout:Object.assign({}, l.layout||{}, {visibility:'none'})};
+        if (l.filter) o.filter = l.filter;
+        pMap.addLayer(o, pMap.getLayer('p-rl-f') ? 'p-rl-f' : undefined);
+      });
+    } catch(e) { console.warn('Data layer '+i+' failed:', e); }
+  });
 }
 
 // ═══════════════════════════════════════════════════
@@ -10575,6 +10607,11 @@ function buildCfg() {
     });
   });
 
+  // Data layers (map data sent from allto: Place, drawn with Place's own layer styles), by scene index.
+  var dlLines = (P.dataLayers||[]).map(function(dl) {
+    return JSON.stringify({ id: dl.id, name: dl.name, source: dl.source, layers: dl.layers, animate: dl.animate || null,
+      scenes: (dl.scenes || []).map(function(sid) { return P.scenes.findIndex(function(s) { return s.id === sid; }); }).filter(function(si) { return si >= 0; }) });
+  });
   var ovLines = (P.overlays||[]).filter(function(ov){ return ov.url&&ov.coords&&ov.coords.length>=4; }).map(function(ov,i) {
     var sceneIdxs = (ov.scenes||[]).map(function(sid){
       var si=P.scenes.findIndex(function(s){return s.id===sid;}); return si>=0?si:-1;
@@ -10698,6 +10735,7 @@ function buildCfg() {
     'var SCENE_LABELS = [' + labels + '];',
     'var LINES=['+lnData.join(',')+'];',
     'var OVERLAYS=['+ovLines.join(',')+'];',
+    'var DATA_LAYERS=['+dlLines.join(',').replace(/<\//g, '<\\/')+'];',
   ].join('\n');
 }
 
@@ -10900,6 +10938,7 @@ function buildJS() {
 '  addCtxMarkers();addMapLabels();',
 '  buildZoneMap();',
 '  setupOverlays();',
+'  setupDataLayers();',
 '  setupPopups();',
 '}',
 'function mkIconHtml(icon){',
@@ -11501,6 +11540,30 @@ function buildJS() {
 '      map.addSource(sid,{type:"image",url:ov.url,coordinates:[ov.coords[0],ov.coords[1],ov.coords[2],ov.coords[3]]});',
 '      map.addLayer({id:lid,type:"raster",source:sid,paint:{"raster-opacity":ov.opacity||0.85,"raster-fade-duration":300},layout:{visibility:"none"}},"rl-f");',
 '    }catch(e){console.warn("Overlay "+i+" failed:",e);}',
+'  });',
+'}',
+// Data layers: each a source and Place's layer styles, shown on their scenes. One with "animate" spreads out from the
+// site when its scene opens (the walking reach), by growing a filter on a distance property.
+'function setupDataLayers(){',
+'  (DATA_LAYERS||[]).forEach(function(dl,i){',
+'    try{',
+'      map.addSource("dl-"+i,dl.source);',
+'      dl.layers.forEach(function(l,j){var o={id:"dl-"+i+"-"+j,type:l.type,source:"dl-"+i,paint:l.paint||{},layout:Object.assign({},l.layout||{},{visibility:"none"})};if(l.filter)o.filter=l.filter;map.addLayer(o,map.getLayer("rl-f")?"rl-f":undefined);});',
+'    }catch(e){console.warn("Data layer "+i+" failed:",e);}',
+'  });',
+'}',
+'var dlShown={},dlSess={};',
+'function applyDataLayers(idx,anim){',
+'  (DATA_LAYERS||[]).forEach(function(dl,i){',
+'    var show=(dl.scenes||[]).indexOf(idx)>=0,was=!!dlShown[i];dlShown[i]=show;',
+'    dl.layers.forEach(function(l,j){var id="dl-"+i+"-"+j;if(map.getLayer(id))map.setLayoutProperty(id,"visibility",show?"visible":"none");});',
+'    var A=dl.animate;if(!A||dl.source.type!=="geojson")return;',
+'    var sess=dlSess[i]=(dlSess[i]||0)+1;',
+'    var setR=function(r){dl.layers.forEach(function(l,j){var id="dl-"+i+"-"+j;if(!map.getLayer(id)||l.type==="raster")return;var f=["<=",["get",A.prop],r];map.setFilter(id,l.filter?["all",l.filter,f]:f);});};',
+'    if(!show||was)return;',
+'    if(anim===false){setR(A.max);return;}',
+'    setR(0);var t0=null,step=function(ts){if(dlSess[i]!==sess)return;if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/(A.ms||2600));setR(A.max*k);if(k<1)requestAnimationFrame(step);};',
+'    requestAnimationFrame(step);',
 '  });',
 '}',
 'function applyOverlays(idx){',
@@ -12183,6 +12246,7 @@ function buildJS() {
 '  document.querySelectorAll(".mapboxgl-popup").forEach(function(e){e.remove();});',
 '  var L=sc.layers;',
 '  applyOverlays(idx);',
+'  applyDataLayers(idx,typeof anim==="undefined"?true:anim);',
 '  applyLines(idx,anim);',
 '  applyBuildings(idx);',
 '  if(map.getLayer("bld-custom-ex")) map.setLayoutProperty("bld-custom-ex","visibility",(L.buildings!==false)?"visible":"none");',
