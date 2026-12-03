@@ -36,6 +36,10 @@ const has = (rows: [string, string][]) => rows.filter(([, v]) => v && v !== '–
 // ------------------------------------------------------------------ evidence modules
 
 const HERITAGE = /listed|conservation|monument|park|garden|world heritage/i;
+/** A Landstack constraint type as a label: "radon_gas" → "Radon gas", "aqma" → "AQMA". */
+const typeLabel = (t: string) => { const s = String(t || '').replace(/_/g, ' ').trim(); return /^(aqma|sssi|tpo|lnr|nnr|spa|sac)$/i.test(s) ? s.toUpperCase() : s.charAt(0).toUpperCase() + s.slice(1); };
+/** Up to n named examples of a constraint, leaving out unnamed ones. */
+const examples = (items: any[], n: number) => (items || []).filter((i: any) => String(i?.name || '').trim()).slice(0, n).map((i: any) => `${i.name}${i.grade ? ` (${i.grade})` : ''}`).join('; ') || '–';
 
 function modules(c: Ctx): Record<string, Module | null> {
   const ls = c?.planningAndMarket, t = c?.townscape, b = c?.buildings, pp = c?.peopleAndPlace, pt = c?.publicTransportAccess, w = c?.walkingReach;
@@ -69,7 +73,7 @@ function modules(c: Ctx): Record<string, Module | null> {
       ['Designations on the red line', (d?.onRedLine || []).length ? d.onRedLine.map((x: any) => `${x.type}: ${x.name}`).join('; ') : 'None found'],
       ['In the study area', Object.entries(d?.inStudyArea || {}).map(([k, v]: [string, any]) => `${k} (${v.count})`).join('; ') || '–'],
     ]) });
-    if (ls?.constraints?.length) blocks.push({ k: 'h', t: 'Constraints affecting the site (Landstack)' }, { k: 'table', head: ['Constraint', 'Count', 'Examples'], rows: ls.constraints.slice(0, 12).map((x: any) => [x.type.replace(/_/g, ' '), n0(x.count), x.items.slice(0, 3).map((i: any) => `${i.name}${i.grade ? ` (${i.grade})` : ''}`).join('; ')]), widths: [30, 12, 58] });
+    if (ls?.constraints?.length) blocks.push({ k: 'h', t: 'Constraints affecting the site (Landstack)' }, { k: 'table', head: ['Constraint', 'Count', 'Examples'], rows: ls.constraints.slice(0, 12).map((x: any) => [typeLabel(x.type), n0(x.count), examples(x.items, 3)]), widths: [30, 12, 58] });
     M.constraints = { id: 'constraints', title: 'Designations and constraints', blocks };
   }
 
@@ -84,7 +88,7 @@ function modules(c: Ctx): Record<string, Module | null> {
       ['In the study area', around.length ? around.map(([k, v]) => `${k} (${v.count})`).join('; ') : 'None found'],
     ] });
     around.forEach(([k, v]) => v.examples?.length && blocks.push({ k: 'note', t: `${k}: ${v.examples.slice(0, 8).join('; ')}${v.count > 8 ? ` and ${v.count - 8} more` : ''}.` }));
-    if (lsH.length) blocks.push({ k: 'h', t: 'Heritage assets (Landstack)' }, { k: 'table', head: ['Asset type', 'Count', 'Examples'], rows: lsH.map((x: any) => [x.type.replace(/_/g, ' '), n0(x.count), x.items.slice(0, 4).map((i: any) => `${i.name}${i.grade ? ` (${i.grade})` : ''}`).join('; ')]), widths: [30, 12, 58] });
+    if (lsH.length) blocks.push({ k: 'h', t: 'Heritage assets (Landstack)' }, { k: 'table', head: ['Asset type', 'Count', 'Examples'], rows: lsH.map((x: any) => [typeLabel(x.type), n0(x.count), examples(x.items, 4)]), widths: [30, 12, 58] });
     M.heritage = { id: 'heritage', title: 'Heritage assets', blocks, figs: ['axo'] };
   }
 

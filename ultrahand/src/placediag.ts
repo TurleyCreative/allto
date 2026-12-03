@@ -3,6 +3,7 @@
 // template) and the same sections as a presentation in allto: Present. Answers are kept per site (and travel in the
 // .allto project file); figures are captured from the map when asked for, or at export.
 
+import { copyEmail, emlFile, serviceEmail } from './email';
 import { SERVICES, buildBrief, freshServices, questionsFor, serviceEvidence, type Blk, type BriefInput, type FigureKind, type ServiceAnswer } from './appraisal';
 
 type Ctx = any; // the site context Place builds for the site assistant (main.ts siteContext)
@@ -218,16 +219,6 @@ export function createPlaceDiagnostic(opts: {
     if (b.k === 'bullets') return `<ul>${b.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
     return '';
   };
-  /** The same as plain text, for copying into an email to the team. */
-  const blkText = (b: Blk): string => {
-    if (b.k === 'p' || b.k === 'note' || b.k === 'see') return b.t;
-    if (b.k === 'h') return `\n${b.t.toUpperCase()}`;
-    if (b.k === 'facts') return b.rows.filter(([, v]) => v && v !== '–').map(([k, v]) => `${k}: ${v}`).join('\n');
-    if (b.k === 'table') return [b.head.join(' | '), ...b.rows.map((r) => r.join(' | '))].join('\n');
-    if (b.k === 'bullets') return b.items.map((x) => `- ${x}`).join('\n');
-    return '';
-  };
-
   function inputsHTML() {
     const ids = on();
     if (!ids.length) return '<p class="pd-lead">No services chosen. Go back to step 2 to choose some.</p>';
@@ -235,14 +226,14 @@ export function createPlaceDiagnostic(opts: {
     const s = A!.services[svcTab], def = SERVICES.find((d) => d.id === svcTab), c = opts.context();
     const ev = def ? serviceEvidence(svcTab, c) : [];
     const q = questionsFor(def, s, c).join('\n');
-    return `<p class="pd-lead">Each service’s section of the brief. Read through the evidence drawn from the site, then add the team’s input (or send it to them with <b>Copy for the team</b>) and set the questions they need to answer.</p>
+    return `<p class="pd-lead">Each service’s section of the brief. Read through the evidence drawn from the site, then add the team’s input (or send it to them with <b>Copy for email</b>) and set the questions they need to answer.</p>
       <div class="pd-tabs" role="tablist">${ids.map((id) => `<button role="tab" data-svc="${id}" class="${id === svcTab ? 'on' : ''}${A!.services[id].input.trim() ? ' done' : ''}" aria-selected="${id === svcTab}">${esc(A!.services[id].name)}</button>`).join('')}</div>
       <div class="pd-svcbody">
         <div class="pd-evid">${ev.length ? ev.map((m) => `<section><h4>${esc(m.title)}</h4>${m.blocks.map(blkHTML).join('')}</section>`).join('') : `<p class="pd-note">${def ? 'Nothing from the analysis for this service yet: add evidence at step 3.' : 'A section of your own: no evidence is drawn in.'}</p>`}</div>
         <div class="pd-svcin">
           ${field('pdSvcInput', `${esc(s.name)} input${s.lead ? ` <em>· ${esc(s.lead)}</em>` : ''}`, s.input, { area: true, rows: 8, placeholder: 'The team’s findings, opportunities and constraints. One point per line. Left blank, the brief marks the space for them to fill in.' })}
           ${field('pdSvcQ', 'Questions for the team', q, { area: true, rows: 5 })}
-          <div class="row"><button class="ghost" id="pdCopySvc">Copy for the team</button></div>
+          <div class="row"><button class="ghost" id="pdCopySvc" title="Copies this section as a formatted email: the questions first, then the ambition, the site and the evidence in tables">Copy for email</button><button class="ghost" id="pdEmlSvc" title="Downloads this section as an email draft that opens in Outlook ready to address and send">Email draft (.eml)</button></div>
         </div>
       </div>`;
   }
@@ -445,22 +436,31 @@ export function createPlaceDiagnostic(opts: {
       svcTab = b.dataset.svc!;
       render();
     }));
+    /** This service's section as an email: what we need from them, the ambition, the site and the evidence. */
+    const svcEmail = () => {
+      const s = A!.services[svcTab], def = SERVICES.find((d) => d.id === svcTab), c = opts.context(), a = A!.aspire;
+      const site = buildBrief(A!, c).find((x) => x.id === 'site')?.blocks.find((x) => x.k === 'facts');
+      return serviceEmail({
+        project: a.project, client: a.client, type: a.type, ambition: a.ambition, service: s.name, lead: s.lead,
+        questions: questionsFor(def, s, c), input: s.input, glance: site && site.k === 'facts' ? site.rows : [],
+        evidence: def ? serviceEvidence(svcTab, c) : [], landstack: !!c?.planningAndMarket,
+      });
+    };
     r.querySelector('#pdCopySvc')?.addEventListener('click', async () => {
       collect();
-      const s = A!.services[svcTab], def = SERVICES.find((d) => d.id === svcTab), c = opts.context();
-      const text = [
-        `${A!.aspire.project}: place appraisal, ${s.name}`,
-        A!.aspire.ambition ? `\nThe ambition\n${A!.aspire.ambition}` : '',
-        ...serviceEvidence(svcTab, c).map((m) => `\n${m.title.toUpperCase()}\n${m.blocks.map(blkText).filter(Boolean).join('\n')}`),
-        `\nQUESTIONS FOR ${s.name.toUpperCase()}\n${questionsFor(def, s, c).map((x) => `- ${x}`).join('\n')}`,
-        '\nFrom allto: Place. Internal: Landstack figures are licensed for internal use.',
-      ].filter(Boolean).join('\n');
+      const name = A!.services[svcTab].name;
       try {
-        await navigator.clipboard.writeText(text);
-        opts.toast(`Copied the ${s.name} section: paste it into an email or Teams.`);
+        const how = await copyEmail(svcEmail());
+        opts.toast(how === 'html' ? `Copied the ${name} section as a formatted email: paste it into a new message.` : `Copied the ${name} section as plain text (this browser can’t copy formatting).`);
       } catch {
-        opts.toast('Couldn’t copy: your browser blocked the clipboard.');
+        opts.toast('Couldn’t copy: your browser blocked the clipboard. Try Email draft instead.');
       }
+    });
+    r.querySelector('#pdEmlSvc')?.addEventListener('click', () => {
+      collect();
+      const m = svcEmail();
+      download(emlFile(m), `${slug()}-${A!.services[svcTab].name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.eml`);
+      opts.toast('Saved an email draft: open it to address and send (Outlook opens it ready to send).');
     });
     r.querySelector('#pdCapture')?.addEventListener('click', async () => {
       collect();
