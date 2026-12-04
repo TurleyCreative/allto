@@ -9220,6 +9220,7 @@ var LD_TYPES = {
   text:      { label: 'Text',            icon: 'type' },
   imageText: { label: 'Image and text',  icon: 'image' },
   split:     { label: 'Image and text, full width', icon: 'columns-2' },
+  logoText:  { label: 'Logo and text',   icon: 'id-card' },
   facts:     { label: 'Key facts',       icon: 'hash' },
   cards:     { label: 'Cards',           icon: 'layout-grid' },
   timeline:  { label: 'Timeline',        icon: 'calendar' },
@@ -9256,6 +9257,7 @@ function ldNewBlock(type) {
   if (type === 'cta') { b.heading = 'Have your say'; b.body = 'Explore the proposals and tell us what you think.'; b.button = 'Explore the proposals'; b.target = 'story'; b.url = ''; b.tone = 'dark'; }
   if (type === 'text') { b.eyebrow = 'Introduction'; b.heading = 'About the proposals'; b.body = 'Introduce the site and what is being proposed.\n\nA second paragraph can go here.'; }
   if (type === 'split') { b.heading = 'About the proposals'; b.body = 'A short introduction to the proposals.\n\nA second paragraph can go here.'; b.image = ''; b.side = 'right'; b.splitH = 'm'; b.tone = 'white'; b.button = ''; b.target = 'story'; }
+  if (type === 'logoText') { b.heading = 'About the applicant'; b.body = 'A short introduction to who is behind the proposals.'; b.logo = ''; b.side = 'left'; b.logoH = 120; b.valign = 'top'; b.button = ''; b.target = 'url'; b.url = ''; b.tone = 'white'; }
   if (type === 'map') { b.eyebrow = 'The site'; b.heading = 'Where the site is'; b.body = ''; b.mapScene = ''; b.mapH = 'm'; b.mapSide = 'full'; b.button = 'Explore the map'; }
   if (type === 'faq') { b.heading = 'Questions and answers'; b.items = [{ title: 'How can I have my say?', body: 'Explore the proposals and leave a comment on the map, or come to one of our events.' }, { title: 'What happens next?', body: 'We’ll consider every comment before submitting a planning application.' }]; }
   if (type === 'documents') { b.heading = 'Documents'; b.items = [{ title: 'Site location plan', link: '', meta: 'PDF' }]; }
@@ -9316,13 +9318,29 @@ function ldVideoEmbed(u) {
   if (v) return { kind: 'frame', src: 'https://player.vimeo.com/video/' + v[1] };
   return u ? { kind: 'file', src: u } : null;
 }
-/** Plain text → safe HTML: blank lines make paragraphs, **bold**, [text](https://link). */
+/**
+ * Plain text → safe HTML. Blank lines make paragraphs; **bold**, *italic*, [text](https://link).
+ * A paragraph starting # to #### is a heading (Heading 1-4, drawn as h2-h5 under the section's own h2);
+ * {large} or {small} sets the text size; lines starting "- " make a list, "1. " a numbered list.
+ * The preview's text toolbar writes the same marks.
+ */
 function ldFmt(s) {
-  return String(s || '').split(/\n\s*\n/).filter(function(p) { return p.trim(); }).map(function(p) {
-    var t = h(p.trim()).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  var inl = function(t) {
+    return h(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*\w])\*(\S(?:[^*\n]*?\S)?)\*(?![*\w])/g, '$1<em>$2</em>')
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
       .replace(/\n/g, '<br>');
-    return '<p>' + t + '</p>';
+  };
+  return String(s || '').split(/\n\s*\n/).filter(function(p) { return p.trim(); }).map(function(p) {
+    p = p.trim();
+    var m = /^(#{1,4})\s+([\s\S]*)$/.exec(p);
+    if (m) { var n = m[1].length; return '<h' + (n + 1) + ' class="ld-rt ld-rt' + n + '">' + inl(m[2]) + '</h' + (n + 1) + '>'; }
+    var lines = p.split('\n');
+    if (lines.every(function(l) { return /^\s*[-•]\s+/.test(l); })) return '<ul class="ld-ul">' + lines.map(function(l) { return '<li>' + inl(l.replace(/^\s*[-•]\s+/, '')) + '</li>'; }).join('') + '</ul>';
+    if (lines.every(function(l) { return /^\s*\d+[.)]\s+/.test(l); })) return '<ol class="ld-ul">' + lines.map(function(l) { return '<li>' + inl(l.replace(/^\s*\d+[.)]\s+/, '')) + '</li>'; }).join('') + '</ol>';
+    m = /^\{(large|small)\}\s*([\s\S]*)$/.exec(p);
+    if (m) return '<p class="ld-' + (m[1] === 'large' ? 'lead' : 'small') + '">' + inl(m[2]) + '</p>';
+    return '<p>' + inl(p) + '</p>';
   }).join('');
 }
 function ldHeroMapURL() {
@@ -9347,6 +9365,9 @@ function buildLanding(preview) {
   nav = nav.concat(L.blocks.filter(function(b) { return b.nav; }).map(function(b) { return '<a href="#ld-' + h(b.id) + '">' + h(b.nav) + '</a>'; }));
   if (story) nav.push('<a href="#shell" data-go="story">' + h(L.storyLabel || 'The proposals') + '</a>');
   var hys = L.hysLabel || 'Have your say';
+  // The hero's main button: the narrative by default (or the first page without one), or wherever it was pointed.
+  var ctaT = ldHeroCtaTarget();
+  if (ctaT && !story && /^(story|feedback)$/.test(ctaT)) ctaT = '';
   if (hasFb && L.hysNav !== false) nav.push('<a href="#shell" data-go="feedback" class="ld-nav-cta">' + h(hys) + '</a>');
   // The logo over a dark hero: shown in white unless it has its own background (a solid badge, like a black
   // square), which a white filter would turn into a blank box. logoTone: auto | white | original.
@@ -9368,8 +9389,8 @@ function buildLanding(preview) {
     + '<div class="ld-hero-in">' + (H.showTag !== false && H.eyebrow ? ldTag(H.eyebrow, 'hero|eyebrow') : '')
     + '<h1' + ldEd('hero|title') + '>' + h(H.title || P.siteTitle || P.name || '') + '</h1>'
     + ((H.text || P.siteSubtitle) ? '<div class="ld-hero-text"' + ldEd('hero|text', 1) + '>' + ldFmt(H.text || P.siteSubtitle) + '</div>' : '')
-    + '<div class="ld-actions">' + (story ? '<a class="ld-btn" href="#shell" data-go="story"' + ldEd('hero|cta') + '>' + h(H.cta || 'Explore the proposals') + '</a>' : pages[0] && H.cta ? '<a class="ld-btn" href="#/' + h(pages[0].slug || ldSlug(pages[0].title)) + '" data-page="' + h(pages[0].id) + '"' + ldEd('hero|cta') + '>' + h(H.cta) + '</a>' : '')
-    + (hasFb && H.hysBtn !== false ? '<a class="ld-btn ld-btn-ghost" href="#shell" data-go="feedback"' + ldEd('land|hysLabel') + '>' + h(hys) + '</a>' : '') + '</div>'
+    + '<div class="ld-actions">' + (ctaT && !H.ctaOff ? '<a' + ldBtnA(H.ctaSt, 'fill') + ldBtnHref(ctaT, H.ctaUrl) + ldEd('hero|cta') + '>' + h(H.cta || 'Explore the proposals') + '</a>' : '')
+    + (hasFb && H.hysBtn !== false ? '<a' + ldBtnA(L.hysSt, 'outline') + ' href="#shell" data-go="feedback"' + ldEd('land|hysLabel') + '>' + h(hys) + '</a>' : '') + '</div>'
     + (H.note ? '<p class="ld-hero-note"' + ldEd('hero|note') + '>' + h(H.note) + '</p>' : '') + '</div>'
     + '<a class="ld-scroll" href="#ld-main" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="6 9 12 15 18 9"/></svg></a>'
     + (H.bg === 'map' && bgImg ? '<div class="ld-attr">© Mapbox © OpenStreetMap</div>' : '') + '</section>'
@@ -9424,12 +9445,24 @@ function buildLanding(preview) {
     + '.ld-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}'
     + '.ld-btn{display:inline-flex;align-items:center;justify-content:center;padding:16px 24px;border-radius:4px;background:var(--accent);color:#fff;text-decoration:none;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;border:1.5px solid var(--accent)}'
     + '.ld-btn:hover{filter:brightness(1.07)}.ld-btn-ghost{background:transparent;color:inherit;border-color:currentColor}'
+    + '#landing .ld-btn.has-c{background:var(--bc);border-color:var(--bc);color:var(--bi)}#landing .ld-btn-ghost.has-c{background:transparent;color:var(--bc)}'
+    + '#landing .ld-btn-link{background:none;border-color:transparent;color:inherit;padding:8px 2px;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}#landing .ld-btn-link.has-c{background:none;border-color:transparent;color:var(--bc)}'
+    + '#landing .ld-btn.sh-square{border-radius:0}#landing .ld-btn.sh-round{border-radius:10px}#landing .ld-btn.sh-pill{border-radius:999px;padding-left:28px;padding-right:28px}'
+    + ''
     + '.ld-scroll{position:absolute;z-index:1;bottom:28px;left:50%;transform:translateX(-50%);color:inherit;opacity:.7;animation:ldBob 2.4s ease-in-out infinite}@keyframes ldBob{50%{transform:translate(-50%,6px)}}'
     + '.ld-attr{position:absolute;z-index:1;right:12px;bottom:8px;font-size:10px;opacity:.6}'
     + '.ld-block{padding:112px 48px;scroll-margin-top:var(--hh,76px)}.ld-block.t-white{background:#fff}.ld-block.t-dark{background:#0f0e0d;color:#f8f6f1}.ld-block.t-accent{background:var(--accent);color:#fff}'
-    + '.ld-in{max-width:1180px;margin:0 auto}.ld-narrow{max-width:760px}'
+    + '.ld-in{max-width:1180px;margin:0 auto}'
+    + '.ld-lt{display:grid;grid-template-columns:1fr 2fr;gap:clamp(32px,7vw,110px);align-items:start}.ld-lt.mid{align-items:center}.ld-lt.right{grid-template-columns:2fr 1fr}.ld-lt.right .ld-lt-logo{order:2}'
+    + '.ld-lt-logo img{display:block;max-width:100%;width:auto;height:auto;object-fit:contain}.ld-lt-text>h2{margin-top:0}.ld-lt-ph{height:120px;display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.6}'
+    + '@media(max-width:900px){.ld-lt,.ld-lt.right{grid-template-columns:1fr;gap:28px}.ld-lt.right .ld-lt-logo{order:0}.ld-lt-logo img{max-height:min(90px,var(--lth,90px))!important}}'
+    + '.ld-narrow{max-width:760px}'
     + '.ld-block h2{font-size:clamp(28px,3.2vw,46px);font-weight:600;line-height:1.08;letter-spacing:-.015em;margin:0 0 22px}'
-    + '.ld-body{font-size:17px;line-height:1.75;color:inherit;opacity:.88}.ld-body p+p{margin-top:16px}.ld-body a{color:inherit;text-underline-offset:3px}.ld-body strong{font-weight:600}'
+    + '.ld-body{font-size:17px;line-height:1.75;color:inherit;opacity:.88}.ld-body p+p{margin-top:16px}.ld-body>*+*{margin-top:16px}'
+    + '.ld-rt{font-family:var(--f-head);font-weight:var(--head-w,600);line-height:1.15;letter-spacing:-.01em;margin:1.3em 0 .45em;color:inherit}.ld-rt:first-child{margin-top:0}*+.ld-rt{margin-top:1.3em!important}'
+    + '.ld-rt1{font-size:clamp(30px,3.4vw,46px);letter-spacing:-.02em}.ld-rt2{font-size:clamp(24px,2.5vw,32px)}.ld-rt3{font-size:clamp(19px,1.7vw,23px)}.ld-rt4{font-size:17px;letter-spacing:0}'
+    + '.ld-lead{font-size:1.24em;line-height:1.55}.ld-small{font-size:.82em;line-height:1.6;opacity:.82}.ld-ul,[data-ed] ul,[data-ed] ol,.ld-body ul,.ld-body ol{margin:0;padding-left:1.3em}.ld-ul li+li,.ld-body li+li{margin-top:6px}.ld-ul li::marker,.ld-body li::marker{color:var(--accent)}'
+    + '.ld-body a{color:inherit;text-underline-offset:3px}.ld-body strong{font-weight:600}'
     + '.ld-block.ld-sp{padding-top:var(--pt,112px);padding-bottom:var(--pb,112px)}.ld-it{display:grid;grid-template-columns:var(--itc,1fr 1fr);gap:72px;align-items:center}.ld-it.left .ld-it-img{order:-1}.ld-it-img img{display:block;width:100%;height:auto;border-radius:4px}'
     + '.ld-it-ph{aspect-ratio:4/3;border-radius:4px;background:var(--mid);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ghost)}'
     + '.ld-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;margin-top:40px}.ld-fact{padding:28px 24px 26px;background:rgba(15,14,13,.035);border-top:2px solid var(--accent)}'
@@ -9617,19 +9650,43 @@ function buildLanding(preview) {
     if (PREVIEW) {
       // Click-to-edit: send each change to the editor (same origin), never navigate.
       var toText = function(el) {
+        var wrap = function(mark, t) { var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(t); return m[2] ? m[1] + mark + m[2] + mark + m[3] : t; };
         var inl = function(n) {
           return Array.prototype.map.call(n.childNodes, function(c) {
             if (c.nodeType === 3) return c.nodeValue;
             if (c.nodeType !== 1) return '';
             var t = c.tagName;
             if (t === 'BR') return '\n';
-            if (t === 'STRONG' || t === 'B') return '**' + inl(c) + '**';
+            if (t === 'STRONG' || t === 'B') return wrap('**', inl(c));
+            if (t === 'EM' || t === 'I') return wrap('*', inl(c));
             if (t === 'A') return '[' + inl(c) + '](' + c.getAttribute('href') + ')';
             return inl(c);
           }).join('');
         };
-        var blocks = Array.prototype.filter.call(el.children, function(c) { return /^(P|DIV)$/.test(c.tagName); });
-        return (blocks.length ? blocks.map(inl) : [inl(el)]).map(function(t) { return t.replace(/\u00a0/g, ' ').trim(); }).filter(Boolean).join('\n\n');
+        var BLK = /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE)$/;
+        var one = function(c) {
+          var t = c.tagName, cls = c.className || '', m = /ld-rt([1-4])/.exec(cls);
+          var tx = function() { return inl(c).replace(/\u00a0/g, ' ').replace(/\n+$/, '').trim(); };
+          if (m) return new Array(+m[1] + 1).join('#') + ' ' + tx().replace(/\n/g, ' ');
+          if (/^H[1-6]$/.test(t)) return '## ' + tx().replace(/\n/g, ' ');
+          if (t === 'UL' || t === 'OL') return Array.prototype.filter.call(c.children, function(li) { return li.tagName === 'LI'; }).map(function(li, i) { return (t === 'OL' ? (i + 1) + '. ' : '- ') + inl(li).replace(/\u00a0/g, ' ').replace(/\s*\n\s*/g, ' ').trim(); }).join('\n');
+          if (/ld-lead/.test(cls)) return '{large} ' + tx();
+          if (/ld-small/.test(cls)) return '{small} ' + tx();
+          return tx();
+        };
+        // Blocks in order; loose text between them is a paragraph; a block holding blocks (a list typed into a paragraph) is opened up.
+        var out = [], buf = null;
+        var walk = function(node) {
+          Array.prototype.forEach.call(node.childNodes, function(c) {
+            if (c.nodeType === 1 && BLK.test(c.tagName)) {
+              if (buf) { out.push(inl(buf).replace(/\u00a0/g, ' ').trim()); buf = null; }
+              if (/^(P|DIV)$/.test(c.tagName) && c.querySelector('p,div,h1,h2,h3,h4,h5,h6,ul,ol')) walk(c); else out.push(one(c));
+            } else { buf = buf || document.createElement('div'); buf.appendChild(c.cloneNode(true)); }
+          });
+          if (buf) { out.push(inl(buf).replace(/\u00a0/g, ' ').trim()); buf = null; }
+        };
+        walk(el);
+        return out.filter(function(t) { return t && t.replace(/^(#+|\{\w+\}|- |\d+\. )\s*/, ''); }).join('\n\n');
       };
       document.querySelectorAll('[data-ed]').forEach(function(el) {
         var ml = el.hasAttribute('data-ml');
@@ -9832,11 +9889,24 @@ function ldImgHTML(b, cls) {
     + (b.imgCaption ? '<p class="ld-img-cap"' + ldEd('block|' + b.id + '|imgCaption') + '>' + h(b.imgCaption) + '</p>' : '');
 }
 /** A block's button (split): to the map story, Have your say, a page or a web address. */
+/** A button's class and colour: st = { style: fill | outline | link, color: '#rrggbb', shape: square | round | pill }. */
+function ldBtnA(st, def, extra) {
+  st = st || {};
+  var sty = st.style || def || 'fill', c = /^#[0-9a-f]{6}$/i.test(st.color || '') ? st.color : '';
+  return ' class="ld-btn' + (sty === 'outline' ? ' ld-btn-ghost' : sty === 'link' ? ' ld-btn-link' : '') + (st.shape ? ' sh-' + st.shape : '') + (c ? ' has-c' : '') + (extra ? ' ' + extra : '') + '"'
+    + (c ? ' style="--bc:' + c + ';--bi:' + ldInkFor(c) + '"' : '');
+}
+/** Where a button goes: story | feedback | page:slug | url. */
+function ldBtnHref(t, url) {
+  t = t || 'story';
+  var isUrl = t === 'url', pg = t.indexOf('page:') === 0;
+  return ' href="' + (isUrl ? h(url || '#') : pg ? '#/' + h(t.slice(5)) : '#shell') + '"' + (isUrl || pg ? '' : ' data-go="' + (t === 'feedback' ? 'feedback' : 'story') + '"') + (isUrl ? ' target="_blank" rel="noopener"' : '');
+}
 function ldBtnHTML(b) {
   if (!b.button) return '';
   var t = b.target || 'story', url = t === 'url', pg = t.indexOf('page:') === 0;
   if (!url && !pg && ldEnsure().story === false) return '';
-  return '<a class="ld-btn" href="' + (url ? h(b.url || '#') : pg ? '#/' + h(t.slice(5)) : '#shell') + '"' + (url || pg ? '' : ' data-go="' + (t === 'feedback' ? 'feedback' : 'story') + '"') + (url ? ' target="_blank" rel="noopener"' : '') + ldEd('block|' + b.id + '|button') + '>' + h(b.button) + '</a>';
+  return '<a' + ldBtnA(b.btnSt, 'fill') + ldBtnHref(t, b.url) + ldEd('block|' + b.id + '|button') + '>' + h(b.button) + '</a>';
 }
 function ldBlockHTML(b) {
   // A custom background colour reads as a light or dark section, so cards, timelines and buttons follow it.
@@ -9851,6 +9921,11 @@ function ldBlockHTML(b) {
   if (b.type === 'text') inner = '<div class="ld-in"><div class="ld-narrow">' + head + body() + '</div></div>';
   else if (b.type === 'imageText') inner = '<div class="ld-in ld-it ' + (b.side === 'left' ? 'left' : 'right') + '"' + ldItCols(b) + '><div>' + head + body() + '</div>'
     + '<div class="ld-it-img">' + ldImgHTML(b) + '</div></div>';
+  else if (b.type === 'logoText') {
+    // A logo in a third, the words in the other two thirds (an "About the applicant" section).
+    var lg = b.logo ? '<img src="' + h(b.logo) + '" alt="' + h(b.alt || '') + '" style="max-height:' + Math.max(40, Math.min(320, +b.logoH || 120)) + 'px"/>' : _LD_PREVIEW ? '<div class="ld-ph ld-lt-ph">Add a logo</div>' : '';
+    inner = '<div class="ld-in ld-lt' + (b.side === 'right' ? ' right' : '') + (b.valign === 'mid' ? ' mid' : '') + '"><div class="ld-lt-logo">' + lg + '</div><div class="ld-lt-text">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>';
+  }
   else if (b.type === 'split') {
     // Text on one half, the image filling the other edge to edge; the text lines up with the site's column.
     inner = '<div class="ld-split ' + (b.side === 'left' ? 'left' : 'right') + ' h-' + (b.splitH || 'm') + '"><div class="ld-split-text"><div class="ld-split-in">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>'
@@ -9867,7 +9942,7 @@ function ldBlockHTML(b) {
     var si = b.mapScene === '' || b.mapScene == null ? -1 : +b.mapScene, mh = { s: 320, m: 460, l: 640 }[b.mapH || 'm'] || 460;
     var stUrl = _LD_PREVIEW ? ldStaticMap(si, 1100, Math.round(mh * 1.2)) : '';
     var mapEl = '<div class="ld-map" data-scene="' + si + '" style="height:' + mh + 'px">' + (_LD_PREVIEW ? (stUrl ? '<img class="ld-map-st" src="' + h(stUrl) + '" alt=""/>' : '') + '<span class="ld-map-note">Live map on the published site</span>' : '') + '</div>';
-    var mbtn = b.button && ldEnsure().story !== false ? '<a class="ld-btn ld-btn-ghost ld-map-btn" href="#shell" data-go="story"' + (si >= 0 ? ' data-scene="' + si + '"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '';
+    var mbtn = b.button && ldEnsure().story !== false ? '<a' + ldBtnA(b.btnSt, 'outline', 'ld-map-btn') + ' href="#shell" data-go="story"' + (si >= 0 ? ' data-scene="' + si + '"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '';
     if (b.mapSide === 'left' || b.mapSide === 'right') inner = '<div class="ld-in ld-it ' + (b.mapSide === 'left' ? 'left' : 'right') + '"><div>' + head + (b.body ? body() : '') + mbtn + '</div><div class="ld-it-img">' + mapEl + '</div></div>';
     else inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + mapEl + (mbtn ? '<div class="ld-map-foot">' + mbtn + '</div>' : '') + '</div>';
   }
@@ -9894,7 +9969,7 @@ function ldBlockHTML(b) {
   else if (b.type === 'cta') {
     var href = b.target === 'url' ? h(b.url || '#') : b.target && b.target.indexOf('page:') === 0 ? '#/' + h(b.target.slice(5)) : '#shell', go = b.target === 'url' || (b.target || '').indexOf('page:') === 0 ? '' : ' data-go="' + (b.target === 'feedback' ? 'feedback' : 'story') + '"';
     inner = '<div class="ld-in ld-cta"><div class="ld-narrow">' + head + body() + '</div>'
-      + (b.button ? '<a class="ld-btn" href="' + href + '"' + go + (b.target === 'url' ? ' target="_blank" rel="noopener"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '') + '</div>';
+      + (b.button ? '<a' + ldBtnA(b.btnSt, 'fill') + ' href="' + href + '"' + go + (b.target === 'url' ? ' target="_blank" rel="noopener"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '') + '</div>';
   }
   var sp = b.spaceTop != null || b.spaceBottom != null;
   var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '');
@@ -9911,11 +9986,213 @@ function buildLandingPreviewHTML() {
     + '#shell{height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#252524;color:#9a9590;font-size:12px;letter-spacing:.16em;text-transform:uppercase}#shell b{color:#f8f6f1;font-size:15px;letter-spacing:0;text-transform:none;font-weight:600}'
     + L.css + styleCSS(L.css) + '</style></head><body>' + L.html + (ldEnsure().story !== false ? '<div id="shell"><span>The narrative continues here</span><b>' + h((P.scenes || []).length + ' scenes') + '</b></div>' : '') + L.foot
     + (TEXT_ONLY ? '<style>.ld-tb,.ld-sph,.ld-iw{display:none!important}</style>' : '')
-    + '<script>' + L.js + '<' + '/script><script>(' + ldPreviewTools.toString() + ')();<' + '/script></body></html>';
+    + '<script>' + L.js + '<' + '/script><script>(' + ldPreviewTools.toString() + ')();(' + ldEditBars.toString() + ')();<' + '/script></body></html>';
 }
 /** Runs inside the landing preview: a tool bar on each block (drag to reorder, move, duplicate, delete),
  *  handles on its top and bottom edges for spacing, and one on the image of an image-and-text block for
  *  its width. Changes go back to the editor through parent.__ld* functions. */
+/**
+ * The preview's context toolbars (preview only, never published):
+ * - text: on a paragraph box, a style menu (Heading 1-4, large, body, small text), bold, italic, link, lists, clear;
+ * - buttons: filled / outline / link, colour, shape, where it goes, remove;
+ * - blocks: a background colour, from the block's own tool bar.
+ * Text changes go back through the box's input event (the source keeps its plain-text marks, see ldFmt);
+ * button and block changes go to the editor, which redraws the preview and reopens the button's bar.
+ */
+function ldEditBars() {
+  var E = parent;
+  if (!E || !E.__ldBtnSet) return;
+  var TO = !!(E.__ldTextOnly && E.__ldTextOnly());
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
+  var svg = function(d, w) { return '<svg width="' + (w || 15) + '" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+  var IC = {
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    ul: '<line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    ol: '<line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+    clear: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
+    del: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    sq: '<rect x="3" y="7" width="18" height="10"/>', rd: '<rect x="3" y="7" width="18" height="10" rx="3"/>', pl: '<rect x="3" y="7" width="18" height="10" rx="5"/>',
+    pal: '<circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/>'
+  };
+  var st = document.createElement('style');
+  st.textContent = '.ld-fx{position:fixed;z-index:300;display:none;align-items:center;gap:2px;background:#1c1b19;color:#fff;border-radius:9px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.3);font:500 12px/1 system-ui,-apple-system,sans-serif;white-space:nowrap;letter-spacing:0;text-transform:none}'
+    + '.ld-fx.on{display:flex}.ld-fx button{height:30px;min-width:30px;padding:0 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}'
+    + '.ld-fx button:hover{background:rgba(255,255,255,.12)}.ld-fx button.on{background:rgba(255,255,255,.24)}.ld-fx>i{width:1px;height:18px;background:rgba(255,255,255,.2);margin:0 3px;flex:none}'
+    + '.ld-fx button.sw{width:22px;min-width:22px;height:22px;padding:0;border-radius:50%;margin:0 2px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}.ld-fx button.sw.on{box-shadow:0 0 0 2px #1c1b19,0 0 0 4px #fff}'
+    + '.ld-fx label.cc{position:relative;width:22px;height:22px;border-radius:50%;margin:0 2px;cursor:pointer;background:conic-gradient(#f44,#fd4,#4d6,#4cf,#64f,#f4c,#f44);flex:none}.ld-fx label.cc.on{box-shadow:0 0 0 2px #1c1b19,0 0 0 4px #fff}.ld-fx label.cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}'
+    + '.ld-fx .dd{position:relative}.ld-fx .mn{position:absolute;top:calc(100% + 8px);left:0;background:#1c1b19;border-radius:9px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.3);display:none;flex-direction:column;min-width:180px;z-index:2}.ld-fx .mn.on{display:flex}'
+    + '.ld-fx .mn button{justify-content:flex-start;height:auto;padding:8px 10px;text-align:left}.ld-fx .mn button.on{background:rgba(255,255,255,.16)}'
+    + '.ld-fx .mn select,.ld-fx .mn input{font:inherit;font-size:12.5px;padding:7px 8px;border-radius:6px;border:0;margin:4px;background:#fff;color:#1c1b19;min-width:220px}.ld-fx .mn small{opacity:.6;padding:6px 8px 0;font-size:11px}'
+    + '.ld-fx .stl{min-width:118px;justify-content:space-between}';
+  document.head.appendChild(st);
+  var bar = function() { var d = document.createElement('div'); d.className = 'ld-fx'; d.addEventListener('mousedown', function(e) { if (!e.target.closest('input,select')) e.preventDefault(); }); document.body.appendChild(d); return d; };
+  var place = function(b, r, below) {
+    b.classList.add('on');
+    var bw = b.offsetWidth, bh = b.offsetHeight, top = below ? r.bottom + 10 : r.top - bh - 10;
+    if (top < 6) top = r.bottom + 10;
+    if (top + bh > innerHeight - 6) top = Math.max(6, r.top - bh - 10);
+    b.style.top = top + 'px'; b.style.left = Math.max(6, Math.min(innerWidth - bw - 6, r.left)) + 'px';
+  };
+
+  // ---------------------------------------------------------------- text
+  var STY = [['h1', 'Heading 1', 'font-size:20px;font-weight:600'], ['h2', 'Heading 2', 'font-size:17px;font-weight:600'], ['h3', 'Heading 3', 'font-size:15px;font-weight:600'], ['h4', 'Heading 4', 'font-size:13px;font-weight:600'],
+    ['lead', 'Large text', 'font-size:15px'], ['p', 'Body text', 'font-size:13px'], ['small', 'Small text', 'font-size:11px;opacity:.8']];
+  var tb = bar(), cur = null, saved = null;
+  tb.innerHTML = '<div class="dd"><button type="button" class="stl" data-t="menu" title="Text style"><span>Body text</span>▾</button><div class="mn">'
+    + STY.map(function(x) { return '<button type="button" data-st="' + x[0] + '" style="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</div></div><i></i>'
+    + '<button type="button" data-t="bold" title="Bold (Ctrl+B)"><b style="font-size:14px">B</b></button><button type="button" data-t="italic" title="Italic (Ctrl+I)"><em style="font-size:14px;font-family:Georgia,serif">I</em></button>'
+    + '<button type="button" data-t="link" title="Link">' + svg(IC.link) + '</button><i></i>'
+    + '<button type="button" data-t="ul" title="Bulleted list">' + svg(IC.ul) + '</button><button type="button" data-t="ol" title="Numbered list">' + svg(IC.ol) + '</button><i></i>'
+    + '<button type="button" data-t="clear" title="Clear formatting">' + svg(IC.clear) + '</button>';
+  var menu = tb.querySelector('.mn');
+  var changed = function() { if (cur) cur.dispatchEvent(new Event('input', { bubbles: true })); tState(); };
+  var topOf = function(n) { while (n && n.parentNode !== cur) n = n.parentNode; return n && n.parentNode === cur ? n : null; };
+  var kindOf = function(b) {
+    if (!b || b.nodeType !== 1) return 'p';
+    var m = /ld-rt([1-4])/.exec(b.className || '');
+    return m ? 'h' + m[1] : /^H[1-6]$/.test(b.tagName) ? 'h2' : /ld-lead/.test(b.className) ? 'lead' : /ld-small/.test(b.className) ? 'small' : 'p';
+  };
+  var inCur = function() { var s = getSelection(); return cur && s.rangeCount && cur.contains(s.anchorNode); };
+  var tState = function() {
+    if (!inCur()) return;
+    var s = getSelection(), b = topOf(s.anchorNode), k = kindOf(b);
+    tb.querySelector('.stl span').textContent = (STY.filter(function(x) { return x[0] === k; })[0] || STY[5])[1];
+    menu.querySelectorAll('[data-st]').forEach(function(x) { x.classList.toggle('on', x.dataset.st === k); });
+    var q = function(c) { try { return document.queryCommandState(c); } catch (e) { return false; } };
+    var el = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode);
+    tb.querySelector('[data-t="bold"]').classList.toggle('on', q('bold'));
+    tb.querySelector('[data-t="italic"]').classList.toggle('on', q('italic'));
+    tb.querySelector('[data-t="link"]').classList.toggle('on', !!(el && el.closest('a')));
+    tb.querySelector('[data-t="ul"]').classList.toggle('on', !!(el && el.closest('ul')));
+    tb.querySelector('[data-t="ol"]').classList.toggle('on', !!(el && el.closest('ol')));
+    var r = s.getRangeAt(0).getBoundingClientRect();
+    if (!r.width && !r.height) { var rr = (b && b.nodeType === 1 ? b : cur).getBoundingClientRect(); r = { top: rr.top, bottom: rr.top + 24, left: rr.left }; }
+    place(tb, r);
+  };
+  var setStyle = function(k) {
+    var s = getSelection(); if (!inCur()) return;
+    var rg = s.getRangeAt(0);
+    var blocks = Array.prototype.filter.call(cur.childNodes, function(c) { return rg.intersectsNode(c); });
+    if (!blocks.length || blocks.some(function(c) { return c.nodeType !== 1 || /^(UL|OL)$/.test(c.tagName); })) {
+      document.execCommand('formatBlock', false, 'p');
+      s = getSelection(); rg = s.getRangeAt(0);
+      blocks = Array.prototype.filter.call(cur.childNodes, function(c) { return c.nodeType === 1 && rg.intersectsNode(c); });
+    }
+    var a = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset], lvl = /^h(\d)$/.exec(k);
+    blocks.forEach(function(b) {
+      var nb = document.createElement(lvl ? 'H' + (+lvl[1] + 1) : 'P');
+      nb.className = lvl ? 'ld-rt ld-rt' + lvl[1] : k === 'lead' ? 'ld-lead' : k === 'small' ? 'ld-small' : '';
+      if (!nb.className) nb.removeAttribute('class');
+      while (b.firstChild) nb.appendChild(b.firstChild);
+      cur.replaceChild(nb, b);
+      if (a[0] === b) a[0] = nb; if (a[2] === b) a[2] = nb;
+    });
+    try { getSelection().setBaseAndExtent(a[0], a[1], a[2], a[3]); } catch (e) {}
+    changed();
+  };
+  var doLink = function() {
+    var s = getSelection(); if (!inCur()) return;
+    var rg = s.getRangeAt(0).cloneRange(), el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode, a = el.closest('a');
+    var u = prompt('Link to (a web address or an email address). Leave it empty to remove the link.', a ? a.getAttribute('href') : 'https://');
+    cur.focus(); s = getSelection(); s.removeAllRanges(); s.addRange(rg);
+    if (u === null) return;
+    u = u.trim();
+    if (!u || u === 'https://') { if (a) { var r2 = document.createRange(); r2.selectNodeContents(a); s.removeAllRanges(); s.addRange(r2); } document.execCommand('unlink'); return changed(); }
+    if (!/^(https?:|mailto:)/i.test(u)) u = /@/.test(u) && !/\//.test(u) ? 'mailto:' + u : 'https://' + u.replace(/^\/+/, '');
+    if (rg.collapsed && !a) document.execCommand('insertHTML', false, '<a href="' + u.replace(/"/g, '%22') + '">' + u.replace(/^mailto:/, '').replace(/[<>&]/g, '') + '</a>');
+    else { if (a && rg.collapsed) { var r3 = document.createRange(); r3.selectNodeContents(a); s.removeAllRanges(); s.addRange(r3); } document.execCommand('createLink', false, u); }
+    changed();
+  };
+  tb.addEventListener('click', function(e) {
+    var b = e.target.closest('button'); if (!b || !cur) return;
+    if (b.dataset.st) { menu.classList.remove('on'); return setStyle(b.dataset.st); }
+    var t = b.dataset.t;
+    if (t === 'menu') return menu.classList.toggle('on');
+    menu.classList.remove('on');
+    if (t === 'bold' || t === 'italic') { document.execCommand(t); return changed(); }
+    if (t === 'link') return doLink();
+    if (t === 'ul' || t === 'ol') { document.execCommand(t === 'ul' ? 'insertUnorderedList' : 'insertOrderedList'); return changed(); }
+    if (t === 'clear') { document.execCommand('removeFormat'); document.execCommand('unlink'); return setStyle('p'); }
+  });
+  document.querySelectorAll('[data-ed][data-ml]').forEach(function(el) {
+    if (el.classList.contains('ld-btn')) return;
+    el.addEventListener('focus', function() { cur = el; setTimeout(tState, 0); });
+    el.addEventListener('blur', function() { setTimeout(function() { if (document.activeElement !== el) { if (cur === el) cur = null; tb.classList.remove('on'); menu.classList.remove('on'); } }, 120); });
+    el.addEventListener('keyup', tState); el.addEventListener('mouseup', function() { setTimeout(tState, 0); });
+  });
+  document.addEventListener('selectionchange', function() { if (cur) tState(); });
+  window.addEventListener('scroll', function() { if (cur && tb.classList.contains('on')) tState(); if (bb.classList.contains('on') && bEl) place(bb, bEl.getBoundingClientRect(), true); }, { passive: true });
+
+  // ---------------------------------------------------------------- buttons
+  var bb = bar(), bEl = null, bRef = null;
+  var acc = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#c0392b';
+  var openBtn = function(a, panel) {
+    var info = E.__ldBtnInfo(a.getAttribute('data-ed')); if (!info) return;
+    bEl = a; bRef = a.getAttribute('data-ed');
+    var on = function(x) { return x ? ' on' : ''; }, preset = ['', '#111111', '#ffffff'];
+    var custom = info.color && preset.indexOf(info.color.toLowerCase()) < 0;
+    bb.innerHTML = '<button type="button" data-k="style" data-v="fill" class="' + on(info.style === 'fill') + '">Filled</button><button type="button" data-k="style" data-v="outline" class="' + on(info.style === 'outline') + '">Outline</button><button type="button" data-k="style" data-v="link" class="' + on(info.style === 'link') + '">Link</button><i></i>'
+      + [['', acc, 'Accent colour'], ['#111111', '#111111', 'Black'], ['#ffffff', '#ffffff', 'White']].map(function(c) { return '<button type="button" class="sw' + on(!custom && (info.color || '').toLowerCase() === c[0]) + '" data-k="color" data-v="' + c[0] + '" title="' + c[2] + '" style="background:' + c[1] + '"></button>'; }).join('')
+      + '<label class="cc' + on(custom) + '" title="Another colour"><input type="color" value="' + (custom ? info.color : acc) + '"></label><i></i>'
+      + [['square', IC.sq, 'Square corners'], ['round', IC.rd, 'Rounded corners'], ['pill', IC.pl, 'Pill']].map(function(x) { return '<button type="button" data-k="shape" data-v="' + x[0] + '" class="' + on(info.shape === x[0]) + '" title="' + x[2] + '">' + svg(x[1], 18) + '</button>'; }).join('')
+      + (info.targets ? '<i></i><div class="dd"><button type="button" data-k="menu" class="' + on(panel) + '">' + svg(IC.link) + 'Link ▾</button><div class="mn' + on(panel) + '"><small>Goes to</small><select data-k="target">'
+        + info.targets.map(function(t) { return '<option value="' + t[0].replace(/"/g, '&quot;') + '"' + (t[0] === info.target ? ' selected' : '') + '>' + t[1].replace(/</g, '&lt;') + '</option>'; }).join('') + '</select>'
+        + (info.target === 'url' ? '<input type="url" data-k="url" placeholder="https://" value="' + (info.url || '').replace(/"/g, '&quot;') + '">' : '') + '</div></div>' : '')
+      + '<i></i><button type="button" data-k="remove" title="Remove this button">' + svg(IC.del) + '</button>';
+    place(bb, a.getBoundingClientRect(), true);
+  };
+  bb.addEventListener('click', function(e) {
+    var b = e.target.closest('button'); if (!b || !bRef) return;
+    var k = b.dataset.k;
+    if (k === 'menu') { bb.querySelector('.mn').classList.toggle('on'); b.classList.toggle('on'); return; }
+    if (k === 'remove' && !confirm('Remove this button?')) return;
+    if (k) E.__ldBtnSet(bRef, k, b.dataset.v);
+  });
+  bb.addEventListener('change', function(e) {
+    var t = e.target; if (!bRef) return;
+    if (t.type === 'color') E.__ldBtnSet(bRef, 'color', t.value);
+    else if (t.dataset.k === 'target' || t.dataset.k === 'url') E.__ldBtnSet(bRef, t.dataset.k, t.value);
+  });
+  if (!TO) {
+    document.querySelectorAll('a.ld-btn[data-ed]').forEach(function(a) { a.addEventListener('focus', function() { if (bEl !== a || !bb.classList.contains('on')) openBtn(a); }); });
+    // After a change the preview is redrawn: open the same button's bar again.
+    var again = E.__ldCtxRef && E.__ldCtxRef();
+    if (again) {
+      var a0 = Array.prototype.filter.call(document.querySelectorAll('a.ld-btn[data-ed]'), function(x) { return x.getAttribute('data-ed') === again; })[0];
+      if (a0) setTimeout(function() { openBtn(a0, E.__ldBtnInfo(again) && E.__ldBtnInfo(again).target === 'url'); }, 60);
+    }
+  }
+  document.addEventListener('mousedown', function(e) {
+    if (bb.contains(e.target) || (bEl && bEl.contains(e.target))) return;
+    bb.classList.remove('on'); bEl = null;
+    if (!tb.contains(e.target)) menu.classList.remove('on');
+  });
+
+  // ---------------------------------------------------------------- block background
+  if (TO || !E.__ldBlockSet) return;
+  var pb = bar();
+  document.querySelectorAll('section.ld-block > .ld-tb').forEach(function(t) {
+    var sec = t.parentNode, id = sec.id.replace(/^ld-/, '');
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.title = 'Background colour'; btn.innerHTML = svg(IC.pal);
+    t.insertBefore(btn, t.querySelector('[data-a="dup"]'));
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (pb.classList.contains('on') && pb._id === id) { pb.classList.remove('on'); return; }
+      pb._id = id;
+      var tone = (/\bt-(white|dark|accent)\b/.exec(sec.className) || [])[1] || (sec.classList.contains('t-custom') ? 'custom' : 'paper');
+      var paper = (getComputedStyle(document.documentElement).getPropertyValue('--paper') || '').trim() || '#f8f6f1';
+      pb.innerHTML = [['paper', paper, 'Paper'], ['white', '#ffffff', 'White'], ['dark', '#0f0e0d', 'Dark'], ['accent', acc, 'Accent colour']].map(function(c) { return '<button type="button" class="sw' + (tone === c[0] ? ' on' : '') + '" data-tone="' + c[0] + '" title="' + c[2] + '" style="background:' + c[1] + '"></button>'; }).join('')
+        + '<label class="cc' + (tone === 'custom' ? ' on' : '') + '" title="Another colour"><input type="color" value="' + (tone === 'custom' ? rgbHex(getComputedStyle(sec).backgroundColor) : '#eeeeee') + '"></label>';
+      place(pb, btn.getBoundingClientRect(), true);
+    });
+  });
+  var rgbHex = function(c) { var m = String(c).match(/\d+/g); return m ? '#' + m.slice(0, 3).map(function(x) { return ('0' + (+x).toString(16)).slice(-2); }).join('') : '#eeeeee'; };
+  pb.addEventListener('click', function(e) { var b = e.target.closest('[data-tone]'); if (b) { pb.classList.remove('on'); E.__ldBlockSet(pb._id, 'tone', b.dataset.tone); } });
+  pb.addEventListener('change', function(e) { if (e.target.type === 'color') { pb.classList.remove('on'); E.__ldBlockSet(pb._id, 'toneColor', e.target.value); E.__ldBlockSet(pb._id, 'tone', 'custom'); } });
+  document.addEventListener('mousedown', function(e) { if (!pb.contains(e.target) && !e.target.closest('.ld-tb')) pb.classList.remove('on'); });
+}
+
 function ldPreviewTools() {
   var E = parent;
   if (!E || !E.__ldBlockAct) return;
@@ -10041,7 +10318,7 @@ function ldImage(label, s, k, v, hint) {
     + (v ? '<button class="btn btn-g" data-img-clear-s="' + s + '" data-img-clear-k="' + k + '">Remove</button>' : '') + '</div>'
     + (hint ? '<div style="font-size:10.5px;color:var(--ghost);margin-top:5px;line-height:1.5">' + hint + '</div>' : '') + '</div>';
 }
-var LD_BODY_HINT = 'A blank line starts a new paragraph. <b>**bold**</b> for bold, <b>[text](https://…)</b> for a link.';
+var LD_BODY_HINT = 'Or select text on the page for the text toolbar. A blank line starts a new paragraph; <b>**bold**</b>, <b>*italic*</b>, <b>[text](https://…)</b> for a link, <b>##</b> at the start for a heading, <b>- </b> for a list.';
 /** Read an image file, scaled down so the exported page stays light (logos keep transparency). */
 function ldPickImage(keepAlpha, cb) {
   var inp = document.createElement('input');
@@ -10268,10 +10545,17 @@ function renderLandingEditor() {
       + (b.showTag !== false ? ldField('Label', 'block', 'eyebrow', b.eyebrow, 'e.g. Introduction') : '');
     if (b.type !== 'quote') html += ldField('Heading', 'block', 'heading', b.heading, '');
     if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
-    else html += ldArea(b.type === 'text' || b.type === 'imageText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
+    else html += ldArea(b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
     if (b.type === 'imageText' || b.type === 'split') html += ldImage('Image', 'block', 'image', b.image) + ldField('Image description (for screen readers)', 'block', 'alt', b.alt, '') + ldSelect('Image on the', 'block', 'side', b.side || 'right', [['right', 'Right'], ['left', 'Left']])
       + (b.type === 'imageText' ? ldField('Caption', 'block', 'imgCaption', b.imgCaption, 'Optional, e.g. Site location plan') : '')
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Click to enlarge</span><button class="tg' + (b.enlarge ? ' on' : '') + '" data-flag-s="block" data-flag-k="enlarge" data-flag-on="1"></button></div>';
+    if (b.type === 'logoText') html += ldImage('Logo', 'block', 'logo', b.logo, 'PNG or SVG with a see-through background works best.')
+      + ldField('Logo description (for screen readers)', 'block', 'alt', b.alt, 'e.g. Marks & Spencer')
+      + ldSelect('Logo on the', 'block', 'side', b.side || 'left', [['left', 'Left'], ['right', 'Right']])
+      + ldRange('Logo size', 'logoH', +b.logoH || 120, 40, 320, 4, 'px')
+      + ldSelect('Line up the logo and text by their', 'block', 'valign', b.valign || 'top', [['top', 'Tops'], ['mid', 'Middles']])
+      + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
+      + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'url', ldBtnTargets(), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
     if (b.type === 'split') html += ldSelect('Height', 'block', 'splitH', b.splitH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['auto', 'Fit the text']])
       + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
       + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
@@ -10332,6 +10616,7 @@ function renderLandingEditor() {
     var ev = inp.tagName === 'SELECT' ? 'change' : 'input';
     inp.addEventListener(ev, function() {
       var s = inp.dataset.s, k = inp.dataset.k, v = inp.type === 'number' || inp.dataset.num ? parseFloat(inp.value) : inp.value;
+      if (s === 'hero' && k === 'cta') delete ldEnsure().hero.ctaOff;
       if (s === 'item') { var bb = ldBlock(); if (bb && bb.items[+inp.dataset.i]) bb.items[+inp.dataset.i][k] = v; }
       else { var o = ldScope(s); if (o) o[k] = v; }
       if (k === 'overlay') { var ov = el('ld-ov-v'); if (ov) ov.textContent = Math.round(v * 100) + '%'; }
@@ -10427,6 +10712,46 @@ window.__ldBlockSet = function(id, k, v) {
   var b = ldBlocks()[ldIndex(id)];
   if (!b) return;
   b[k] = v; LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+};
+/** The hero's main button target (story, feedback, page:slug or url). */
+function ldHeroCtaTarget() {
+  var L = ldEnsure(), H = L.hero, pg = (L.pages || []).filter(function(x) { return x.title; })[0];
+  return H.ctaTarget || (L.story !== false ? 'story' : pg ? 'page:' + (pg.slug || ldSlug(pg.title)) : '');
+}
+function ldBtnTargets() {
+  var L = ldEnsure();
+  return (L.story !== false ? [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']] : [])
+    .concat((L.pages || []).filter(function(pg) { return pg.title; }).map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + pg.title]; }), [['url', 'A web address']]);
+}
+/** Which project fields a preview button's ref (its data-ed) stands for. */
+function ldBtnOwner(ref) {
+  var p = String(ref || '').split('|'), L = ldEnsure();
+  if (p[0] === 'hero' && p[1] === 'cta') return { o: L.hero, st: 'ctaSt', t: 'ctaTarget', u: 'ctaUrl', def: 'fill', hero: 1 };
+  if (p[0] === 'land' && p[1] === 'hysLabel') return { o: L, st: 'hysSt', def: 'outline', hys: 1 };
+  if (p[0] === 'block' && p[2] === 'button') {
+    var b = ldFindBlock(p[1]); if (!b) return null;
+    return b.type === 'map' ? { o: b, st: 'btnSt', def: 'outline', text: 'button' } : { o: b, st: 'btnSt', t: 'target', u: 'url', def: 'fill', text: 'button' };
+  }
+  return null;
+}
+var _ldCtx = null;
+window.__ldTextOnly = function() { return TEXT_ONLY; };
+window.__ldCtxRef = function() { var r = _ldCtx; _ldCtx = null; return r; };
+window.__ldBtnInfo = function(ref) {
+  var w = ldBtnOwner(ref); if (!w) return null;
+  var s = w.o[w.st] || {};
+  return { style: s.style || w.def, color: s.color || '', shape: s.shape || '', target: w.t ? (w.hero ? ldHeroCtaTarget() : w.o[w.t] || 'story') : null, url: w.u ? w.o[w.u] || '' : '', targets: w.t ? ldBtnTargets() : null };
+};
+/** A change from the button toolbar: style, color, shape, target, url, or remove. */
+window.__ldBtnSet = function(ref, k, v) {
+  if (TEXT_ONLY) return;
+  var w = ldBtnOwner(ref); if (!w) return;
+  _ldCtx = ref;
+  if (k === 'remove') { _ldCtx = null; if (w.hys) w.o.hero.hysBtn = false; else if (w.hero) w.o.ctaOff = true; else w.o[w.text] = ''; }
+  else if (k === 'target') w.o[w.t] = v;
+  else if (k === 'url') w.o[w.u] = v;
+  else { var st = w.o[w.st] || (w.o[w.st] = {}); if (v === '' || v == null) delete st[k]; else st[k] = v; }
+  markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
 };
 window.__ldInlineFocus = function(ref) {
   if (mainTab !== 'landing') return;

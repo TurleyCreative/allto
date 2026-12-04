@@ -75,6 +75,11 @@ another, image wipes, counting key numbers and a slower-moving hero picture. Eac
 moves for visitors who have asked their device for less motion.
 The allto loading animation can be switched off per site (Style tab, Animation).
 
+**Editing on the page (Landing page tab).** Select words in a paragraph for the text toolbar: Heading 1 to 4, large,
+body or small text, bold, italic, links and lists (stored as plain marks: `#`, `{large}`, `**`, `*`, `- `). Click a
+button for its toolbar: filled, outline or link, colour, corners, where it goes, or remove it. A block's tool bar has a
+background colour. The **Logo and text** block puts a logo in a third and the words in two thirds.
+
 **Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
 lined up with the page content. Over a dark hero a see-through logo is shown in white; a logo with its own background
