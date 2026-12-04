@@ -96,3 +96,32 @@ projects aren't switched on yet. Fix it and run the "Deploy to Cloudflare" workf
 - Deleting moves the project to `bin/` in the bucket rather than erasing it. To bring one back, copy
   `bin/<id>.allto` to `p/<id>.allto` in the dashboard (R2 → allto-projects).
 - Opening a team project over unsaved work asks first.
+
+## Publishing Consultation sites (Cloudflare Pages)
+
+Landing page tab → Site → **Publish** sends the site to Cloudflare Pages through the allto Worker
+(`workers/allto/src/publish.js`). Each site becomes its own Pages project, `allto-<site name>`, first at
+`allto-<site name>.pages.dev` and then at the client's own domain. Every page gets its own address
+(`/faq/` and so on) carrying that page's title, description and share image for link previews.
+
+**Switch it on (once, an admin, about 5 minutes):**
+
+1. Cloudflare dashboard → My Profile → API Tokens → **Create Token** → **Create Custom Token**.
+2. Name it `allto publishing`. Permissions: **Account → Cloudflare Pages → Edit**, and nothing else.
+   Account Resources: **Include → the allto account**. Leave IP filtering and TTL as you prefer. Create it and copy it.
+3. Workers & Pages → **allto** → Settings → Variables and Secrets → **Add** → type **Secret**, name
+   `CF_PAGES_TOKEN`, paste the token, **Deploy**. (Or from `workers/allto`: `npx wrangler secret put CF_PAGES_TOKEN`.)
+   Never paste the token into chat, a file or a commit.
+4. Check `https://<allto address>/health`: `publishing` reads `ready`.
+
+The account ID is already in `wrangler.toml` (`CF_ACCOUNT_ID`, not a secret). Only allto admins can publish; to let
+editors publish too, add `PUBLISH_ROLE = "editor"` under `[vars]`.
+
+**A client's own domain:** in the Publish panel, add a subdomain such as `consult.example.co.uk`. Whoever manages the
+domain's DNS adds the CNAME record the panel shows (the name, pointing to `allto-<site name>.pages.dev`). Cloudflare
+checks it and issues the certificate, usually within an hour; the panel shows the status. A bare domain
+(`example.co.uk`) only works where the DNS provider allows a CNAME at the root, so a subdomain is simpler.
+
+**Taking a site down:** remove its domains in the Publish panel; to delete the site itself, delete the
+`allto-<site name>` project under Workers & Pages in the dashboard. Each site's record (who published it, when) is in
+the project storage at `pub/<site name>.json`.

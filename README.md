@@ -111,6 +111,11 @@ switched on, the library is shared with the team (`/projects/library` on the Wor
 saved an item, or an admin, can replace or remove it); otherwise it is kept in the browser. "Add a page" also offers
 templates: About the proposals, Questions and answers, Get involved, Documents, About the team.
 
+**Publish (Landing page tab, Site).** One click sends the site to Cloudflare Pages through the allto Worker, at
+`allto-<site name>.pages.dev` and then the client's own domain (add it in the panel; the panel shows the CNAME record
+to set and the domain's status). Each page gets its own address with its own title, description and share image for
+link previews. Admins publish; it needs the Worker secret `CF_PAGES_TOKEN` (see `docs/cloudflare.md`).
+
 **Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
 lined up with the page content. As the page scrolls the header stays put, hides going down and comes back going

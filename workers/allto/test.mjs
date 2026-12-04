@@ -517,4 +517,66 @@ await test('team library: save, list, open, only the saver or an admin replaces 
   assert.equal((await bob('/projects/library/BAD_id')).status, 404);
 });
 
+await test('publishing: not switched on, admins only, project, upload, deploy, domains', async () => {
+  const { pagesHash } = await import('./src/publish.js');
+  // wrangler's hash: BLAKE3 of the base64 text and the extension, 32 hex characters
+  assert.equal(pagesHash('aGVsbG8=', 'index.html'), 'a2b82584e50075886b08927390f2f573');
+  const base = { ...withAccess, PROJECTS: fakeR2(), ALLTO_ADMINS: 'boss@turley.co.uk' };
+  let boss = await as('boss@turley.co.uk', base);
+  assert.equal((await (await boss('/projects/publish')).json()).ready, false);
+  assert.equal((await boss('/projects/publish/riverside/project', { method: 'POST' })).status, 503);
+
+  const env = { ...base, CF_PAGES_TOKEN: 'cf-test', CF_ACCOUNT_ID: 'acc1' };
+  boss = await as('boss@turley.co.uk', env); const bob = await as('bob@turley.co.uk', env);
+  const calls = [], stored = new Set(['already']), projects = {}, domains = {};
+  const realFetch = globalThis.fetch;
+  const ok = (result) => new Response(JSON.stringify({ success: true, result }), { headers: { 'Content-Type': 'application/json' } });
+  globalThis.fetch = async (u, init = {}) => {
+    const url = String(u);
+    if (!url.startsWith('https://api.cloudflare.com/client/v4')) return realFetch(u, init);
+    const p = url.slice('https://api.cloudflare.com/client/v4'.length), auth = (init.headers || {}).Authorization;
+    calls.push((init.method || 'GET') + ' ' + p);
+    let mm;
+    if ((mm = p.match(/^\/accounts\/acc1\/pages\/projects\/([^/]+)$/)) && (init.method || 'GET') === 'GET')
+      return projects[mm[1]] ? ok(projects[mm[1]]) : new Response(JSON.stringify({ success: false, errors: [{ code: 8000007, message: 'Project not found' }] }), { status: 404 });
+    if (p === '/accounts/acc1/pages/projects' && init.method === 'POST') { const b = JSON.parse(init.body); assert.equal(auth, 'Bearer cf-test'); projects[b.name] = { name: b.name, subdomain: b.name + '.pages.dev' }; return ok(projects[b.name]); }
+    if (p.endsWith('/upload-token')) return ok({ jwt: 'jwt-1' });
+    if (p === '/pages/assets/check-missing') { assert.equal(auth, 'Bearer jwt-1'); return ok(JSON.parse(init.body).hashes.filter((x) => !stored.has(x))); }
+    if (p === '/pages/assets/upload') { JSON.parse(init.body).forEach((x) => { assert.equal(x.base64, true); stored.add(x.key); }); return ok({}); }
+    if (p === '/pages/assets/upsert-hashes') return ok(true);
+    if ((mm = p.match(/\/projects\/([^/]+)\/deployments$/))) { const man = JSON.parse(init.body.get('manifest')); assert.equal(init.body.get('branch'), 'main'); Object.values(man).forEach((hh) => assert.ok(stored.has(hh))); return ok({ id: 'dep1', url: 'https://abc.' + mm[1] + '.pages.dev', manifest: man }); }
+    if ((mm = p.match(/\/projects\/([^/]+)\/domains$/))) {
+      if (init.method === 'POST') { (domains[mm[1]] = domains[mm[1]] || []).push({ name: JSON.parse(init.body).name, status: 'pending' }); return ok({}); }
+      return ok(domains[mm[1]] || []);
+    }
+    if ((mm = p.match(/\/projects\/([^/]+)\/domains\/([^/]+)$/)) && init.method === 'DELETE') { domains[mm[1]] = (domains[mm[1]] || []).filter((d) => d.name !== mm[2]); return ok({}); }
+    return new Response(JSON.stringify({ success: false, errors: [{ message: 'unexpected ' + p }] }), { status: 400 });
+  };
+  try {
+    const post = (f, path, body) => f(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+    const b64 = (t) => Buffer.from(t).toString('base64');
+    const files = [{ path: 'index.html', type: 'text/html', b64: b64('<h1>Hi</h1>') }, { path: 'faq/index.html', type: 'text/html', b64: b64('<h1>FAQ</h1>') }];
+    assert.equal((await post(bob, '/projects/publish/riverside', { name: 'Riverside', files })).status, 403);
+    assert.equal((await post(boss, '/projects/publish/riverside', { files: [{ path: '../x', type: 'text/html', b64: '' }] })).status, 400);
+    assert.equal((await post(boss, '/projects/publish/riverside', { files: [{ path: 'a.exe', type: 'application/x-msdownload', b64: '' }] })).status, 400);
+    assert.equal((await post(boss, '/projects/publish/riverside', { files: [files[1]] })).status, 400);
+    let r = await post(boss, '/projects/publish/riverside/project', {}); let j = await r.json();
+    assert.equal(j.project.subdomain, 'allto-riverside.pages.dev');
+    r = await post(boss, '/projects/publish/riverside', { name: 'Riverside', files }); j = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(j));
+    assert.equal(j.url, 'https://allto-riverside.pages.dev');
+    assert.equal(j.record.by, 'boss@turley.co.uk');
+    r = await post(boss, '/projects/publish/riverside/domain', { name: 'https://Consult.Example.co.uk/' }); j = await r.json();
+    assert.deepEqual(j.cname, { name: 'consult.example.co.uk', target: 'allto-riverside.pages.dev' });
+    assert.equal((await post(boss, '/projects/publish/riverside/domain', { name: 'not a domain' })).status, 400);
+    j = await (await bob('/projects/publish/riverside')).json();
+    assert.deepEqual([j.ready, j.canPublish, j.project.subdomain, j.domains[0].status, j.record.name], [true, false, 'allto-riverside.pages.dev', 'pending', 'Riverside']);
+    j = await (await bob('/projects/publish')).json();
+    assert.deepEqual(j.sites.map((x) => x.site), ['riverside']);
+    assert.equal((await boss('/projects/publish/riverside/domain/consult.example.co.uk', { method: 'DELETE' })).status, 200);
+    // the token never comes back in an answer
+    assert.ok(!JSON.stringify(j).includes('cf-test'));
+  } finally { globalThis.fetch = realFetch; }
+});
+
 console.log(results.join('\n'));

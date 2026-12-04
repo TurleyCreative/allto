@@ -34,6 +34,7 @@
  *   POST   /projects/team/claim            become the first admin, while there is none
  */
 
+import { publishRoutes } from './publish.js';
 const VERSIONS = 20;
 const MAX_BYTES = 95 * 1024 * 1024;
 const ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
@@ -141,6 +142,9 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
     }
     return json({ error: 'Use GET or PUT' }, 405, h);
   }
+
+  // ---- publishing sites to Cloudflare Pages (src/publish.js)
+  if (path === '/projects/publish' || path.startsWith('/projects/publish/')) return publishRoutes(request, env, { path, email, role, json, h });
 
   // ---- the library: website sections and pages saved for reuse on other projects (lib/<id>.json)
   if (path === '/projects/library' || path.startsWith('/projects/library/')) {

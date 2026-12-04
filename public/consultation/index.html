@@ -10206,6 +10206,120 @@ function ldSiteCheck(quick) {
   return out;
 }
 /**
+ * Publishing (Site, Publish): the site goes to Cloudflare Pages through the allto Worker (workers/allto/src/publish.js),
+ * as index.html plus, for each page, <slug>/index.html: a small file carrying the page's own title, description and
+ * share image for link previews, which sends people on to #/slug. Share images uploaded in the editor go as files
+ * (share/…), since previews need an image address, not embedded data.
+ */
+function ldPubSite() { var p = P.publish || (P.publish = {}); if (!p.site) p.site = ldSlug(P.siteTitle || P.name || 'site').slice(0, 40).replace(/-+$/, '') || 'site'; return p.site; }
+function ldB64Text(t) { var b = new TextEncoder().encode(t), out = '', CH = 0x8000; for (var i = 0; i < b.length; i += CH) out += String.fromCharCode.apply(null, b.subarray(i, i + CH)); return btoa(out); }
+/** A data: address as a file: { type, b64, ext }, or null for anything else. */
+function ldDataFile(u) {
+  var m = /^data:([a-z0-9.+\/-]+)(;base64)?,(.*)$/i.exec(String(u || '')); if (!m) return null;
+  var type = m[1].toLowerCase(), ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg' }[type]; if (!ext) return null;
+  return { type: type, ext: ext, b64: m[2] ? m[3] : ldB64Text(decodeURIComponent(m[3])) };
+}
+function ldPublishFiles(base) {
+  var L = ldEnsure(), files = [], html = buildOutputHTML(), title0 = P.seoTitle || (P.name + ' · Consultation');
+  var shareOf = function(img, name) {
+    if (!img) return '';
+    if (/^https?:\/\//i.test(img)) return img;
+    var f = ldDataFile(img); if (!f) return '';
+    var path = 'share/' + name + '.' + f.ext; if (!files.some(function(x) { return x.path === path; })) files.push({ path: path, type: f.type, b64: f.b64 });
+    return base + '/' + path;
+  };
+  var siteImg = shareOf(P.seoImage, 'site');
+  html = html.replace(/<meta property="og:image" content="[^"]*"\/>/, siteImg ? '<meta property="og:image" content="' + h(siteImg) + '"/>' : '');
+  if (siteImg && html.indexOf('twitter:card') < 0) html = html.replace('<meta charset="UTF-8"/>\n', '<meta charset="UTF-8"/>\n<meta name="twitter:card" content="summary_large_image"/>\n');
+  html = html.replace('<meta charset="UTF-8"/>\n', '<meta charset="UTF-8"/>\n<link rel="canonical" href="' + h(base + '/') + '"/>\n<meta property="og:url" content="' + h(base + '/') + '"/>\n');
+  files.push({ path: 'index.html', type: 'text/html', b64: ldB64Text(html) });
+  if (P.layout === 'landing') L.pages.forEach(function(pg) {
+    var slug = pg.slug || ldSlug(pg.title); if (!slug || slug === 'share' || !/^[a-z0-9][a-z0-9._-]{0,80}$/.test(slug)) return;
+    var t = pg.seoTitle || ((pg.title || 'Page') + ' · ' + title0), d = pg.seoDesc || P.seoDescription || '', img = shareOf(pg.seoImage, slug) || siteImg, url = base + '/' + slug + '/';
+    var doc = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>'
+      + '<title>' + h(t) + '</title>' + (d ? '<meta name="description" content="' + h(d) + '"/>' : '')
+      + '<link rel="canonical" href="' + h(url) + '"/><meta property="og:type" content="website"/><meta property="og:url" content="' + h(url) + '"/><meta property="og:title" content="' + h(t) + '"/>'
+      + (d ? '<meta property="og:description" content="' + h(d) + '"/>' : '') + (img ? '<meta property="og:image" content="' + h(img) + '"/><meta name="twitter:card" content="summary_large_image"/>' : '')
+      + '<script>location.replace("/"+location.search+"#/' + slug + '");<' + '/script></head>'
+      + '<body style="font-family:system-ui,sans-serif;padding:40px"><p><a href="/#/' + h(slug) + '">' + h(pg.title || t) + '</a></p></body></html>';
+    files.push({ path: slug + '/index.html', type: 'text/html', b64: ldB64Text(doc) });
+  });
+  return files;
+}
+var _ldPubBusy = false;
+function ldPublishPanel() {
+  var C = window.Allto && Allto.cloud && Allto.cloud.publish, site = ldPubSite(), pub = P.publish;
+  var fx = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length;
+  setHTML('rpc', '<div class="rh"><div class="re">The website</div><div class="rt">Publish</div></div>'
+    + '<div class="rs"><div class="st">Address</div>'
+    + '<div class="f"><label class="fl">Site name' + infoBtn('Makes the site’s first address, allto-' + h(site) + '.pages.dev, before your own domain is added. Changing it after publishing starts a new site at a new address.') + '</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">allto-</code><input type="text" id="ld-pub-site" value="' + h(site) + '" maxlength="40"/></div></div>'
+    + '<div id="ld-pub-st" style="font-size:11.5px;line-height:1.6;color:var(--ghost)">' + (C ? 'Checking…' : 'Publishing works in allto on Cloudflare, signed in. Here, use Export to download the site.') + '</div></div>'
+    + '<div class="rs">' + (fx ? '<button type="button" class="ld-chk fix" id="ld-pub-chk">' + lucideSVG('alert-triangle', 13, 'currentColor') + '<span>Site check: ' + fx + ' to fix before publishing. Click to see.</span></button>' : '')
+    + '<button class="btn btn-ic" id="ld-pub-go" style="width:100%;justify-content:center;background:var(--ink);color:var(--bg)" disabled>' + lucideSVG('upload', 13, 'currentColor') + (pub && pub.at ? 'Publish changes' : 'Publish the site') + '</button>'
+    + '<div id="ld-pub-msg" role="status" style="font-size:11.5px;line-height:1.55;margin-top:8px"></div></div>'
+    + '<div class="rs"><div class="st">Your own domain' + infoBtn('Use a subdomain such as consult.example.co.uk (a bare domain only works where the DNS provider allows a CNAME at the root). After adding it, whoever manages the domain’s DNS adds the CNAME record shown. Cloudflare then issues the certificate and the domain goes live, usually within an hour.') + '</div>'
+    + '<div style="display:flex;gap:6px"><input type="text" id="ld-pub-dom" placeholder="consult.example.co.uk" style="flex:1;min-width:0"/><button class="btn btn-g" id="ld-pub-dom-add" disabled>Add</button></div>'
+    + '<div id="ld-pub-doms" style="margin-top:8px"></div></div>');
+  var chk = el('ld-pub-chk'); if (chk) chk.onclick = function() { LDSEL = 'check'; renderLandingList(); renderLandingEditor(); };
+  var inp = el('ld-pub-site');
+  inp.onchange = function() { var v = ldSlug(inp.value).slice(0, 40).replace(/-+$/, ''); if (v.length < 2) { inp.value = site; return; } P.publish.site = v; markDirty(); ldPublishPanel(); };
+  if (!C) return;
+  var msg = function(t, bad) { var m = el('ld-pub-msg'); if (m) { m.textContent = t; m.style.color = bad ? '#c0392b' : 'var(--ink)'; } };
+  var state = null;
+  var paint = function(j) {
+    state = j; var st = el('ld-pub-st'); if (!st) return;
+    var sub = j.project && j.project.subdomain, rec = j.record, act = (j.domains || []).filter(function(d) { return d.status === 'active'; })[0];
+    var live = act ? 'https://' + act.name : sub && rec ? 'https://' + sub : '';
+    if (live && (!P.publish.url || P.publish.url !== live)) { P.publish.url = live; markDirty(); }
+    st.innerHTML = !j.ready ? 'Publishing isn’t switched on yet: the allto Worker needs its Cloudflare Pages key (CF_PAGES_TOKEN). An admin adds it once; see docs/cloudflare.md.'
+      : (live ? '<b style="color:var(--ink)">Live at</b> <a href="' + h(live) + '" target="_blank" rel="noopener">' + h(live.replace(/^https:\/\//, '')) + '</a>' + (act && sub ? ' (also ' + h(sub) + ')' : '') + '<br/>' : sub ? 'Not published yet. Its address will be ' + h(sub) + '.<br/>' : 'Not published yet.<br/>')
+        + (rec ? 'Last published ' + h(String(rec.at).slice(0, 16).replace('T', ' ')) + ' by ' + h(String(rec.by).split('@')[0]) + '.' : '')
+        + (j.canPublish ? '' : '<br/><span style="color:#b45309">Only an allto admin can publish.</span>');
+    var go = el('ld-pub-go'); if (go) { go.disabled = !j.ready || !j.canPublish || _ldPubBusy; var tn = go.lastChild; if (tn && tn.nodeType === 3) tn.nodeValue = rec ? 'Publish changes' : 'Publish the site'; }
+    var add = el('ld-pub-dom-add'); if (add) add.disabled = !j.ready || !j.canPublish;
+    var ds = el('ld-pub-doms'); if (!ds) return;
+    var lbl = { active: 'Live', pending: 'Waiting for the DNS record', initializing: 'Setting up', deactivated: 'Switched off', blocked: 'Blocked', error: 'Problem' };
+    ds.innerHTML = (j.domains || []).map(function(d) {
+      return '<div style="border:1px solid var(--border);border-radius:5px;padding:8px 10px;margin-bottom:6px;font-size:11.5px;line-height:1.55">'
+        + '<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">' + h(d.name) + '</b><span style="font-size:10.5px;padding:2px 7px;border-radius:9px;background:' + (d.status === 'active' ? '#2a7c6b' : '#d4820a') + ';color:#fff">' + h(lbl[d.status] || d.status) + '</span>'
+        + (j.canPublish ? '<button class="ib d" data-pub-rm="' + h(d.name) + '" title="Take this domain off">' + lucideSVG('x', 12, 'currentColor') + '</button>' : '') + '</div>'
+        + (d.status !== 'active' && sub ? '<div style="color:var(--ghost);margin-top:4px">At the domain’s DNS provider, add a <b>CNAME</b> record for <code>' + h(d.name) + '</code> pointing to <code>' + h(sub) + '</code>.</div>' : '')
+        + (d.error ? '<div style="color:#c0392b;margin-top:4px">' + h(d.error) + '</div>' : '') + '</div>';
+    }).join('');
+    ds.querySelectorAll('[data-pub-rm]').forEach(function(b) {
+      b.onclick = function() { if (!confirm('Take ' + b.dataset.pubRm + ' off this site? It stops working straight away.')) return; C.removeDomain(site, b.dataset.pubRm).then(function(r) { paint(Object.assign({}, state, { domains: r.domains })); }, function(e) { msg(e.message, true); }); };
+    });
+  };
+  var away = 'Publishing works in allto on Cloudflare, signed in. Here, use Export to download the site.';
+  var refresh = function() {
+    return C.status(site).then(function(j) { if (!j || typeof j.ready !== 'boolean') throw Object.assign(new Error(away), { status: 404 }); paint(j); }, function(e) { throw e; })
+      .catch(function(e) { var st = el('ld-pub-st'); if (st) st.textContent = e.status === 403 || e.status === 401 ? 'Sign in to allto (and unlock it with the team key) to publish.' : e.status === 404 || e.status === 405 ? away : e.message; });
+  };
+  refresh();
+  el('ld-pub-dom-add').onclick = function() {
+    var v = el('ld-pub-dom').value.trim(); if (!v) return;
+    msg('Adding ' + v + '…');
+    C.addDomain(site, v).then(function(r) { el('ld-pub-dom').value = ''; msg('Added. Now add the CNAME record below at the domain’s DNS provider.'); paint(Object.assign({}, state, { domains: r.domains, project: state && state.project ? state.project : { subdomain: r.cname.target } })); }, function(e) { msg(e.message, true); });
+  };
+  el('ld-pub-go').onclick = function() {
+    if (_ldPubBusy) return;
+    if (fx && !confirm('The site check found ' + fx + ' thing' + (fx > 1 ? 's' : '') + ' to fix. Publish anyway?')) return;
+    _ldPubBusy = true; var go = el('ld-pub-go'); go.disabled = true; msg('Getting the address ready…');
+    C.ensure(site).then(function(r) {
+      var act = (r.domains || []).filter(function(d) { return d.status === 'active'; })[0], base = act ? 'https://' + act.name : 'https://' + r.project.subdomain;
+      msg('Building the site…');
+      var files = ldPublishFiles(base), mb = files.reduce(function(a, f) { return a + f.b64.length * 0.75; }, 0) / 1e6;
+      msg('Uploading ' + files.length + ' file' + (files.length > 1 ? 's' : '') + ' (' + (mb < 1 ? '<1' : Math.round(mb)) + ' MB)…');
+      return C.send(site, { name: P.siteTitle || P.name || site, files: files }).then(function(j) {
+        P.publish.at = j.record.at; P.publish.url = base; markDirty();
+        msg('Published. It can take a minute to show everywhere.');
+        mtToast('Published to ' + base.replace(/^https:\/\//, ''));
+        renderLandingList(); return refresh();
+      });
+    }).catch(function(e) { msg(e.message || 'Publishing failed.', true); }).then(function() { _ldPubBusy = false; var g = el('ld-pub-go'); if (g && state) g.disabled = !state.ready || !state.canPublish; });
+  };
+}
+/**
  * The library: sections (blocks) and pages saved for reuse, kept for the team by the allto Worker (lib/ in project
  * storage) where it's available, otherwise in this browser. Page templates are built in, plus any saved pages.
  */
@@ -10904,6 +11018,7 @@ function renderLandingList() {
     + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and menu')
     + item('foot', lucideSVG('panel-bottom', 12, 'currentColor'), 'Footer')
     + (L.story !== false ? item('story', lucideSVG('map', 12, 'currentColor'), 'Map story') : '')
+    + item('publish', lucideSVG('upload', 12, 'currentColor'), 'Publish' + (P.publish && P.publish.at ? ' <span style="color:var(--ghost);font-size:10.5px">· live</span>' : ''))
     + (function() { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return item('check', lucideSVG('check-circle', 12, 'currentColor'), 'Site check' + (n ? ' <span class="ld-chk-n">' + n + '</span>' : '')); })()
     + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, at the end of the home page or of a page you choose under Map story, which also picks its scenes. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
   var pgEd = ldPage();
@@ -11053,6 +11168,9 @@ function renderLandingEditor() {
     });
     var again = el('ld-chk-again'); if (again) again.onclick = function() { renderLandingEditor(); };
     return;
+  } else if (LDSEL === 'publish') {
+    ldPublishPanel();
+    return;
   } else if (LDSEL === 'lib' || LDSEL === 'newpage') {
     ldLibPanel(LDSEL === 'newpage');
     return;
@@ -11065,9 +11183,11 @@ function renderLandingEditor() {
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">In the menu</span><button class="tg' + (pgE.nav !== false ? ' on' : '') + '" data-flag-s="page" data-flag-k="nav"></button></div>'
       + ldField('Small label', 'page', 'eyebrow', pgE.eyebrow, 'Optional, above the title')
       + ldArea('Introduction', 'page', 'intro', pgE.intro, 'Optional', 4, LD_BODY_HINT) + '</div>'
-      + '<div class="rs"><div class="st">Search and browser tab' + infoBtn('What the browser tab, bookmarks and history show while this page is open. The site is one file, so link previews on social media and messaging apps use the site’s own share settings (Settings, Search and sharing).') + '</div>'
+      + '<div class="rs"><div class="st">Search and browser tab' + infoBtn('What the browser tab, bookmarks and history show while this page is open. A site published from allto (Site, Publish) also gives each page its own address, so links shared on social media and messaging apps show this title, description and share image. An exported file uses the site’s own share settings.') + '</div>'
       + ldField('Title', 'page', 'seoTitle', pgE.seoTitle, (pgE.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))
-      + ldArea('Description', 'page', 'seoDesc', pgE.seoDesc, 'One or two sentences about this page.', 3) + '</div>'
+      + ldArea('Description', 'page', 'seoDesc', pgE.seoDesc, 'One or two sentences about this page.', 3)
+      + ldImage('Share image', 'page', 'seoImage', pgE.seoImage, 'Shown when this page’s own address is shared, once the site is published (Site, Publish). Otherwise the site’s share image.')
+      + (P.publish && P.publish.url ? '<div style="font-size:11px;line-height:1.5;color:var(--ghost)">This page’s address: <a href="' + h(P.publish.url + '/' + (pgE.slug || ldSlug(pgE.title)) + '/') + '" target="_blank" rel="noopener">' + h(P.publish.url.replace(/^https:\/\//, '') + '/' + (pgE.slug || ldSlug(pgE.title)) + '/') + '</a></div>' : '') + '</div>'
       + (TEXT_ONLY ? '' : '<div class="rs"><button class="btn btn-g btn-ic" data-lib-save="page" style="width:100%;justify-content:center">' + lucideSVG('bookmark', 12, 'currentColor') + 'Save this page as a template</button></div>');
   } else {
     var b = ldBlock();

@@ -470,6 +470,15 @@
         });
       },
       team: function () { return api('projects/team'); },
+      /** Publishing a site to Cloudflare Pages: list(), status(site), ensure(site), send(site, { name, files }), addDomain(site, name), removeDomain(site, name). */
+      publish: {
+        list: function () { return api('projects/publish'); },
+        status: function (site) { return api('projects/publish/' + site); },
+        ensure: function (site) { return api('projects/publish/' + site + '/project', { method: 'POST' }); },
+        send: function (site, body) { return api('projects/publish/' + site, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); },
+        addDomain: function (site, name) { return api('projects/publish/' + site + '/domain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) }); },
+        removeDomain: function (site, name) { return api('projects/publish/' + site + '/domain/' + encodeURIComponent(name), { method: 'DELETE' }); },
+      },
       /** The team library of website sections and pages: list() → { items }, get(id) → { name, kind, data }, put(id, { name, kind, data }), remove(id). */
       library: {
         list: function () { return api('projects/library'); },

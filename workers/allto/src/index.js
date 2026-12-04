@@ -221,6 +221,7 @@ export default {
           consultationAndPresentKey: env.TEAM_KEY ? 'required' : 'not-set',
           draftFromDrawing: env.ANTHROPIC_API_KEY ? `ready (${DRAFT_MODEL})` : 'not-set',
           teamProjects: env.PROJECTS ? 'ready' : 'no storage (R2) yet',
+          publishing: env.CF_PAGES_TOKEN && env.CF_ACCOUNT_ID ? 'ready' : 'not-set',
           landstack: !env.LANDSTACK_MCP_URL ? 'not-set' : env.LANDSTACK_KEY ? 'key' : env.LANDSTACK_KV ? 'sign-in (store ready)' : 'sign-in (store missing)',
         },
         200,
