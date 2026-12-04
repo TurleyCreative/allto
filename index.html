@@ -14,6 +14,15 @@
       <h1>One project, three ways to work on it.</h1>
       <p class="lede">Draw the red line once. Analyse the site in Place, build the public consultation site in Consultation, and present it all in Present: the same project throughout.</p>
       <section id="project" class="card project"></section>
+      <section id="projects" class="card team" hidden>
+        <div class="team-head">
+          <div><h2>Team projects</h2><p class="muted">Everything the team has saved to allto. Open one to carry on with it in Consultation, Present or Place.</p></div>
+          <div class="row"><input type="search" id="tpSearch" class="tp-search" placeholder="Search by name or place" aria-label="Search team projects"><button class="btn" id="tpAdd" type="button">Add the current project</button></div>
+        </div>
+        <div id="tpNote"></div>
+        <div id="tpList" class="tp-grid" aria-live="polite"></div>
+        <details id="tpTeam" class="tp-team" hidden><summary>Team and roles</summary><div id="tpTeamBody"></div></details>
+      </section>
       <section class="products" id="products"></section>
       <section class="card example">
         <h2>See a published consultation site</h2>

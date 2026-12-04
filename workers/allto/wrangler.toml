@@ -30,3 +30,11 @@ LANDSTACK_MCP_URL = "https://mcp.landstack.co.uk/mcp"
 [[kv_namespaces]]
 binding = "LANDSTACK_KV"
 id = "e29d06d022384f2ba89cf7d8925054bf"
+
+# Team projects: the shared project list (src/projects.js). The deploy creates the bucket if it isn't there.
+# If R2 can't be used yet, the deploy leaves this binding out (between the markers) and the list says so.
+# r2-projects-start
+[[r2_buckets]]
+binding = "PROJECTS"
+bucket_name = "allto-projects"
+# r2-projects-end

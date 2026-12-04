@@ -94,6 +94,106 @@
       .then(function (b) { return new Blob([b], { type: 'application/x-allto' }); });
   }
 
+
+  // ---------------------------------------------------------------- team projects (the shared list)
+  // Which team project this browser's project is: { id, etag, name, hash }. Per browser, never in a file.
+  var CLOUD_KEY = 'allto:cloud';
+  function cloudLink() { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null'); } catch (e) { return null; } }
+  function setCloudLink(v) { try { if (v) localStorage.setItem(CLOUD_KEY, JSON.stringify(v)); else localStorage.removeItem(CLOUD_KEY); } catch (e) { /* storage blocked */ } listeners.forEach(function (fn) { fn(read()); }); }
+  /** A quick fingerprint of the project's content, to tell whether it changed since it was saved or opened. */
+  function hashOf(store) {
+    var str = Object.keys(store).sort().map(function (k) { return k + '=' + JSON.stringify(store[k]); }).join('\n'), h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36) + ':' + str.length;
+  }
+  function hasContent(store) { return Object.keys(store).some(function (k) { return k !== 'allto:project'; }) || !!(store['allto:project'] && store['allto:project'].redLine); }
+  function enc(v) { return encodeURIComponent(String(v || '')); }
+  function newId(name) {
+    var slug = String(name || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'project';
+    var rnd = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+    return (slug.charAt(0).match(/[a-z0-9]/) ? slug : 'p' + slug) + '-' + rnd;
+  }
+  /** A red line small enough to travel with the list (at most 40 points, 5 decimals). */
+  function smallRing(ring) {
+    if (!ring || ring.length < 4) return '';
+    var step = Math.max(1, Math.ceil(ring.length / 40)), out = [];
+    for (var i = 0; i < ring.length; i += step) out.push([+(+ring[i][0]).toFixed(5), +(+ring[i][1]).toFixed(5)]);
+    out.push(out[0]);
+    return JSON.stringify(out);
+  }
+  function productsIn(store) {
+    var ks = Object.keys(store), out = [];
+    if (store.consultation_builder_project) out.push('consultation');
+    if (ks.some(function (k) { return k.indexOf('present:project') === 0; })) out.push('present');
+    if (ks.some(function (k) { return /^ultrahand:(site|last)/.test(k); })) out.push('place');
+    return out.join(',');
+  }
+  function ago(iso) {
+    if (!iso) return '';
+    var t = new Date(iso), s = (Date.now() - t.getTime()) / 1000;
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400 && t.getDate() === new Date().getDate()) return 'today at ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    return t.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: t.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function nameOf(email) { var e = String(email || ''), m = cloudMe && cloudMe.email; return !e ? 'someone' : e === m ? 'you' : e.split('@')[0].replace(/[._]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+  var cloudP = null, cloudMe = null;
+
+  /**
+   * A small dialog. opts: { title, text, input: { value, label }, buttons: [{ id, label, primary }] }.
+   * Resolves to { id, value } ('cancel' for Escape or a click outside).
+   */
+  function dialog(opts) {
+    if (!document.getElementById('allto-dialog-css')) { var st = document.createElement('style'); st.id = 'allto-dialog-css'; st.textContent = DIALOG_CSS; document.head.appendChild(st); }
+    return new Promise(function (resolve) {
+      var box = document.createElement('div');
+      box.className = 'allto-dialog';
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'alltoDlgTitle');
+      box.innerHTML = '<div class="allto-dialog__card"><h2 id="alltoDlgTitle">' + escapeHtml(opts.title || '') + '</h2>'
+        + (opts.text ? '<p>' + opts.text + '</p>' : '')
+        + (opts.input ? '<label class="allto-dialog__label">' + escapeHtml(opts.input.label || '') + '<input type="text" class="allto-dialog__input" value="' + escapeHtml(opts.input.value || '') + '"></label>' : '')
+        + '<div class="allto-dialog__actions">' + opts.buttons.map(function (b) { return '<button type="button" data-a="' + b.id + '"' + (b.primary ? ' class="primary"' : '') + '>' + escapeHtml(b.label) + '</button>'; }).join('') + '</div></div>';
+      var inp = box.querySelector('input');
+      var done = function (a) { box.remove(); document.removeEventListener('keydown', key, true); resolve({ id: a, value: inp ? inp.value.trim() : '' }); };
+      var key = function (e) {
+        if (e.key === 'Escape') { e.stopPropagation(); done('cancel'); }
+        else if (e.key === 'Enter' && inp && document.activeElement === inp) { e.preventDefault(); var p = opts.buttons.filter(function (b) { return b.primary; })[0]; if (p && inp.value.trim()) done(p.id); }
+      };
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-a]');
+        if (b) { if (inp && !inp.value.trim() && b.classList.contains('primary')) { inp.focus(); return; } done(b.getAttribute('data-a')); }
+        else if (e.target === box) done('cancel');
+      });
+      document.addEventListener('keydown', key, true);
+      document.body.appendChild(box);
+      (inp || box.querySelector('button.primary') || box.querySelector('button')).focus();
+      if (inp) inp.select();
+    });
+  }
+  /** A small menu under a button. items: [{ label, sub, run, disabled }]. */
+  function menu(anchor, items) {
+    var old = document.querySelector('.allto-menu'); if (old) { old.remove(); if (old._for === anchor) return; }
+    var m = document.createElement('div');
+    m.className = 'allto-menu'; m._for = anchor; m.setAttribute('role', 'menu');
+    m.innerHTML = items.map(function (it, i) { return '<button type="button" role="menuitem" data-i="' + i + '"' + (it.disabled ? ' disabled' : '') + '>' + escapeHtml(it.label) + (it.sub ? '<small>' + escapeHtml(it.sub) + '</small>' : '') + '</button>'; }).join('');
+    document.body.appendChild(m);
+    var r = anchor.getBoundingClientRect(), w = m.offsetWidth;
+    m.style.top = Math.round(r.bottom + 6) + 'px';
+    m.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.left))) + 'px';
+    var close = function () { m.remove(); document.removeEventListener('mousedown', out, true); document.removeEventListener('keydown', esc, true); };
+    var out = function (e) { if (!m.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };
+    var esc = function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
+    m.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (!b || b.disabled) return; close(); items[+b.getAttribute('data-i')].run(); });
+    setTimeout(function () { document.addEventListener('mousedown', out, true); document.addEventListener('keydown', esc, true); }, 0);
+    var first = m.querySelector('button:not([disabled])'); if (first) first.focus();
+  }
+  var MENU_CSS = '.allto-menu{position:fixed;z-index:10001;min-width:240px;background:#fff;color:#141414;border:1px solid #d6d5d0;border-radius:9px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:5px;font:500 13.5px/1.3 \'Plus Jakarta Sans\',system-ui,sans-serif}'
+    + '.allto-menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:9px 11px;font:inherit;color:inherit;cursor:pointer}.allto-menu button:hover,.allto-menu button:focus-visible{background:#f1f0ec;outline:none}'
+    + '.allto-menu button[disabled]{opacity:.45;cursor:default}.allto-menu small{display:block;font-weight:400;font-size:11.5px;color:#6f6e69;margin-top:3px}'
+    + '.allto-dialog__label{display:block;font-size:12.5px;font-weight:600;color:#4a4946;margin:0 0 16px}.allto-dialog__input{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:14px;font-weight:400;padding:9px 11px;border:1px solid #d6d5d0;border-radius:7px}'
+    + '.allto-dialog__input:focus{outline:2px solid #2433e0;outline-offset:1px}';
+  (function () { var st = document.createElement('style'); st.textContent = MENU_CSS; (document.head || document.documentElement).appendChild(st); })();
+
   function closeRing(ring) {
     if (!ring || ring.length < 3) return null;
     var a = ring[0], b = ring[ring.length - 1];
@@ -188,12 +288,12 @@
         html += '<a href="' + ROOT + p.path + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + p.label + '</a>';
       });
       html += '</span>';
-      if (opts.file !== false) html += '<span class="allto-switch__file"><button type="button" data-allto-file="new" title="Start a new, empty project (offers to save this one first)">New</button><button type="button" data-allto-file="save" title="Save the whole project (Consultation, Present and Place) as one .allto file">Save project</button><button type="button" data-allto-file="open" title="Open a .allto project file">Open</button></span>';
+      if (opts.file !== false) html += '<span class="allto-switch__file"><button type="button" data-allto-file="new" title="Start a new, empty project (offers to save this one first)">New</button><button type="button" data-allto-file="save" title="Save the whole project (Consultation, Present and Place) to team projects, or as a .allto file">Save</button><button type="button" data-allto-file="open" title="Open a team project or a .allto file">Open</button></span>';
       nav.innerHTML = html;
       nav.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-allto-file]'); if (!b) return;
         var act = b.getAttribute('data-allto-file');
-        if (act === 'save') Allto.saveFile(); else if (act === 'new') Allto.newProject(); else Allto.pickFile();
+        if (act === 'save') Allto.saveMenu(b); else if (act === 'new') Allto.newProject(); else Allto.openMenu(b);
       });
       host.appendChild(nav);
       Allto.whoAmI().then(function (me) {
@@ -218,6 +318,8 @@
           ? '<span class="allto-chip__dot' + (p.redLine ? ' on' : '') + '"></span>' + escapeHtml(p.name || 'Untitled project') +
             (p.redLine ? '<span class="allto-chip__meta">red line shared</span>' : '')
           : '<span class="allto-chip__dot"></span>No shared project yet';
+        var l = cloudLink();
+        if (l) chip.innerHTML += '<span class="allto-chip__meta">team project</span>';
         chip.title = p.updatedAt ? 'Last changed in ' + Allto.productLabel(p.source) + ', ' + new Date(p.updatedAt).toLocaleString('en-GB') : '';
       }
       render();
@@ -334,20 +436,69 @@
      */
     openFile: function (file) {
       return storeReady().then(function () { return Allto.readFile(file); }).then(function (d) {
-        var keys = Object.keys(d.store);
-        try {
-          // A full .allto file replaces the whole project; an old consultation .json only the consultation.
-          if (!d.legacy) fileKeys().forEach(function (k) { if (!(k in d.store)) localStorage.removeItem(k); });
-          keys.forEach(function (k) { var v = d.store[k]; localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); });
-          // Each product starts from its own part of the file, not from an older shared red line.
-          var now = String(Date.now() + 1000);
-          PRODUCTS.forEach(function (p) { localStorage.setItem('allto:seen:' + p.id, now); });
-        } catch (e) {
-          throw new Error(/quota/i.test(String(e && e.name) + String(e && e.message)) ? 'The project is too big for this browser\u2019s storage.' : String(e && e.message || e));
-        }
-        try { sessionStorage.setItem('allto:opened', d.name || file.name); } catch (e) { /* ignore */ }
-        // Reload once the file is safely in the browser's storage.
-        return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { location.reload(); return d; });
+        setCloudLink(null); // a file is its own copy, not the team project
+        return openData(d, file.name);
+      });
+    },
+
+    /** Team projects: the shared list kept by the allto Worker. Everything resolves, or rejects with a readable message. */
+    cloud: {
+      /** { storage, me: { email, role }, canClaim, projects } or null where there is no list (a local copy, GitHub Pages). */
+      status: function (fresh) {
+        if (!cloudP || fresh) cloudP = fetch(ROOT + 'projects', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null; })
+          .then(function (j) { if (j && j.me) cloudMe = j.me; return j; })
+          .catch(function () { return null; });
+        return cloudP;
+      },
+      /** The team project this browser's project is, if it is one: { id, etag, name }. */
+      link: function () { return cloudLink(); },
+      /** True when the project here changed since it was last saved to (or opened from) the list. */
+      changed: function () { var l = cloudLink(); return storeReady().then(function () { var st = Allto.fileData().store; return !l ? hasContent(st) : l.fresh || !l.hash ? false : hashOf(st) !== l.hash; }); },
+      save: function (opts) { return cloudSave(opts || {}); },
+      open: function (id, opts) { return cloudOpen(id, opts || {}); },
+      openVersion: function (id, v, opts) { return cloudOpen(id, Object.assign({ version: v }, opts || {})); },
+      remove: function (id) {
+        return api('projects/' + id, { method: 'DELETE' }).then(function () { var l = cloudLink(); if (l && l.id === id) setCloudLink(null); return true; });
+      },
+      versions: function (id) { return api('projects/' + id + '/versions').then(function (j) { return j.versions; }); },
+      download: function (id, name) {
+        return fetch(ROOT + 'projects/' + id, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('Could not fetch the project (' + r.status + ')'); return r.blob(); }).then(function (b) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/x-allto' }));
+          a.download = (String(name || id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project') + '.allto';
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        });
+      },
+      team: function () { return api('projects/team'); },
+      setTeam: function (members) { return api('projects/team', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ members: members }) }); },
+      claim: function () { return api('projects/team/claim', { method: 'POST' }).then(function (j) { cloudP = null; return j; }); },
+      ago: ago,
+      nameOf: nameOf,
+    },
+
+    /**
+     * The Save button: to the team list where there is one (with a .allto download as the other choice),
+     * otherwise a .allto file as before. anchor: the button, for the menu.
+     */
+    saveMenu: function (anchor) {
+      return Allto.cloud.status().then(function (st) {
+        if (!st || !st.storage) return Allto.saveFile();
+        var l = cloudLink(), admin = st.me && st.me.role === 'admin', items = [];
+        if (l) items.push({ label: 'Save to team projects', sub: '“' + (l.name || 'Untitled') + '”, so everyone sees this version', run: function () { cloudSave({}); } });
+        if (admin) items.push({ label: l ? 'Save as a new team project…' : 'Add to team projects…', sub: l ? 'A separate copy in the list' : 'So the team can find and open it', run: function () { cloudSave({ asNew: true }); } });
+        if (!l && !admin) items.push({ label: 'Add to team projects', sub: 'Only an admin can add projects to the list', disabled: true, run: function () {} });
+        items.push({ label: 'Download a .allto file', sub: 'A copy to keep or send', run: function () { Allto.saveFile(); } });
+        menu(anchor, items);
+      });
+    },
+    /** The Open button: the team list or a .allto file. pickFile: how the page asks for a file (defaults to Allto.pickFile). */
+    openMenu: function (anchor, pickFile) {
+      return Allto.cloud.status().then(function (st) {
+        if (!st || !st.storage) return (pickFile || Allto.pickFile)();
+        menu(anchor, [
+          { label: 'Team projects…', sub: 'Everything the team has saved', run: function () { location.href = ROOT + 'index.html#projects'; } },
+          { label: 'A .allto file…', sub: 'From your computer or a drive', run: function () { (pickFile || Allto.pickFile)(); } },
+        ]);
       });
     },
 
@@ -359,10 +510,11 @@
       return storeReady().then(function () {
         return askNew().then(function (choice) {
           if (choice === 'cancel') return false;
-          var saved = choice === 'save' ? Allto.saveFile().then(function () { return new Promise(function (r) { setTimeout(r, 1200); }); }) : Promise.resolve();
-          return saved.then(function () {
+          var saved = choice !== 'save' ? Promise.resolve(true) : cloudLink() ? cloudSave({}).then(function (p) { return !!p; }) : Allto.saveFile().then(function () { return new Promise(function (r) { setTimeout(function () { r(true); }, 1200); }); });
+          return saved.then(function (ok) {
+            if (!ok) return false;
             // Nothing may write the old project back while it is cleared (a pending autosave, say).
-            var keys = fileKeys().concat(extraProjectKeys());
+            var keys = fileKeys().concat(extraProjectKeys(), [CLOUD_KEY]);
             keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
             if (window.alltoStore && alltoStore.freeze) alltoStore.freeze(PROJECT_KEY_RE);
             try { sessionStorage.setItem('allto:opened', '\u0001new'); } catch (e) { /* ignore */ }
@@ -396,6 +548,122 @@
     },
   };
 
+  function api(path, init) {
+    init = init || {};
+    init.credentials = 'same-origin';
+    return fetch(ROOT + path, init).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || ('allto answered ' + r.status)); e.status = r.status; e.body = j; throw e; }
+        return j;
+      });
+    }, function () { throw new Error('allto couldn’t be reached. Check your connection and try again.'); });
+  }
+
+  /** Save the project to the team list. opts: { asNew, name, force }. Resolves to the saved project or null if cancelled. */
+  function cloudSave(opts) {
+    return Promise.all([storeReady(), Allto.cloud.status()]).then(function (r) {
+      var st = r[1];
+      if (!st || !st.storage) throw new Error('Team projects aren’t available here.');
+      var l = opts.asNew ? null : cloudLink();
+      var data = Allto.fileData();
+      var named = l || opts.name ? Promise.resolve(opts.name || l.name || data.name) : dialog({
+        title: 'Add to team projects', text: 'Everyone at Turley who uses allto will see it in the list.',
+        input: { label: 'Project name', value: data.name === 'allto project' ? '' : data.name },
+        buttons: [{ id: 'ok', label: 'Add to the list', primary: true }, { id: 'cancel', label: 'Cancel' }],
+      }).then(function (a) { return a.id === 'ok' ? a.value : null; });
+      return named.then(function (name) {
+        if (!name) return null;
+        var id = l ? l.id : newId(name), p = data.store['allto:project'] || {};
+        var hash = hashOf(data.store);
+        return gzip(JSON.stringify(data)).then(function (blob) {
+          if (!/x-allto|gzip/.test(blob.type)) throw new Error('This browser can’t compress the project. Use a current version of Chrome or Edge.');
+          var h = { 'Content-Type': 'application/gzip', 'X-Allto-Name': enc(name), 'X-Allto-Place': enc(p.place), 'X-Allto-RedLine': enc(smallRing(p.redLine)), 'X-Allto-Products': enc(productsIn(data.store)) };
+          if (l) h['If-Match'] = opts.force ? '*' : l.etag; else h['If-None-Match'] = '*';
+          return api('projects/' + id, { method: 'PUT', headers: h, body: blob }).then(function (j) {
+            setCloudLink({ id: id, etag: j.project.etag, name: name, hash: hash });
+            cloudP = null;
+            Allto.notify((l ? 'Saved “' : 'Added “') + name + '” to team projects');
+            return j.project;
+          }, function (e) {
+            if (e.status === 409 && l && e.body && e.body.current) {
+              var c = e.body.current;
+              return dialog({
+                title: 'Someone else saved this project',
+                text: escapeHtml(nameOf(c.updatedBy)) + ' saved “' + escapeHtml(c.name) + '” ' + escapeHtml(ago(c.updatedAt)) + ', after you opened it. Saving now would replace their changes.',
+                buttons: [{ id: 'copy', label: 'Save mine as a copy', primary: true }, { id: 'theirs', label: 'Open theirs (lose mine)' }, { id: 'over', label: 'Replace theirs with mine' }, { id: 'cancel', label: 'Cancel' }],
+              }).then(function (a) {
+                if (a.id === 'copy') return cloudSave({ asNew: true, name: name + ' (copy)' });
+                if (a.id === 'over') return cloudSave({ force: true });
+                if (a.id === 'theirs') return cloudOpen(id, { skipAsk: true });
+                return null;
+              });
+            }
+            if (e.status === 404 && l) {
+              setCloudLink(null);
+              throw new Error('“' + name + '” isn’t in team projects any more (it may have been deleted). Save it again to add it back.');
+            }
+            throw e;
+          });
+        });
+      });
+    }).catch(function (e) { alert('Couldn’t save to team projects. ' + (e && e.message || e)); return null; });
+  }
+
+  /** Open a team project (or one of its earlier versions) in this browser, after checking nothing here would be lost. */
+  function cloudOpen(id, opts) {
+    var before = opts.skipAsk ? Promise.resolve('go') : Allto.cloud.changed().then(function (ch) {
+      var l = cloudLink();
+      if (!ch || (l && l.id === id && !opts.version && opts.force)) return 'go';
+      return dialog({
+        title: 'Open ' + (opts.name ? '“' + escapeHtml(opts.name) + '”' : 'this project') + '?',
+        text: l ? 'The project open in this browser (“' + escapeHtml(l.name) + '”) has changes that aren’t saved to team projects.' : 'The project open in this browser isn’t saved to team projects. Opening another one replaces it here.',
+        buttons: [{ id: 'save', label: l ? 'Save mine first' : 'Download mine first', primary: true }, { id: 'go', label: 'Open without saving' }, { id: 'cancel', label: 'Cancel' }],
+      }).then(function (a) {
+        if (a.id === 'save') return (l ? cloudSave({}) : Allto.saveFile().then(function () { return true; })).then(function (ok) { return ok ? 'go' : 'cancel'; });
+        return a.id;
+      });
+    });
+    return before.then(function (go) {
+      if (go !== 'go') return null;
+      var url = ROOT + 'projects/' + id + (opts.version ? '/versions/' + opts.version : '');
+      var etag = null, meta = null;
+      var current = opts.version ? api('projects').then(function (j) { var p = j.projects.filter(function (x) { return x.id === id; })[0]; etag = p ? p.etag : null; meta = p; }) : Promise.resolve();
+      return current.then(function () { return fetch(url, { credentials: 'same-origin', cache: 'no-store' }); }).then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || ('allto answered ' + r.status)); });
+        if (!opts.version) { etag = r.headers.get('ETag'); try { meta = JSON.parse(decodeURIComponent(r.headers.get('X-Allto-Meta') || '')); } catch (e) { meta = null; } }
+        return r.blob();
+      }).then(function (blob) { return Allto.readFile(blob); }).then(function (d) {
+        var name = (meta && meta.name) || d.name;
+        return storeReady().then(function () {
+          // The link is stored before the reload; its hash is worked out on the far side of it (see below).
+          setCloudLink({ id: id, etag: etag, name: name, hash: null, fresh: !opts.version });
+          return openData(d, opts.version ? name + ' (an earlier version: save to restore it)' : name);
+        });
+      });
+    }).catch(function (e) { alert('Couldn’t open the project. ' + (e && e.message || e)); return null; });
+  }
+
+
+  /** Put a project object into this browser's storage, in every product, then reload. */
+  function openData(d, label) {
+    return Promise.resolve().then(function () {
+        var keys = Object.keys(d.store);
+        try {
+          // A full .allto file replaces the whole project; an old consultation .json only the consultation.
+          if (!d.legacy) fileKeys().forEach(function (k) { if (!(k in d.store)) localStorage.removeItem(k); });
+          keys.forEach(function (k) { var v = d.store[k]; localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); });
+          // Each product starts from its own part of the file, not from an older shared red line.
+          var now = String(Date.now() + 1000);
+          PRODUCTS.forEach(function (p) { localStorage.setItem('allto:seen:' + p.id, now); });
+        } catch (e) {
+          throw new Error(/quota/i.test(String(e && e.name) + String(e && e.message)) ? 'The project is too big for this browser\u2019s storage.' : String(e && e.message || e));
+        }
+        try { sessionStorage.setItem('allto:opened', label || d.name); } catch (e) { /* ignore */ }
+        // Reload once the file is safely in the browser's storage.
+        return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { location.reload(); return d; });
+      });
+  }
+
   function escapeHtml(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
@@ -411,7 +679,14 @@
   css.href = ROOT + 'shared/allto.css';
   document.head.appendChild(css);
 
+  /** The small dialog and menu, for pages that want the same look. */
+  Allto.ui = { dialog: dialog, menu: menu };
   window.Allto = Allto;
+  (function () {
+    var l = cloudLink();
+    if (!l || !l.fresh) return;
+    storeReady().then(function () { setTimeout(function () { var c = cloudLink(); if (c && c.fresh && c.id === l.id) { c.hash = hashOf(Allto.fileData().store); delete c.fresh; setCloudLink(c); } }, 4000); });
+  })();
   try {
     var opened = sessionStorage.getItem('allto:opened');
     if (opened) { sessionStorage.removeItem('allto:opened'); setTimeout(function () { Allto.notify(opened === '\u0001new' ? 'Started a new project' : 'Opened ' + opened); }, 600); }

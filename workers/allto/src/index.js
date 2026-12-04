@@ -17,17 +17,19 @@
  *   POST /draft-masterplan           read a masterplan drawing into streets, open space and blocks (Place; src/draft.js)
  *   POST /landstack                  planning, policy, market and more for a red line, from Landstack (Place; src/landstack.js)
  *   GET  /landstack/connect|callback|status, POST /landstack/disconnect   the shared Landstack sign-in (src/landstack-auth.js)
+ *   GET|PUT|DELETE /projects…        the team's shared project list, in R2 (src/projects.js)
  *   POST /unlock                     check the key, set the cookie
  *   GET  /lock                       forget the key on this browser
  *   everything else                  the app (static files); all but Place behind the key
  *
- * Settings: ALLOWED_ORIGINS, DIRECTLINE_DOMAIN, COPILOT_TOKEN_ENDPOINT, ACCESS_TEAM_DOMAIN, ACCESS_AUD, LANDSTACK_MCP_URL,
+ * Settings: ALLTO_ADMINS (team project admins, comma-separated emails), ALLOWED_ORIGINS, DIRECTLINE_DOMAIN, COPILOT_TOKEN_ENDPOINT, ACCESS_TEAM_DOMAIN, ACCESS_AUD, LANDSTACK_MCP_URL,
  *           LANDSTACK_AUTH_HEADER (vars); DIRECTLINE_SECRET, TEAM_KEY, ANTHROPIC_API_KEY, LANDSTACK_KEY (secrets).
  */
 
 import { draftMasterplan, MODEL as DRAFT_MODEL } from './draft.js';
 import { landstackSite } from './landstack.js';
 import { landstackAuthRoutes } from './landstack-auth.js';
+import { projectRoutes } from './projects.js';
 
 const INSPIRE_WMS = 'https://inspire.landregistry.gov.uk/inspire/ows';
 const KEY_COOKIE = 'allto_key';
@@ -218,6 +220,7 @@ export default {
           access: env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD ? 'checked' : 'not-configured',
           consultationAndPresentKey: env.TEAM_KEY ? 'required' : 'not-set',
           draftFromDrawing: env.ANTHROPIC_API_KEY ? `ready (${DRAFT_MODEL})` : 'not-set',
+          teamProjects: env.PROJECTS ? 'ready' : 'no storage (R2) yet',
           landstack: !env.LANDSTACK_MCP_URL ? 'not-set' : env.LANDSTACK_KEY ? 'key' : env.LANDSTACK_KV ? 'sign-in (store ready)' : 'sign-in (store missing)',
         },
         200,
@@ -275,6 +278,8 @@ export default {
       const r = await landstackAuthRoutes(request, env, json, { path, url, login, unlocked: await hasKey(request, env, login.email), headers });
       if (r) return r;
     }
+
+    if (path === '/projects' || path.startsWith('/projects/')) return projectRoutes(request, env, { path, login, unlocked, json, headers });
 
     if (path === '/draft-masterplan') {
       if (!headers) return json({ error: 'This site is not allowed to use this service.' }, 403);

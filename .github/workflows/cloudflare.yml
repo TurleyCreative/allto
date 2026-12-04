@@ -38,6 +38,17 @@ jobs:
       - name: Test and deploy the Worker
         if: env.HAS_TOKEN == 'true'
         working-directory: workers/allto
-        run: npm ci && node test.mjs && npx wrangler deploy
+        run: |
+          npm ci && node test.mjs
+          # Team projects live in the R2 bucket allto-projects: make it if it isn't there. If R2 can't be
+          # used (not switched on for the account, or the token can't reach it), deploy without it and say so.
+          if out=$(npx wrangler r2 bucket create allto-projects 2>&1) || echo "$out" | grep -qi "already exists"; then
+            echo "Project storage ready."
+          else
+            echo "$out"
+            echo "::warning::Team projects are off: allto couldn't make its R2 bucket (allto-projects). Switch R2 on in the Cloudflare dashboard (R2 Object Storage), and give the deploy token Workers R2 Storage: Edit, then run this again."
+            sed -i '/# r2-projects-start/,/# r2-projects-end/d' wrangler.toml
+          fi
+          npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

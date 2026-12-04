@@ -118,7 +118,7 @@ async function unlock(env, opts = {}) {
 const results = [];
 async function test(name, fn) {
   calls = [];
-  try { await fn(); results.push(`ok   ${name}`); } catch (e) { results.push(`FAIL ${name}: ${e.message}`); process.exitCode = 1; }
+  try { await fn(); results.push(`ok   ${name}`); } catch (e) { results.push(`FAIL ${name}: ${e.message} ${(e.stack.match(/test.mjs:\d+/)||[""])[0]}`); process.exitCode = 1; }
 }
 
 await test('Ultrahand and the files it runs on are open without the key', async () => {
@@ -377,6 +377,127 @@ await test('Landstack sign-in: an admin connects once, everyone reads, the sign-
 await test('health reports configuration without secrets', async () => {
   const h = await (await worker.fetch(req('/health'), withAccess)).json();
   assert.deepEqual([h.mode, h.access, h.consultationAndPresentKey], ['directline-secret', 'checked', 'required']);
+});
+
+// ------------------------------------------------------------------ team projects (a stand-in R2 bucket)
+function fakeR2() {
+  const m = new Map();
+  let n = 0;
+  const bytesOf = async (v) => (v instanceof ReadableStream ? new Uint8Array(await new Response(v).arrayBuffer()) : typeof v === 'string' ? new TextEncoder().encode(v) : new Uint8Array(v instanceof ArrayBuffer ? v : v.buffer));
+  const obj = (key, e, body) => ({ key, size: e.bytes.length, etag: e.etag, httpEtag: `"${e.etag}"`, customMetadata: e.meta, uploaded: e.uploaded,
+    ...(body ? { body: new Response(e.bytes).body, arrayBuffer: async () => e.bytes.buffer, json: async () => JSON.parse(new TextDecoder().decode(e.bytes)) } : {}) });
+  return {
+    _m: m,
+    async head(k) { const e = m.get(k); return e ? obj(k, e, false) : null; },
+    async get(k) { const e = m.get(k); return e ? obj(k, e, true) : null; },
+    async put(k, v, o = {}) {
+      const cur = m.get(k);
+      if (o.onlyIf?.etagMatches && (!cur || cur.etag !== o.onlyIf.etagMatches)) return null;
+      const e = { bytes: await bytesOf(v), meta: o.customMetadata || {}, etag: `e${++n}`, uploaded: new Date() };
+      m.set(k, e);
+      return obj(k, e, false);
+    },
+    async delete(ks) { for (const k of [].concat(ks)) m.delete(k); },
+    async list({ prefix = '' } = {}) { return { objects: [...m.keys()].filter((k) => k.startsWith(prefix)).sort().map((k) => obj(k, m.get(k), false)), truncated: false }; },
+  };
+}
+const gz = (s) => new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+const who = (email) => jwt({ aud: [AUD], iss: `https://${TEAM}`, exp: Math.floor(Date.now() / 1000) + 600, email });
+async function as(email, env) {
+  const token = await who(email);
+  const { cookie } = await unlock(env, { jwt: token, origin: null, sameOrigin: true });
+  return (path, { method = 'GET', body, headers = {} } = {}) => {
+    const h = new Headers({ 'Sec-Fetch-Site': 'same-origin', 'Cf-Access-Jwt-Assertion': token, Cookie: cookie, ...headers });
+    if (method !== 'GET') h.set('Origin', APP);
+    return worker.fetch(new Request(APP + path, { method, headers: h, body }), env);
+  };
+}
+
+await test('team projects: without storage the list says so', async () => {
+  const a = await as('a.person@turley.co.uk', withAccess);
+  const r = await a('/projects');
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).storage, false);
+  assert.equal((await a('/projects/abc123def', { method: 'PUT', body: 'x', headers: { 'If-None-Match': '*' } })).status, 503);
+});
+
+await test('team projects: the key and a sign-in come first', async () => {
+  const env = { ...withAccess, PROJECTS: fakeR2() };
+  const r = await worker.fetch(new Request(APP + '/projects', { headers: { 'Sec-Fetch-Site': 'same-origin', 'Cf-Access-Jwt-Assertion': await who('x@turley.co.uk') } }), env);
+  assert.equal(r.status, 403);
+  const r2 = await worker.fetch(new Request(APP + '/projects', { headers: { 'Sec-Fetch-Site': 'same-origin' } }), env);
+  assert.equal(r2.status, 401);
+});
+
+await test('team projects: first admin, create, list, open, save, conflict, versions, roles, delete', async () => {
+  const R2 = fakeR2(), env = { ...withAccess, PROJECTS: R2 };
+  const ann = await as('ann@turley.co.uk', env), bob = await as('bob@turley.co.uk', env);
+  let j = await (await ann('/projects')).json();
+  // nobody is admin yet, so everyone is
+  assert.deepEqual([j.storage, j.me.role, j.canClaim, j.projects.length], [true, 'admin', true, 0]);
+  // claim admin while there's none; a second claim is refused
+  assert.equal((await ann('/projects/team/claim', { method: 'POST' })).status, 200);
+  assert.equal((await bob('/projects/team/claim', { method: 'POST' })).status, 409);
+  // now bob is an editor, and an editor can't add a project
+  const body1 = await gz(JSON.stringify({ format: 'allto-project', store: { a: 1 } }));
+  let r = await bob('/projects/proj-000009', { method: 'PUT', body: body1, headers: { 'If-None-Match': '*' } });
+  assert.equal(r.status, 403);
+  // create
+  r = await ann('/projects/proj-000001', { method: 'PUT', body: body1, headers: { 'If-None-Match': '*', 'X-Allto-Name': encodeURIComponent('Flixton – Park'), 'X-Allto-Place': 'Trafford' } });
+  assert.equal(r.status, 201);
+  const etag1 = (await r.json()).project.etag;
+  // not gzip, refused
+  assert.equal((await ann('/projects/proj-000002', { method: 'PUT', body: '{}', headers: { 'If-None-Match': '*' } })).status, 415);
+  // a save must say what it started from
+  assert.equal((await ann('/projects/proj-000001', { method: 'PUT', body: body1 })).status, 428);
+  // list and open
+  j = await (await bob('/projects')).json();
+  assert.deepEqual([j.me.role, j.canClaim, j.projects.length, j.projects[0].name, j.projects[0].place, j.projects[0].updatedBy], ['editor', false, 1, 'Flixton – Park', 'Trafford', 'ann@turley.co.uk']);
+  r = await bob('/projects/proj-000001');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('ETag'), etag1);
+  assert.equal(new Uint8Array(await r.arrayBuffer())[0], 0x1f);
+  // bob (editor) saves over it; the old one becomes a version
+  const body2 = await gz('{"v":2}');
+  r = await bob('/projects/proj-000001', { method: 'PUT', body: body2, headers: { 'If-Match': etag1 } });
+  assert.equal(r.status, 200);
+  const etag2 = (await r.json()).project.etag;
+  // ann saves from the first version: refused, and told who saved
+  r = await ann('/projects/proj-000001', { method: 'PUT', body: body1, headers: { 'If-Match': etag1 } });
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).current.updatedBy, 'bob@turley.co.uk');
+  // overwrite on purpose
+  assert.equal((await ann('/projects/proj-000001', { method: 'PUT', body: body1, headers: { 'If-Match': '*' } })).status, 200);
+  // name and created-by stay when a later save sends no name
+  j = await (await ann('/projects')).json();
+  assert.deepEqual([j.projects[0].name, j.projects[0].createdBy], ['Flixton – Park', 'ann@turley.co.uk']);
+  // versions
+  const vs = (await (await ann('/projects/proj-000001/versions')).json()).versions;
+  assert.equal(vs.length, 2);
+  r = await ann(`/projects/proj-000001/versions/${vs[0].v}`);
+  assert.equal(r.status, 200);
+  assert.ok(etag2);
+  // the team: only admins see and change it, and the last admin can't be removed
+  assert.equal((await bob('/projects/team')).status, 403);
+  assert.equal((await ann('/projects/team', { method: 'PUT', body: JSON.stringify({ members: { 'bob@turley.co.uk': 'editor' } }) })).status, 400);
+  assert.equal((await ann('/projects/team', { method: 'PUT', body: JSON.stringify({ members: { 'ann@turley.co.uk': 'admin', 'bob@turley.co.uk': 'admin', 'not an email': 'admin' } }) })).status, 200);
+  j = await (await ann('/projects/team')).json();
+  assert.deepEqual(Object.keys(j.members).sort(), ['ann@turley.co.uk', 'bob@turley.co.uk']);
+  assert.equal((await (await bob('/projects')).json()).me.role, 'admin');
+  // delete moves it to the bin
+  assert.equal((await bob('/projects/proj-000001', { method: 'DELETE' })).status, 200);
+  assert.ok(R2._m.has('bin/proj-000001.allto'));
+  assert.equal((await (await ann('/projects')).json()).projects.length, 0);
+  // bad ids
+  assert.equal((await ann('/projects/..%2Fteam.json')).status, 404);
+  assert.equal((await ann('/projects/AB')).status, 404);
+});
+
+await test('team projects: ALLTO_ADMINS are admins from the start, so nobody can claim', async () => {
+  const env = { ...withAccess, PROJECTS: fakeR2(), ALLTO_ADMINS: 'Boss@Turley.co.uk' };
+  const boss = await as('boss@turley.co.uk', env);
+  const j = await (await boss('/projects')).json();
+  assert.deepEqual([j.me.role, j.canClaim], ['admin', false]);
 });
 
 console.log(results.join('\n'));

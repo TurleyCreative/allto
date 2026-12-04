@@ -20,6 +20,13 @@ Every page loads `public/shared/allto.js`, which provides `window.Allto`:
 - **Place** shares its red line and, once analysed, the place. A red line from elsewhere replaces its own and clears the old analysis.
 - **The product switcher** (allto* logo, then Consultation · Present · Place) and the project chip come from the same file, so every product carries the same top bar.
 
+## Team projects
+
+The home page lists every project the team has saved to allto, with who saved it and when. Save and Open in
+Consultation, Present and Place reach the same list (or a `.allto` file). Admins add and design projects;
+editors open them in text-only mode and change the words. Every save keeps the one before; if two people
+save the same project, the second is asked what to do. Set up and details: [docs/cloudflare.md](docs/cloudflare.md#team-projects-the-shared-project-list).
+
 ## One look
 
 Every product follows the style Place set: white ground, thin warm-grey rules, square corners, black primary actions, blue for selection, sentence case and Plus Jakarta Sans. The product switcher is a row of underlined text tabs. The consultation editor gets this look from `public/shared/allto-editor.css`, which re-points its design tokens (the editor's code is untouched) and fixes it to the light theme.

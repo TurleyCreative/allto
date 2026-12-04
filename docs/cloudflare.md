@@ -63,3 +63,36 @@ The Worker also checks the Access login itself before issuing agent tokens, so n
 - **Sign out:** the *Sign out* link in allto's header.
 - **Named people instead of a shared key:** add a second Access application for the paths `/consultation` and
   `/present` with a policy listing those people's emails, then remove `TEAM_KEY`.
+
+## Team projects (the shared project list)
+
+The allto home page lists every project the team has saved, and Save and Open in each product reach it.
+A team project is the same bundle as a `.allto` file (Consultation, Present and Place together), kept in the
+R2 bucket `allto-projects` on the allto Worker. You can still download a `.allto` file from Save, or from
+More on a project in the list.
+
+**Switching it on.** The deploy makes the bucket itself. It needs R2 switched on for the Cloudflare account
+(dashboard → R2 Object Storage; the free allowance is 10 GB) and the deploy token to have
+*Workers R2 Storage: Edit* (the "Edit Cloudflare Workers" token template includes it). If either is missing,
+the deploy still goes out, without team projects, and leaves a warning on the run; the home page says team
+projects aren't switched on yet. Fix it and run the "Deploy to Cloudflare" workflow again.
+
+**Roles.**
+- *Admins* set up and design sites: they add projects to the list, delete them, change designs and manage
+  the team (home page → Team and roles).
+- *Editors* change the words: they open and save team projects, and Consultation and Present open for them
+  in text-only mode (design tabs, add/delete buttons, drag handles and non-text controls are switched off).
+  Text-only mode is enforced by the editor in the browser; the Worker itself stops editors adding, deleting
+  or managing the team.
+- Until someone is made admin, everyone is one. The home page offers "Make me the admin"; after that,
+  anyone not listed is an editor. Admins can also be fixed in the Worker setting `ALLTO_ADMINS`
+  (comma-separated emails) in the Cloudflare dashboard (Worker → Settings → Variables).
+
+**Safety.**
+- Every save keeps the version it replaces (the last 20). Home page → More → Earlier versions opens one;
+  saving it makes it current again.
+- If two people save the same project, the second is told who saved and when, and chooses: save theirs as
+  a copy, open the other person's, or replace it.
+- Deleting moves the project to `bin/` in the bucket rather than erasing it. To bring one back, copy
+  `bin/<id>.allto` to `p/<id>.allto` in the dashboard (R2 → allto-projects).
+- Opening a team project over unsaved work asks first.

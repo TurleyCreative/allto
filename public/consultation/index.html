@@ -281,7 +281,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <script src="../shared/allto-pen.js"></script>
 <style>.pen-hint{position:absolute;left:0;top:0;z-index:5;pointer-events:none;background:#141414;color:#fff;font-size:11.5px;font-weight:600;padding:4px 8px;white-space:nowrap}.pen-measures{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}.pen-m{position:absolute;left:0;top:0;background:rgba(20,20,20,.86);color:#fff;font-size:11.5px;font-weight:600;padding:3px 7px;white-space:nowrap}.pen-m.ang{background:#2433e0}</style>
 <style>
-#lp-landing{display:none}#ld-stage{display:none;position:absolute;inset:0;z-index:40;background:#1b1b1a;justify-content:center;align-items:stretch}
+#lp-landing{display:none}#ld-stage{display:none;position:absolute;inset:0;z-index:40;background-color:#eef1f7;background-image:radial-gradient(circle,#a9b3c9 1px,transparent 1.3px);background-size:18px 18px;background-position:9px 9px;justify-content:center;align-items:stretch}
 #lp-style{display:none}#app.ld-mode #lp>.tabs,#app.ld-mode #lp>.tc,#app.st-mode #lp>.tabs,#app.st-mode #lp>.tc{display:none!important}#app.ld-mode #lp-landing,#app.st-mode #lp-style{display:block}#app.ld-mode #ld-stage,#app.st-mode #ld-stage{display:flex}
 .st-preset{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;width:100%;text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:6px;cursor:pointer;color:inherit;font:inherit}
 .st-preset:hover{border-color:var(--border2)}.st-preset .sw{grid-row:span 2;display:grid;grid-template-columns:1fr 1fr;width:30px;height:30px;border-radius:5px;overflow:hidden;border:1px solid var(--border)}.st-preset .sw i{display:block}
@@ -291,14 +291,14 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .st-fp-list button{display:flex;justify-content:space-between;align-items:baseline;width:100%;background:none;border:0;border-radius:4px;padding:7px 8px;font-size:16px;color:inherit;cursor:pointer;text-align:left}.st-fp-list button small{font-size:12px;color:var(--ghost)}
 .st-fp-list button:hover{background:rgba(127,127,127,.12)}.st-fp-list button.on{background:var(--accent);color:#fff}.st-fp-list button.on small{color:rgba(255,255,255,.75)}
 #ld-frame{width:100%;height:100%;border:0;background:#fff;transition:width .25s}
-#ld-stage.phone #ld-frame{width:390px;height:calc(100% - 76px);margin-top:56px;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 20px 60px rgba(0,0,0,.5)}
+#ld-stage.phone #ld-frame{width:390px;height:calc(100% - 76px);margin-top:56px;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 18px 48px rgba(40,52,80,.25)}
 #ld-dwrap{display:contents}#ld-mwrap{display:none}
 #ld-stage.both{align-items:flex-start;gap:36px;padding:78px 28px 22px}
 #ld-stage.both #ld-dwrap,#ld-stage.both #ld-mwrap{display:block;position:relative;flex:none}
-#ld-stage.both #ld-dwrap::before,#ld-stage.both #ld-mwrap::before{content:attr(data-cap);position:absolute;left:0;top:-22px;font:500 11px/1 var(--f-ui,system-ui);letter-spacing:.04em;color:rgba(255,255,255,.55)}
-#ld-stage.both #ld-dwrap>div{overflow:hidden;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.45);height:100%}
+#ld-stage.both #ld-dwrap::before,#ld-stage.both #ld-mwrap::before{content:attr(data-cap);position:absolute;left:0;top:-22px;font:500 11px/1 var(--f-ui,system-ui);letter-spacing:.04em;color:#5d6780}
+#ld-stage.both #ld-dwrap>div{overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px rgba(40,52,80,.1),0 18px 48px rgba(40,52,80,.18);height:100%}
 #ld-stage.both #ld-frame{width:1280px;transform-origin:0 0;transition:none;display:block}
-#ld-stage.both #ld-frame-m{width:390px;height:100%;border:0;background:#fff;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 20px 60px rgba(0,0,0,.5);display:block}
+#ld-stage.both #ld-frame-m{width:390px;height:100%;border:0;background:#fff;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 18px 48px rgba(40,52,80,.25);display:block}
 #ld-stage.both .ld-dev{top:10px;bottom:auto}
 .ld-ip summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:12px;list-style:none}.ld-ip-cur{display:inline-flex;width:18px;height:18px}
 .ld-ip-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-height:180px;overflow:auto;border:1px solid var(--border);border-top:0;padding:5px;border-radius:0 0 5px 5px}.ld-ip-grid button{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:4px;color:inherit;cursor:pointer}.ld-ip-grid button:hover{background:rgba(127,127,127,.15)}.ld-ip-grid button.on{background:var(--accent);color:#fff}
@@ -326,8 +326,8 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
     <div class="badge"><div class="bdot"></div>Live Preview</div>
     <button class="btn btn-g" id="btn-theme-toggle" title="Switch to light mode" aria-label="Switch to light mode" aria-pressed="false"><div class="tt-icon-wrap"><svg class="tt-moon-body" viewBox="50 50 52 52" aria-hidden="true"><path d="M76 51C76.3182 51 76.6349 51.0068 76.9502 51.0186C76.3342 52.8909 76 54.8912 76 56.9697C76 67.4796 84.5204 76 95.0303 76C97.1085 76 99.1083 75.6647 100.98 75.0488C100.992 75.3644 101 75.6815 101 76C101 89.8071 89.8071 101 76 101C62.1929 101 51 89.8071 51 76C51 62.1929 62.1929 51 76 51Z"/></svg><svg class="tt-sun-body" viewBox="50 50 52 52" aria-hidden="true"><circle cx="76" cy="76" r="11"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="54" cy="76" r="4"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="76" cy="55" r="4"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="98" cy="76" r="4"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="76" cy="97" r="4"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="60.9" cy="91.6" r="4"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="60.9" cy="61.4" r="4"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="91.1" cy="60.4" r="4"/></svg><svg class="tt-ray" viewBox="50 50 52 52" aria-hidden="true"><circle cx="91.1" cy="90.6" r="4"/></svg></div></button>
     <button class="btn btn-g btn-ic" id="btn-new-proj" title="Start a new, empty project (offers to save this one first)"><span class="ico-h" data-icon="file-plus" data-icon-size="13"></span>New</button>
-    <label class="btn btn-g btn-ic" id="btn-open-proj" title="Open project file" style="cursor:pointer"><span class="ico-h" data-icon="folder-open" data-icon-size="13"></span>Open<input type="file" id="open-proj-file" accept=".allto,.json,application/json" style="display:none"/></label>
-    <button class="btn btn-g btn-ic" id="btn-save-proj" title="Save project file"><span class="ico-h" data-icon="save" data-icon-size="13"></span>Save</button>
+    <label class="btn btn-g btn-ic" id="btn-open-proj" title="Open a team project or a .allto file" style="cursor:pointer"><span class="ico-h" data-icon="folder-open" data-icon-size="13"></span>Open<input type="file" id="open-proj-file" accept=".allto,.json,application/json" style="display:none"/></label>
+    <button class="btn btn-g btn-ic" id="btn-save-proj" title="Save to team projects, or as a .allto file (Ctrl+S)"><span class="ico-h" data-icon="save" data-icon-size="13"></span>Save</button>
     <div style="width:1px;height:18px;background:var(--border2);margin:0 2px"></div>
     <button class="btn btn-g btn-ic" id="btn-preview" onclick="previewInNewTab()"><span class="ico-h" data-icon="play" data-icon-size="13"></span>Preview</button>
     <button class="btn btn-g btn-ic" id="btn-copy-link"><span class="ico-h" data-icon="link" data-icon-size="13"></span>Share</button>
@@ -1016,6 +1016,8 @@ function migrateProject(data) {
 // ("present:project"), hides questions, feedback and co-design, and takes in the scenes a place appraisal sends
 // from allto: Place ("present:project:incoming"). Same scenes, map and published site, nothing to answer.
 var PRESENTING = /[?&]mode=present\b/.test(location.search);
+// Editors (team projects role) change the words only: set once allto says who is signed in (see textOnlyMode).
+var TEXT_ONLY = false;
 var autoSaveKey = PRESENTING ? 'present:project' : 'consultation_builder_project';
 /** Settings a presentation takes from the consultation (token, brand, type), not its content or its dark map. */
 var PRESENT_MAP = { mapboxStyle: 'mapbox://styles/mapbox/light-v11', buildingColor: '#dcd9d2' };
@@ -2649,6 +2651,8 @@ document.addEventListener('keydown', function(e) {
   if (mtKeys(e)) return;
   if((e.ctrlKey||e.metaKey) && e.key==='s') {
     e.preventDefault();
+    // A team project saves straight back to the list; otherwise the Save menu.
+    if (window.Allto && Allto.cloud && Allto.cloud.link()) { try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch(e) {} Allto.cloud.save(); return; }
     var btn = el('btn-save-proj'); if(btn) btn.click();
     return;
   }
@@ -2889,7 +2893,12 @@ function bindExportModal() {
   // Save project
   var btnSave = el('btn-save-proj');
   if(btnSave) btnSave.addEventListener('click', function() {
-    // The whole allto project (this consultation, plus Present and Place) as one .allto file.
+    // The whole allto project (this consultation, plus Present and Place): to team projects, or a .allto file.
+    if (window.Allto && Allto.saveMenu) {
+      try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch(e) {}
+      Allto.saveMenu(btnSave);
+      return;
+    }
     if (window.Allto && Allto.saveFile) {
       try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch(e) {}
       Allto.saveFile().then(function(n) { el('save-status-text').textContent = 'Saved ' + n; setTimeout(function(){ el('save-status-text').textContent = ''; }, 3000); });
@@ -2912,7 +2921,13 @@ function bindExportModal() {
   });
 
   // Open project
-  var openF = el('open-proj-file');
+  var openF = el('open-proj-file'), openL = el('btn-open-proj');
+  // Open: team projects or a file (the label would otherwise go straight to the file picker).
+  if (openL && openF) openL.addEventListener('click', function(e) {
+    if (e.target === openF || !(window.Allto && Allto.openMenu)) return;
+    e.preventDefault();
+    Allto.openMenu(openL, function() { openF.click(); });
+  });
   if(openF) openF.addEventListener('change', function() {
     var file = this.files[0]; if(!file) return;
     if (window.Allto && Allto.openFile && /\.allto$/i.test(file.name)) {
@@ -3183,6 +3198,7 @@ function parseDragData(e, itemsKey) {
 }
 
 function makeRowDraggable(div, itemsKey, i, renderFn) {
+  if (TEXT_ONLY) return;
   div.draggable = true;
   div.addEventListener('dragstart', function(e) {
     e.dataTransfer.effectAllowed = 'move';
@@ -8090,6 +8106,7 @@ function mtAct(hit, act) {
   var kind = hit.kind, arr = mtArr(kind), it = arr[hit.i];
   if (!it) return;
   if (act === 'edit') return mtOpen(hit);
+  if (TEXT_ONLY) return;
   if (act === 'dupgrp') {
     var ik = { zone: 'zones', line: 'lines', marker: 'markers' }[kind], gs = grpArr({ zone: 'zoneGroups', line: 'lineGroups', marker: 'markerGroups' }[kind]);
     var g0 = gs.filter(function(g) { return g.id === it.groupId; })[0];
@@ -8180,7 +8197,7 @@ function mtLockBtn(kind, i, it) {
   var lk = !!(it && it.locked);
   return '<button type="button" class="mt-lk' + (lk ? ' on' : '') + '" data-mtlock="' + kind + ':' + i + '" title="' + (lk ? 'Locked: click to unlock' : 'Lock so it can\u2019t be clicked or dragged on the map') + '" aria-label="' + (lk ? 'Unlock' : 'Lock') + '" aria-pressed="' + lk + '">' + lucideSVG(lk ? 'lock' : 'lock-open', 12, 'currentColor') + '</button>';
 }
-function mtLocked(kind, i) { var it = mtArr(kind)[i]; return !!(it && it.locked); }
+function mtLocked(kind, i) { if (TEXT_ONLY) return true; var it = mtArr(kind)[i]; return !!(it && it.locked); }
 function mtAllLocked() {
   var out = [];
   ['zone', 'line', 'marker', 'label'].forEach(function(k) { mtArr(k).forEach(function(it, i) { if (it && it.locked) out.push({ kind: k, i: i }); }); });
@@ -8337,7 +8354,7 @@ function refreshLB() {
     w.style.zIndex = mkZ(lb);
     t.className = 'map-lb-t'; t.style.cssText = mapLabelCSS(lb, lbFam(lb)); t.textContent = lb.text || ' ';
     w.appendChild(t);
-    var m = new mapboxgl.Marker({ element: w, draggable: !lb.locked, anchor: 'center', rotation: +lb.rotate || 0, rotationAlignment: lb.flat ? 'map' : 'viewport', pitchAlignment: lb.flat ? 'map' : 'viewport' }).setLngLat(lb.coords).addTo(pMap);
+    var m = new mapboxgl.Marker({ element: w, draggable: !lb.locked && !TEXT_ONLY, anchor: 'center', rotation: +lb.rotate || 0, rotationAlignment: lb.flat ? 'map' : 'viewport', pitchAlignment: lb.flat ? 'map' : 'viewport' }).setLngLat(lb.coords).addTo(pMap);
     m._lb = lb;
     var moved = false;
     m.on('dragstart', function() { moved = true; });
@@ -8959,7 +8976,7 @@ function refreshMK() {
   P.markers.forEach(function(mk, mi) {
     var el = mk.style === 'label' ? makeCtxLabelEl(mk) : makeCtxMarkerEl(mk.color, mk.icon);
     if (!mk.id) mk.id = 'mk' + Date.now() + mi;
-    var marker = new mapboxgl.Marker({element:el, anchor: mk.style === 'label' ? 'center' : 'bottom', draggable: !mk.locked})
+    var marker = new mapboxgl.Marker({element:el, anchor: mk.style === 'label' ? 'center' : 'bottom', draggable: !mk.locked && !TEXT_ONLY})
       .setLngLat(mk.coords)
       .addTo(pMap);
     mtMarkerDrag(marker, mi);
@@ -9766,6 +9783,7 @@ function buildLandingPreviewHTML() {
     + 'body{font-family:var(--f-body);background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}'
     + '#shell{height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#252524;color:#9a9590;font-size:12px;letter-spacing:.16em;text-transform:uppercase}#shell b{color:#f8f6f1;font-size:15px;letter-spacing:0;text-transform:none;font-weight:600}'
     + L.css + styleCSS(L.css) + '</style></head><body>' + L.html + (ldEnsure().story !== false ? '<div id="shell"><span>The narrative continues here</span><b>' + h((P.scenes || []).length + ' scenes') + '</b></div>' : '') + L.foot
+    + (TEXT_ONLY ? '<style>.ld-tb,.ld-sph,.ld-iw{display:none!important}</style>' : '')
     + '<script>' + L.js + '<' + '/script><script>(' + ldPreviewTools.toString() + ')();<' + '/script></body></html>';
 }
 /** Runs inside the landing preview: a tool bar on each block (drag to reorder, move, duplicate, delete),
@@ -10195,6 +10213,7 @@ window.__ldInline = function(ref, v) {
 };
 /** Move, duplicate or delete a landing block (from the list or the preview's tool bar). */
 function ldBlockAct(i, act) {
+  if (TEXT_ONLY) return;
   var arr = ldBlocks();
   if (!arr[i]) return;
   if (act === 'up' && i > 0) arr.splice(i - 1, 0, arr.splice(i, 1)[0]);
@@ -10208,6 +10227,7 @@ function ldIndex(id) { var a = ldBlocks(); for (var i = 0; i < a.length; i++) if
 window.__ldSel = function() { return LDSEL; };
 window.__ldBlockAct = function(id, act) { var i = ldIndex(id); if (i < 0) return; if (act !== 'del') LDSEL = id; ldBlockAct(i, act); };
 window.__ldMoveBlock = function(id, to) {
+  if (TEXT_ONLY) return;
   var arr = ldBlocks(), i = ldIndex(id);
   if (i < 0) return;
   if (to > i) to--;
@@ -10216,6 +10236,7 @@ window.__ldMoveBlock = function(id, to) {
   LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
 };
 window.__ldBlockSet = function(id, k, v) {
+  if (TEXT_ONLY) return;
   var b = ldBlocks()[ldIndex(id)];
   if (!b) return;
   b[k] = v; LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
@@ -14248,6 +14269,52 @@ function buildLbCSS() {
 // allto: expose what the shared project bridge needs (see shared/consultation-bridge.js).
 // allto: Present: the same editor, without the consultation. Panels for questions, feedback and co-design are
 // taken out as they are drawn, and the page says where it is.
+/**
+ * Text-only mode, for team project editors: the words can change, the design can't. Design tabs, add and
+ * delete buttons, drag handles and every control that isn't a text box are switched off (disabled, so the
+ * keyboard can't reach them either); map items can't be moved. Admins and anyone not signed in to allto
+ * (a local copy) see everything.
+ */
+function textOnlyMode() {
+  TEXT_ONLY = true;
+  document.documentElement.classList.add('allto-text-only');
+  var st = document.createElement('style');
+  st.textContent = 'html.allto-text-only #tt-style,html.allto-text-only #tt-settings,html.allto-text-only #tt-seo,html.allto-text-only #btn-new-proj,html.allto-text-only #btn-export,html.allto-text-only #btn-copy-link,'
+    + 'html.allto-text-only #lp .ab,html.allto-text-only #lp .si button,html.allto-text-only #lp .li button,html.allto-text-only [data-ld-add],html.allto-text-only .ld-dev .mt-undo~*:not([data-ld-dev]){display:none!important}'
+    + 'html.allto-text-only #rpc [disabled],html.allto-text-only #lp [disabled],html.allto-text-only #lp-landing [disabled]{opacity:.42;cursor:not-allowed}'
+    + '.to-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:20px;background:rgba(36,51,224,.1);color:#2433e0;white-space:nowrap}';
+  document.head.appendChild(st);
+  // Anything that isn't a text box, in the panels, is switched off as it is drawn.
+  var TEXTY = /^(text|search|url|email|tel)$/i;
+  var lock = function(root) {
+    root.querySelectorAll('select, input, button, .tg, [data-flag-s]').forEach(function(x) {
+      if (x.closest('.st') && x.classList.contains('st-chev')) return;
+      if (x.classList.contains('st-chev') || x.closest('.st-chev') || x.closest('.tabs') || x.matches('[data-ld-sel], [data-ld-page], .tab, .si, .li')) return;
+      if (x.tagName === 'INPUT' && TEXTY.test(x.type || 'text') && !x.closest('.cr')) return;
+      if (x.matches('[data-sc-cmd], #sc-body-clear')) return; // bold, italic, lists and headings are part of the words
+      if (x.tagName === 'BUTTON' && x.closest('#lp') && !x.closest('.ab') && /^(Edit|Open|Show)/i.test(x.title || x.getAttribute('aria-label') || '')) return;
+      x.disabled = true; x.setAttribute('disabled', ''); x.tabIndex = -1;
+    });
+  };
+  ['rpc', 'lp', 'lp-landing'].forEach(function(id) {
+    var r = el(id); if (!r) return;
+    lock(r);
+    new MutationObserver(function() { lock(r); }).observe(r, { childList: true, subtree: true });
+  });
+  // Nothing on the map can be dragged.
+  try { if (typeof refreshMK === 'function') refreshMK(); if (typeof refreshLB === 'function') refreshLB(); } catch (e) {}
+  var bar = el('save-status');
+  if (bar && !document.querySelector('.to-badge')) bar.insertAdjacentHTML('beforebegin', '<span class="to-badge" title="You’re an editor on team projects: you can change the words. Ask an allto admin to change the design.">Text only</span>');
+  if (mainTab !== 'editor' && mainTab !== 'landing') switchMain('editor');
+  ldRefresh();
+}
+// allto.js loads after this script, so look once it's there.
+(function() {
+  var done = false;
+  var check = function() { if (done || !(window.Allto && Allto.cloud)) return; done = true; Allto.cloud.status().then(function(st) { if (st && st.storage && st.me && st.me.role === 'editor') textOnlyMode(); }); };
+  setTimeout(check, 0); window.addEventListener('load', check); setTimeout(check, 1500);
+})();
+
 if (PRESENTING) (function() {
   document.title = 'allto: Present';
   document.documentElement.classList.add('allto-present');

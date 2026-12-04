@@ -21,6 +21,33 @@ export interface AlltoApi {
   openFile(file: File): Promise<unknown>;
   pickFile(): void;
   playIntro(opts?: { force?: boolean }): void;
+  whoAmI(): Promise<{ email?: string } | null>;
+  /** Team projects (shared/allto.js). */
+  cloud: AlltoCloud;
+  saveMenu(anchor: HTMLElement): Promise<void>;
+  openMenu(anchor: HTMLElement, pickFile?: () => void): Promise<void>;
+  ui: {
+    dialog(opts: { title: string; text?: string; input?: { label?: string; value?: string }; buttons: { id: string; label: string; primary?: boolean }[] }): Promise<{ id: string; value: string }>;
+    menu(anchor: HTMLElement, items: { label: string; sub?: string; disabled?: boolean; run: () => void }[]): void;
+  };
+}
+export interface TeamProject { id: string; name: string; place: string; redLine: string; updatedAt: string; updatedBy: string; createdAt: string; createdBy: string; products: string; size: number; etag: string }
+export interface TeamStatus { storage: boolean; me: { email: string; role: 'admin' | 'editor' | 'none' }; canClaim?: boolean; projects: TeamProject[] }
+export interface AlltoCloud {
+  status(fresh?: boolean): Promise<TeamStatus | null>;
+  link(): { id: string; etag: string; name: string } | null;
+  changed(): Promise<boolean>;
+  save(opts?: { asNew?: boolean; name?: string; force?: boolean }): Promise<TeamProject | null>;
+  open(id: string, opts?: { name?: string }): Promise<unknown>;
+  openVersion(id: string, v: string, opts?: { name?: string }): Promise<unknown>;
+  remove(id: string): Promise<boolean>;
+  versions(id: string): Promise<{ v: string; savedAt: string; savedBy: string; size: number }[]>;
+  download(id: string, name?: string): Promise<void>;
+  team(): Promise<{ members: Record<string, 'admin' | 'editor'>; admins: string[] }>;
+  setTeam(members: Record<string, 'admin' | 'editor'>): Promise<unknown>;
+  claim(): Promise<unknown>;
+  ago(iso: string): string;
+  nameOf(email: string): string;
 }
 export const Allto = (window as any).Allto as AlltoApi;
 
