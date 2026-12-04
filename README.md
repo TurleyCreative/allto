@@ -82,7 +82,8 @@ background colour. The **Logo and text** block puts a logo in a third and the wo
 
 **Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
-lined up with the page content. Over a dark hero a see-through logo is shown in white; a logo with its own background
+lined up with the page content. As the page scrolls the header stays put, hides going down and comes back going
+up, or scrolls away; an optional back to top button is styled by clicking it in the preview. Over a dark hero a see-through logo is shown in white; a logo with its own background
 (a solid badge) is kept as it is, or choose either. The hero video takes an MP4 address or a Vimeo or YouTube link.
 
 ## The place appraisal brief

@@ -9381,7 +9381,7 @@ function buildLanding(preview) {
   var hh = top ? 76 : Math.max(76, lh + pad * 2), side = L.headWidth === 'content' ? 'max(' + (+L.headSide || 48) + 'px,calc(50vw - 590px))' : (L.headSide != null ? +L.headSide : 48) + 'px';
   var headVars = '--hh:' + hh + 'px;--hp:' + pad + 'px;--hs:' + side + ';--lh:' + (top ? lh : hh) + 'px';
   var html = '<div id="landing" class="' + (dark ? 'ld-dark-hero' : '') + (L.headStyle === 'solid' ? ' ld-head-solid' : '') + '" style="' + headVars + '">'
-    + '<header class="ld-head' + (top ? ' lp-top' : '') + '" id="ld-head"><a class="ld-logo" href="#/">' + logo + '</a>'
+    + '<header class="ld-head' + (top ? ' lp-top' : '') + (top && L.logoShrink === false ? ' ns' : '') + (L.headMove === 'hide' || L.headMove === 'static' ? ' mv-' + L.headMove : '') + '" id="ld-head"><a class="ld-logo" href="#/">' + logo + '</a>'
     + '<button class="ld-burger" id="ld-burger" aria-label="Menu" aria-expanded="false" aria-controls="ld-nav"><span></span><span></span><span></span></button>'
     + '<nav class="ld-nav" id="ld-nav" aria-label="Main">' + nav.join('') + '</nav></header>'
     + '<section class="ld-hero' + (dark ? ' has-bg' : '') + '"' + (bgImg ? ' style="--ld-ov:' + (H.overlay != null ? +H.overlay : 0.45) + '"' : '') + '>'
@@ -9402,6 +9402,8 @@ function buildLanding(preview) {
           + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.intro ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|intro', 1) + '>' + ldFmt(pg.intro) + '</div>' : '') + '</div></section>'
           + '<main>' + (pg.blocks || []).map(ldBlockHTML).join('') + '</main></div>';
       }).join('')
+    + (L.toTop ? '<button type="button"' + ldBtnA(L.toTopSt, 'fill', 'ld-totop' + (L.toTopPos === 'left' ? ' left' : '') + (L.toTopLabel ? ' lab' : '') + (_LD_PREVIEW ? ' show' : '')) + ' data-ctx="land|toTop" aria-label="Back to top">'
+      + '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>' + (L.toTopLabel ? '<span>' + h(L.toTopLabel) + '</span>' : '') + '</button>' : '')
     + '</div>';
   // The footer, on every page: about, contact, links, logos and the allto mark.
   var links = String(L.footLinks || '').split('\n').map(function(x) { var q = x.split('|'); return q.length > 1 ? { t: q[0].trim(), u: q.slice(1).join('|').trim() } : null; }).filter(function(x) { return x && x.t && x.u; });
@@ -9428,8 +9430,11 @@ function buildLanding(preview) {
     + '.ld-logo{display:flex;align-items:center;color:inherit;text-decoration:none}.ld-logo img{display:block;width:auto;max-width:min(320px,40vw);object-fit:contain}.ld-dark-hero .ld-head:not(.solid) .ld-logo img:not(.ld-keep){filter:brightness(0) invert(1)}'
     // A logo flush to the top edge hangs below the bar, over the hero; it shrinks into the bar once the page scrolls.
     + '.ld-head.lp-top{align-items:center}.ld-head.lp-top .ld-logo{align-self:flex-start}.ld-head.lp-top .ld-logo img{transition:height .3s var(--ease),max-height .3s var(--ease)}'
-    + '.ld-head.lp-top.solid .ld-logo img,.ld-head-solid .ld-head.lp-top .ld-logo img,html.ld-on-page .ld-head.lp-top .ld-logo img{max-height:var(--hh,76px)}'
-    + '.ld-head.lp-top.gone{transform:translateY(calc(-1 * var(--lh,76px) - 8px))}'
+    + '.ld-head.lp-top.solid:not(.ns) .ld-logo img{max-height:var(--hh,76px)}'
+    + '.ld-head.lp-top.gone,.ld-head.lp-top.hid{transform:translateY(calc(-1 * var(--lh,76px) - 8px))}.ld-head.hid{transform:translateY(-100%)}.ld-head.mv-static{position:absolute}'
+    + '.ld-totop{position:fixed;right:24px;bottom:24px;z-index:55;width:48px;height:48px;padding:0;gap:8px;cursor:pointer;font-family:inherit;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .3s,transform .3s var(--ease)}'
+    + '.ld-totop.left{right:auto;left:24px}.ld-totop.lab{width:auto;padding:0 20px}.ld-totop.show{opacity:1;transform:none;pointer-events:auto}body.in-story .ld-totop,body:has(#cookie-banner.show) .ld-totop{opacity:0;pointer-events:none}'
+    + '#landing .ld-totop.ld-btn-ghost{background:var(--paper)}#landing .ld-totop.ld-btn-link{background:none}.ld-totop svg{flex:none}@media(max-width:900px){.ld-totop{right:16px;bottom:16px}.ld-totop.left{left:16px}}'
     + '.ld-hero-emb{overflow:hidden;pointer-events:none}.ld-hero-emb iframe{position:absolute;top:50%;left:50%;width:max(100%,177.78vh);height:max(100%,56.25vw);transform:translate(-50%,-50%);border:0}'
     + '.ld-wordmark{font-weight:600;font-size:18px;letter-spacing:-.01em}'
     + '.ld-nav{display:flex;align-items:center;gap:30px}.ld-nav a{color:inherit;text-decoration:none;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;opacity:.85}.ld-nav a:hover{opacity:1}'
@@ -9507,7 +9512,7 @@ function buildLanding(preview) {
     + '.ld-ph{background:linear-gradient(135deg,rgba(127,127,127,.18),rgba(127,127,127,.08))}'
     + '@media(max-width:900px){.ld-cards.s-fan{flex-wrap:wrap;gap:14px;padding:0}.ld-cw-fan{margin:0;width:calc(50% - 7px);height:240px;transform:none}.ld-cw-fan:hover .ld-fan-card{transform:translate3d(0,-6px,0)}.ld-pn-card{clip-path:polygon(40px 0,100% 0,100% calc(100% - 40px),calc(100% - 60px) 100%,0 100%,0 40px)}}'
     + '@media(max-width:900px){.ld-head{padding:0 20px;height:min(var(--hh,64px),88px);min-height:64px}.ld-burger{display:flex}.ld-logo img{max-height:min(56px,calc(var(--hh,64px) - 16px))}'
-    + '.ld-head.lp-top{height:64px}.ld-head.lp-top .ld-logo img{max-height:96px}.ld-head.lp-top.solid .ld-logo img,html.ld-on-page .ld-head.lp-top .ld-logo img,.ld-head-solid .ld-head.lp-top .ld-logo img{max-height:64px}'
+    + '.ld-head.lp-top{height:64px}.ld-head.lp-top .ld-logo img{max-height:96px}.ld-head.lp-top.solid:not(.ns) .ld-logo img{max-height:64px}'
     + '.ld-nav{position:fixed;top:64px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:var(--paper);color:var(--ink);padding:8px 20px 20px;box-shadow:0 12px 30px rgba(0,0,0,.15);display:none}'
     + '.ld-nav.open{display:flex}.ld-nav a{padding:16px 0;border-bottom:1px solid var(--mid);font-size:13px}.ld-nav a.ld-nav-cta{margin-top:14px;text-align:center;border:0}'
     + '.ld-hero{padding:110px 20px 80px}.ld-block{padding:72px 20px;scroll-margin-top:64px}.ld-block.ld-sp{padding-top:calc(var(--pt,112px) * .64);padding-bottom:calc(var(--pb,112px) * .64)}.ld-it{grid-template-columns:1fr;gap:32px}.ld-it.left .ld-it-img{order:0}.ld-foot{padding:24px 20px}'
@@ -9615,9 +9620,17 @@ function buildLanding(preview) {
     var menu = document.getElementById('ld-nav'), burger = document.getElementById('ld-burger');
     var se = document.scrollingElement || document.documentElement;
     var inStory = false;
+    var lastY = se.scrollTop, toTop = document.querySelector('.ld-totop');
+    if (toTop && !PREVIEW) toTop.addEventListener('click', function() { se.scrollTo({ top: 0, behavior: 'smooth' }); });
     var check = function() {
       // On another page, or with no map story, the story isn't there to scroll into.
-      var sh = curPage || !STORY ? null : shell;
+      var sh = curPage || !STORY ? null : shell, y = se.scrollTop;
+      if (head && head.classList.contains('mv-hide')) {
+        var open = menu && menu.classList.contains('open');
+        if (y < 80 || open || y < lastY - 6) head.classList.remove('hid'); else if (y > lastY + 6) head.classList.add('hid');
+      }
+      if (Math.abs(y - lastY) > 6) lastY = y;
+      if (toTop && !PREVIEW) toTop.classList.toggle('show', y > innerHeight * 0.8);
       if (head) { head.classList.toggle('solid', se.scrollTop > 40); head.classList.toggle('gone', !!sh && !PREVIEW && sh.getBoundingClientRect().top < head.offsetHeight); }
       if (!sh || PREVIEW) return;
       var top = sh.getBoundingClientRect().top, now = Math.abs(top) < 6;
@@ -10127,8 +10140,8 @@ function ldEditBars() {
   var bb = bar(), bEl = null, bRef = null;
   var acc = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#c0392b';
   var openBtn = function(a, panel) {
-    var info = E.__ldBtnInfo(a.getAttribute('data-ed')); if (!info) return;
-    bEl = a; bRef = a.getAttribute('data-ed');
+    var ref = a.getAttribute('data-ed') || a.getAttribute('data-ctx'), info = E.__ldBtnInfo(ref); if (!info) return;
+    bEl = a; bRef = ref;
     var on = function(x) { return x ? ' on' : ''; }, preset = ['', '#111111', '#ffffff'];
     var custom = info.color && preset.indexOf(info.color.toLowerCase()) < 0;
     bb.innerHTML = '<button type="button" data-k="style" data-v="fill" class="' + on(info.style === 'fill') + '">Filled</button><button type="button" data-k="style" data-v="outline" class="' + on(info.style === 'outline') + '">Outline</button><button type="button" data-k="style" data-v="link" class="' + on(info.style === 'link') + '">Link</button><i></i>'
@@ -10154,11 +10167,14 @@ function ldEditBars() {
     else if (t.dataset.k === 'target' || t.dataset.k === 'url') E.__ldBtnSet(bRef, t.dataset.k, t.value);
   });
   if (!TO) {
-    document.querySelectorAll('a.ld-btn[data-ed]').forEach(function(a) { a.addEventListener('focus', function() { if (bEl !== a || !bb.classList.contains('on')) openBtn(a); }); });
+    document.querySelectorAll('a.ld-btn[data-ed], .ld-btn[data-ctx]').forEach(function(a) {
+      var go = function() { if (bEl !== a || !bb.classList.contains('on')) openBtn(a); };
+      a.addEventListener('focus', go); a.addEventListener('click', go);
+    });
     // After a change the preview is redrawn: open the same button's bar again.
     var again = E.__ldCtxRef && E.__ldCtxRef();
     if (again) {
-      var a0 = Array.prototype.filter.call(document.querySelectorAll('a.ld-btn[data-ed]'), function(x) { return x.getAttribute('data-ed') === again; })[0];
+      var a0 = Array.prototype.filter.call(document.querySelectorAll('a.ld-btn[data-ed], .ld-btn[data-ctx]'), function(x) { return (x.getAttribute('data-ed') || x.getAttribute('data-ctx')) === again; })[0];
       if (a0) setTimeout(function() { openBtn(a0, E.__ldBtnInfo(again) && E.__ldBtnInfo(again).target === 'url'); }, 60);
     }
   }
@@ -10489,7 +10505,13 @@ function renderLandingEditor() {
       + ldSelect('Width', 'land', 'headWidth', L.headWidth || 'full', [['full', 'Full width'], ['content', 'Lined up with the page content']], true)
       + (L.logoPos === 'top' && L.logo ? '' : '<div class="f"><label class="fl">Space above and below the logo <span data-ldv="headPad" data-unit="px" style="font-family:var(--mono);color:var(--ink)">' + (L.headPad != null ? +L.headPad : 14) + 'px</span></label><input type="range" min="0" max="60" step="2" data-s="land" data-k="headPad" data-num="1" value="' + (L.headPad != null ? +L.headPad : 14) + '"/></div>')
       + '<div class="f"><label class="fl">' + (L.headWidth === 'content' ? 'Least space at the sides' : 'Space at the sides') + ' <span data-ldv="headSide" data-unit="px" style="font-family:var(--mono);color:var(--ink)">' + (L.headSide != null ? +L.headSide : 48) + 'px</span></label><input type="range" min="0" max="200" step="4" data-s="land" data-k="headSide" data-num="1" value="' + (L.headSide != null ? +L.headSide : 48) + '"/></div>'
-      + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 4px">On phones the header is smaller and the logo is scaled to fit.</p></div><div class="rs"><div class="st">Menu</div>'
+      + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 4px">On phones the header is smaller and the logo is scaled to fit.</p></div><div class="rs"><div class="st">Scrolling</div>'
+      + ldSelect('Header as the page scrolls', 'land', 'headMove', L.headMove || 'fixed', [['fixed', 'Stays put at the top'], ['hide', 'Hides going down, back going up'], ['static', 'Scrolls away with the page']], true)
+      + (L.logoPos === 'top' && L.logo && L.headMove !== 'static' ? '<div class="lr" style="margin-bottom:8px"><span class="ll">Logo shrinks into the bar</span><button class="tg' + (L.logoShrink !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="logoShrink"></button></div>' : '')
+      + '<div class="lr" style="margin:6px 0 8px"><span class="ll">Back to top button</span><button class="tg' + (L.toTop ? ' on' : '') + '" data-flag-s="land" data-flag-k="toTop" data-flag-on="1"></button></div>'
+      + (L.toTop ? ldField('Button text', 'land', 'toTopLabel', L.toTopLabel, 'Leave blank for just an arrow') + ldSelect('Corner', 'land', 'toTopPos', L.toTopPos || 'right', [['right', 'Bottom right'], ['left', 'Bottom left']])
+        + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 4px">It appears once visitors scroll down. Click it in the preview to change its style, colour and corners.</p>' : '')
+      + '</div><div class="rs"><div class="st">Menu</div>'
       + ldField('Menu label for the narrative', 'land', 'storyLabel', L.storyLabel, 'The proposals')
       + ldField('“Have your say” button text', 'land', 'hysLabel', L.hysLabel, 'Have your say', 'Used for the button in the menu and in the hero. They take people to the scene that collects feedback.')
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Show it in the menu</span><button class="tg' + (L.hysNav !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="hysNav"></button></div>'
@@ -10728,6 +10750,7 @@ function ldBtnOwner(ref) {
   var p = String(ref || '').split('|'), L = ldEnsure();
   if (p[0] === 'hero' && p[1] === 'cta') return { o: L.hero, st: 'ctaSt', t: 'ctaTarget', u: 'ctaUrl', def: 'fill', hero: 1 };
   if (p[0] === 'land' && p[1] === 'hysLabel') return { o: L, st: 'hysSt', def: 'outline', hys: 1 };
+  if (p[0] === 'land' && p[1] === 'toTop') return { o: L, st: 'toTopSt', def: 'fill', totop: 1 };
   if (p[0] === 'block' && p[2] === 'button') {
     var b = ldFindBlock(p[1]); if (!b) return null;
     return b.type === 'map' ? { o: b, st: 'btnSt', def: 'outline', text: 'button' } : { o: b, st: 'btnSt', t: 'target', u: 'url', def: 'fill', text: 'button' };
@@ -10747,7 +10770,7 @@ window.__ldBtnSet = function(ref, k, v) {
   if (TEXT_ONLY) return;
   var w = ldBtnOwner(ref); if (!w) return;
   _ldCtx = ref;
-  if (k === 'remove') { _ldCtx = null; if (w.hys) w.o.hero.hysBtn = false; else if (w.hero) w.o.ctaOff = true; else w.o[w.text] = ''; }
+  if (k === 'remove') { _ldCtx = null; if (w.totop) w.o.toTop = false; else if (w.hys) w.o.hero.hysBtn = false; else if (w.hero) w.o.ctaOff = true; else w.o[w.text] = ''; }
   else if (k === 'target') w.o[w.t] = v;
   else if (k === 'url') w.o[w.u] = v;
   else { var st = w.o[w.st] || (w.o[w.st] = {}); if (v === '' || v == null) delete st[k]; else st[k] = v; }
