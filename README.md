@@ -83,7 +83,10 @@ background colour. The **Logo and text** block puts a logo in a third and the wo
 **Map story and map blocks.** Site, Map story chooses the page the narrative sits at the end of (home by default)
 and which scenes it includes; scenes left out can still be used by map blocks. A map block can sit full height beside
 its text (60%, 80% or full screen, map 40 to 75% wide) and step through chosen scenes with arrows: each step shows the
-scene's words and moves the live map to its view and layers.
+scene's words and moves the live map to its view and layers. Or choose a scrolling layout: the map stays pinned
+while each scene's words scroll past, and the map moves as each reaches the middle of the screen (on phones the map
+pins to the top and the words pass beneath as cards). Map blocks show what the story shows on each scene: lines with
+their labels, text placed on the map, masterplan blocks, drawings laid on the map, 3D buildings, props and models.
 
 **Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or

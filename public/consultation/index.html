@@ -7643,7 +7643,8 @@ function addPreviewLayers() {
   pMap.addLayer({id:'p-ln-l',type:'line',source:'p-ln',paint:{'line-color':['get','color'],'line-width':['get','width'],'line-opacity':['get','opacity'],'line-dasharray':['case',['==',['get','dash'],'dashed'],['literal',[6,4]],['==',['get','dash'],'dotted'],['literal',[1,3]],['literal',[1,0]]]},layout:{visibility:'visible'}});
   pMap.addSource('p-ln-pts', {type:'geojson', data:lnPtsGJ()});
 pMap.addLayer({id:'p-ln-pt',type:'circle',source:'p-ln-pts',paint:{'circle-radius':['get','radius'],'circle-color':['get','color'],'circle-opacity':['get','opacity']},layout:{visibility:'visible'}});
-  pMap.addLayer({id:'p-ln-lb',type:'symbol',source:'p-ln',layout:{'text-field':['get','label'],'text-font':['DIN Pro Medium','Arial Unicode MS Regular'],'text-size':['get','labelSize'],'symbol-placement':'line-center','symbol-spacing':500,'text-allow-overlap':true,'text-ignore-placement':true,'text-background':true,visibility:'visible'},paint:{'text-color':['get','labelColor'],'text-background-color':['get','labelBg'],'text-background-opacity':1,'text-background-padding':[8,14,8,14]}});
+  lbPillImage(pMap);
+  pMap.addLayer({id:'p-ln-lb',type:'symbol',source:'p-ln',layout:{'text-field':['get','label'],'text-font':['DIN Pro Medium','Arial Unicode MS Regular'],'text-size':['get','labelSize'],'symbol-placement':'line-center','symbol-spacing':500,'text-allow-overlap':true,'text-ignore-placement':true,'icon-image':['case',['==',['coalesce',['get','label'],''],''],'','lb-pill'],'icon-text-fit':'both','icon-text-fit-padding':[8,14,8,14],'icon-allow-overlap':true,'icon-ignore-placement':true,visibility:'visible'},paint:{'text-color':['get','labelColor'],'icon-color':['get','labelBg']}});
     pMap.addSource('p-bld', {type:'geojson', data:bldGJ()});
   pMap.addLayer({id:'p-bld-ex',type:'fill-extrusion',source:'p-bld',
     paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':['get','height'],'fill-extrusion-base':['coalesce',['get','base'],0],'fill-extrusion-opacity':0.85},
@@ -9464,6 +9465,9 @@ function buildLanding(preview) {
     + '.ld-block.ld-msb{padding:0!important}.ld-ms{display:grid;grid-template-columns:calc(100% - var(--msw,60%)) var(--msw,60%);min-height:var(--msh,100vh)}.ld-ms.left{grid-template-columns:var(--msw,60%) calc(100% - var(--msw,60%))}.ld-ms.left .ld-ms-map{order:-1}'
     + '.ld-ms-text{display:flex;align-items:center;padding:var(--pt,96px) clamp(32px,4vw,64px) var(--pb,96px) max(48px,calc(50vw - 590px))}.ld-ms.left .ld-ms-text{padding:var(--pt,96px) max(48px,calc(50vw - 590px)) var(--pb,96px) clamp(32px,4vw,64px)}.ld-ms-in{width:100%;max-width:520px}'
     + '.ld-ms-map{position:relative;min-height:var(--msh,100vh)}.ld-ms-map .ld-map{position:absolute;inset:0;height:auto!important;margin:0;border-radius:0}'
+    + '.ld-scr .ld-ms-text{align-items:stretch;padding-top:0;padding-bottom:0}.ld-scr .ld-ms-map{min-height:0}.ld-scr-pin{position:sticky;top:0;height:100vh}.ld-scr-pin .ld-map{position:absolute;inset:0;height:auto!important;margin:0;border-radius:0}'
+    + '.ld-scr-intro{padding:var(--pt,96px) 0 0;min-height:40vh;display:flex;flex-direction:column;justify-content:flex-end}.ld-sstep{min-height:85vh;display:flex;align-items:center;padding:8vh 0}.ld-sstep-in{opacity:.28;transition:opacity .5s var(--ease),transform .5s var(--ease);transform:translateY(10px)}.ld-sstep.on .ld-sstep-in{opacity:1;transform:none}.ld-scr-end{padding:0 0 var(--pb,96px)}'
+    + '@media(max-width:900px){.ld-scr .ld-ms-map{position:sticky;top:0;z-index:2;height:55vh;min-height:0;background:var(--mid,#ddd)}.ld-scr-pin{height:55vh}.ld-scr .ld-ms-text{position:relative;z-index:1;padding:0 16px}.ld-scr-intro{min-height:0;padding:40px 4px 8px}.ld-sstep{min-height:70vh;align-items:flex-end;padding:0 0 12vh}.ld-sstep-in{width:100%;background:var(--bg,#fff);color:var(--ink,#111);padding:20px 22px;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.18);opacity:1;transform:none}.ld-scr-end{padding:0 4px 48px}}'
     + '.ld-steps{margin-top:28px}.ld-step-tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.65;margin-bottom:10px}.ld-step h3{font-family:var(--f-head);font-weight:var(--head-w,600);font-size:clamp(20px,1.9vw,26px);line-height:1.2;margin:0 0 12px}'
     + '.ld-step-body{font-size:16px;line-height:1.7;opacity:.85}.ld-step-body p+p{margin-top:12px}.ld-step-body img{max-width:100%;height:auto}.ld-step{animation:ldStep .45s var(--ease)}@keyframes ldStep{from{opacity:0;transform:translateY(8px)}}'
     + '.ld-steps-bar{display:flex;align-items:center;gap:12px;margin-top:26px}.ld-steps-bar>button{width:40px;height:40px;border-radius:50%;border:1.5px solid currentColor;background:none;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.85}'
@@ -9615,9 +9619,56 @@ function buildLanding(preview) {
       m.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
       var onScene = function(lst, k) { var a = String(lst == null ? '' : lst); return !a ? true : k >= 0 && a.split(',').indexOf(String(k)) >= 0; };
       var DL = typeof DATA_LAYERS !== 'undefined' ? DATA_LAYERS : [];
-      var apply = function(k, fly) {
-        var s0 = scOf(k), c = (s0 && s0.camera) || {};
+      var G = function(n) { return typeof window[n] !== 'undefined' ? window[n] : null; };
+      var LN = G('LINES') || [], BL = G('BUILDINGS') || [], PR = G('PROPS') || [], OV = G('OVERLAYS') || [], ML = G('MAP_LABELS') || [];
+      var inSc = function(a, k) { return !a || !a.length || (k >= 0 && a.indexOf(k) >= 0); };
+      var FC = function(f) { return { type: 'FeatureCollection', features: f || [] }; };
+      // A drawing's geometries of one kind, whether stored as a collection, a feature or a bare geometry.
+      var geomsOf = function(txt, kinds) {
+        var out = [];
         try {
+          var gj = JSON.parse(txt), fs = gj.type === 'FeatureCollection' ? gj.features : gj.type === 'Feature' ? [gj] : [{ geometry: gj, properties: {} }];
+          fs.forEach(function(f) { if (f && f.geometry && kinds.indexOf(f.geometry.type) >= 0) out.push({ g: f.geometry, pr: f.properties || {} }); });
+        } catch (e) {}
+        return out;
+      };
+      var linesFor = function(k) {
+        var lf = [], pf = [];
+        LN.forEach(function(ln) {
+          if (!ln.geojson || !inSc(ln.scenes, k)) return;
+          geomsOf(ln.geojson, ['LineString', 'MultiLineString']).forEach(function(o) {
+            lf.push({ type: 'Feature', geometry: o.g, properties: { color: ln.color || '#fff', width: ln.width || 3, opacity: ln.opacity || 1, dash: ln.dash || 'solid', label: ln.showLabel ? (ln.labelText || '') : '', labelSize: ln.labelSize || 12, labelColor: ln.labelColor || '#fff', labelBg: ln.labelBg || 'rgba(0,0,0,0.85)' } });
+            if (ln.showEndpoints) (o.g.type === 'LineString' ? [o.g.coordinates] : o.g.coordinates).forEach(function(c) {
+              [c[0], c[c.length - 1]].forEach(function(pt, i) { if (pt && (i === 0 || c.length > 1)) pf.push({ type: 'Feature', geometry: { type: 'Point', coordinates: pt }, properties: { color: ln.color || '#fff', opacity: ln.opacity || 1, radius: ln.endpointRadius || 5 } }); });
+            });
+          });
+        });
+        return { l: lf, p: pf };
+      };
+      var bldFor = function(k) {
+        var f = [];
+        BL.forEach(function(b) {
+          if (!b.geojson || !inSc(b.scenes, k)) return;
+          geomsOf(b.geojson, ['Polygon', 'MultiPolygon']).forEach(function(o) { f.push({ type: 'Feature', geometry: o.g, properties: { color: o.pr.color || b.color || '#8899aa', height: o.pr.top != null ? +o.pr.top : (b.height || 20), base: +o.pr.base || 0 } }); });
+        });
+        return f;
+      };
+      var propsFor = function(k) { return PR.filter(function(p) { return inSc(p.scenes, k); }); };
+      var lbs = [];
+      var apply = function(k, fly) {
+        var s0 = scOf(k), c = (s0 && s0.camera) || {}, Ly = (s0 && s0.layers) || {};
+        try {
+          var sv = function(id, on) { if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
+          var ls = linesFor(k);
+          if (m.getSource('bl')) { m.getSource('bl').setData(FC(ls.l)); m.getSource('bl-p').setData(FC(ls.p)); }
+          if (m.getSource('bb')) m.getSource('bb').setData(FC(Ly.buildings === false ? [] : bldFor(k)));
+          var pv = propsFor(k), on3 = !!(Ly.buildings3d || Ly.orbit);
+          if (m.getSource('bp') && typeof propFeaturesFor === 'function') m.getSource('bp').setData(FC(propFeaturesFor(pv)));
+          if (m.getSource('bm') && typeof customModelFeaturesFor === 'function') m.getSource('bm').setData(FC(customModelFeaturesFor(pv)));
+          sv('b3', on3 && !Ly.modelOnly); sv('bp', on3); sv('bm', on3);
+          sv('rl', !s0 || Ly.redline !== false);
+          OV.forEach(function(ov, i) { sv('ov' + i, ov.global || (k >= 0 && (ov.scenes || []).indexOf(k) >= 0)); });
+          lbs.forEach(function(x) { var sc2 = x._lb.sc || []; x.getElement().style.display = !sc2.length || (k >= 0 && sc2.indexOf(k) >= 0) ? '' : 'none'; });
           var zs = (typeof CONSTRAINTS !== 'undefined' ? CONSTRAINTS.features : []).filter(function(f) { return k >= 0 && onScene(f.properties.scenes, k) && !f.properties.clipMap; });
           m.getSource('z').setData({ type: 'FeatureCollection', features: zs });
           var mk = (typeof CONTEXT_MARKERS !== 'undefined' ? CONTEXT_MARKERS.features : []).filter(function(f) { return k >= 0 && s0 && s0.layers && s0.layers.context && onScene(f.properties.scenes, k); });
@@ -9645,12 +9696,82 @@ function buildLanding(preview) {
           m.addLayer({ id: 'mk', type: 'circle', source: 'mk', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
           if (typeof RED_LINE !== 'undefined') { m.addSource('rl', { type: 'geojson', data: RED_LINE }); m.addLayer({ id: 'rl', type: 'line', source: 'rl', paint: { 'line-color': '#d7262e', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } }); }
         } catch (e) { console.warn('Map block:', e); }
+        // The story's drawings: images laid on the map, 3D buildings, masterplan blocks, props and models, lines and labels.
+        var want = function(fn) { return list.some(function(k) { var s1 = scOf(k); return fn(k, (s1 && s1.layers) || {}); }); };
+        try {
+          OV.forEach(function(ov, i) {
+            if (!ov.url || !ov.coords || ov.coords.length < 4 || !(ov.global || want(function(k) { return (ov.scenes || []).indexOf(k) >= 0; }))) return;
+            m.addSource('ov' + i, { type: 'image', url: ov.url, coordinates: ov.coords.slice(0, 4) });
+            m.addLayer({ id: 'ov' + i, type: 'raster', source: 'ov' + i, paint: { 'raster-opacity': ov.opacity || 0.85 }, layout: { visibility: 'none' } }, 'z-f');
+          });
+        } catch (e) { console.warn('Map block overlays:', e); }
+        var any3 = want(function(k, Ly) { return Ly.buildings3d || Ly.orbit; });
+        try {
+          var fsym = (m.getStyle().layers || []).filter(function(l) { return l.type === 'symbol'; })[0];
+          if (any3 && m.getSource('composite')) m.addLayer({ id: 'b3', type: 'fill-extrusion', source: 'composite', 'source-layer': 'building', filter: ['==', 'extrude', 'true'], minzoom: 14, paint: { 'fill-extrusion-color': G('BLD_COLOR') || '#2a3a4a', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'min_height'], 'fill-extrusion-opacity': 0.85 }, layout: { visibility: 'none' } }, fsym ? fsym.id : undefined);
+        } catch (e) {}
+        try {
+          if (BL.length) {
+            m.addSource('bb', { type: 'geojson', data: FC() });
+            m.addLayer({ id: 'bb', type: 'fill-extrusion', source: 'bb', paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-opacity': 0.85 } });
+          }
+          if (PR.length && any3) {
+            m.addSource('bp', { type: 'geojson', maxzoom: 16, data: FC() });
+            m.addLayer({ id: 'bp', type: 'fill-extrusion', source: 'bp', filter: ['any', ['==', ['get', 'lod'], 0], ['all', ['==', ['get', 'lod'], 1], ['>=', ['zoom'], 17]], ['all', ['==', ['get', 'lod'], 2], ['<', ['zoom'], 17]]], paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-opacity': 0.85 }, layout: { visibility: 'none' } });
+            var CM = G('CUSTOM_MODELS') || [];
+            if (CM.length && m.addModel) {
+              CM.forEach(function(cm) { if (cm.url) try { m.addModel(cm.id, cm.url); } catch (e) {} });
+              m.addSource('bm', { type: 'geojson', data: FC() });
+              m.addLayer({ id: 'bm', type: 'model', source: 'bm', layout: { 'model-id': ['get', 'modelId'], visibility: 'none' }, paint: { 'model-scale': ['get', 'scaleArr'], 'model-rotation': ['get', 'rotArr'], 'model-color': ['get', 'tintColor'], 'model-color-mix-intensity': ['get', 'colorMix'], 'model-opacity': 1 } });
+            }
+          }
+        } catch (e) { console.warn('Map block 3D:', e); }
+        try {
+          if (LN.length) {
+            m.addSource('bl', { type: 'geojson', data: FC() });
+            m.addSource('bl-p', { type: 'geojson', data: FC() });
+            m.addLayer({ id: 'bl', type: 'line', source: 'bl', paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-opacity': ['get', 'opacity'], 'line-dasharray': ['match', ['get', 'dash'], 'dashed', ['literal', [6, 4]], 'dotted', ['literal', [1.5, 3]], ['literal', [1, 0]]] }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+            m.addLayer({ id: 'bl-p', type: 'circle', source: 'bl-p', paint: { 'circle-radius': ['get', 'radius'], 'circle-color': ['get', 'color'], 'circle-opacity': ['get', 'opacity'] } });
+            // Labels sit on a rounded pill, stretched to the text (symbol layers have no text background of their own).
+            if (!m.hasImage('lb-pill')) { var cv = document.createElement('canvas'); cv.width = cv.height = 24; var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.beginPath(); if (cx.roundRect) cx.roundRect(0, 0, 24, 24, 5); else cx.rect(0, 0, 24, 24); cx.fill(); m.addImage('lb-pill', cx.getImageData(0, 0, 24, 24), { sdf: true, stretchX: [[6, 18]], stretchY: [[6, 18]], content: [6, 6, 18, 18], pixelRatio: 1 }); }
+            m.addLayer({ id: 'bl-lb', type: 'symbol', source: 'bl', filter: ['!=', ['coalesce', ['get', 'label'], ''], ''], layout: { 'text-field': ['get', 'label'], 'text-size': ['get', 'labelSize'], 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'], 'symbol-placement': 'line-center', 'text-allow-overlap': true, 'text-ignore-placement': true, 'icon-image': 'lb-pill', 'icon-text-fit': 'both', 'icon-text-fit-padding': [8, 14, 8, 14], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'text-color': ['get', 'labelColor'], 'icon-color': ['get', 'labelBg'] } });
+          }
+        } catch (e) { console.warn('Map block lines:', e); }
+        try {
+          // Text placed on the map in the editor, sized with the zoom where it was set to.
+          ML.forEach(function(lb) {
+            if (lb.sc && lb.sc.length && !want(function(k) { return lb.sc.indexOf(k) >= 0; })) return;
+            var w = document.createElement('div'); w.setAttribute('aria-hidden', 'true'); w.style.pointerEvents = 'none';
+            var t = document.createElement('div'); t.style.cssText = lb.css; t.textContent = lb.t; w.appendChild(t);
+            var x = new mapboxgl.Marker({ element: w, anchor: 'center', rotation: lb.r || 0, rotationAlignment: lb.f ? 'map' : 'viewport', pitchAlignment: lb.f ? 'map' : 'viewport' }).setLngLat(lb.c).addTo(m);
+            x._lb = lb; lbs.push(x);
+          });
+          if (lbs.length) {
+            var sz = function() { var z = m.getZoom(); lbs.forEach(function(x) { var lb = x._lb, q = lb.s ? Math.min(6, Math.max(0.08, Math.pow(2, z - lb.z))) : 1; x.getElement().firstChild.style.transform = 'scale(' + q + ')'; x.getElement().style.visibility = q < 0.12 ? 'hidden' : ''; }); };
+            m.on('zoom', sz); sz();
+          }
+        } catch (e) { console.warn('Map block labels:', e); }
         apply(si, false);
         el._ready = true;
         if (el._want != null && el._want !== si) apply(el._want, true);
       });
       el._go = function(k) { el._want = k; if (el._ready) apply(k, true); };
     };
+    // Scrolling map sections: the step at the middle of the screen sets the pinned map's scene.
+    document.querySelectorAll('.ld-scr').forEach(function(box) {
+      var steps = Array.prototype.slice.call(box.querySelectorAll('.ld-sstep')), mapEl = box.querySelector('.ld-map'), cur = -1;
+      var on = function(i) {
+        if (i === cur || !steps[i]) return; cur = i;
+        steps.forEach(function(st, j) { st.classList.toggle('on', j === i); });
+        var q = +steps[i].getAttribute('data-scene');
+        if (PREVIEW) { var img = mapEl && mapEl.querySelector('.ld-map-st'), u = steps[i].getAttribute('data-st'); if (img && u) img.src = u; }
+        else if (mapEl) { if (mapEl._go) mapEl._go(q); else mapEl._want = q; }
+      };
+      on(0);
+      if (!('IntersectionObserver' in window)) return;
+      var io = new IntersectionObserver(function(es) { es.forEach(function(en) { if (en.isIntersecting) on(steps.indexOf(en.target)); }); }, { rootMargin: '-45% 0px -45% 0px' });
+      steps.forEach(function(st) { io.observe(st); });
+    });
     // Map blocks with scenes to step through: arrows and dots on the text side.
     document.querySelectorAll('.ld-steps').forEach(function(box) {
       var steps = Array.prototype.slice.call(box.querySelectorAll('.ld-step')), sec = box.closest('section'), mapEl = sec && sec.querySelector('.ld-map');
@@ -10019,11 +10140,16 @@ function ldBlockHTML(b) {
     if (si >= 0 && _LD_SCENE_REMAP) si = _LD_SCENE_REMAP[si] == null ? -1 : _LD_SCENE_REMAP[si];
     var steps = (b.mapSteps || []).map(function(id) { for (var q = 0; q < P.scenes.length; q++) if (P.scenes[q].id === id) return q; return -1; }).filter(function(q) { return q >= 0; }).sort(function(x, y) { return x - y; });
     if (steps.length) si = steps[0];
-    var full = b.mapSide === 'splitR' || b.mapSide === 'splitL', vh = { s: 60, m: 80, l: 100 }[b.mapH || 'l'] || 100;
+    // Scrolling: the map stays pinned while each scene's words scroll past it (needs two or more scenes).
+    var scr = (b.mapSide === 'scrollR' || b.mapSide === 'scrollL') && steps.length > 1;
+    var full = scr || b.mapSide === 'splitR' || b.mapSide === 'splitL' || b.mapSide === 'scrollR' || b.mapSide === 'scrollL', vh = scr ? 100 : { s: 60, m: 80, l: 100 }[b.mapH || 'l'] || 100;
     var stW = full ? 1280 : 1100, stH = full ? 900 : Math.round(mh * 1.2);
     var stUrl = _LD_PREVIEW ? ldStaticMap(si, stW, stH) : '';
     var mapEl = '<div class="ld-map" data-scene="' + si + '"' + (steps.length > 1 ? ' data-scenes="' + steps.join(',') + '"' : '') + (full ? '' : ' style="height:' + mh + 'px"') + '>' + (_LD_PREVIEW ? (stUrl ? '<img class="ld-map-st" src="' + h(stUrl) + '" alt=""/>' : '') + '<span class="ld-map-note">Live map on the published site</span>' : '') + '</div>';
-    var stepsHTML = steps.length > 1 ? '<div class="ld-steps">' + steps.map(function(q, k) {
+    var stepsHTML = scr ? steps.map(function(q) {
+        var sc = P.scenes[q] || {};
+        return '<div class="ld-sstep" data-scene="' + q + '"' + (_LD_PREVIEW ? ' data-st="' + h(ldStaticMap(q, stW, stH)) + '"' : '') + '><div class="ld-sstep-in">' + (sc.label ? '<div class="ld-step-tag">' + h(sc.label) + '</div>' : '') + (sc.title ? '<h3>' + h(sc.title) + '</h3>' : '') + '<div class="ld-step-body">' + sanitizeBody(sc.body || '') + '</div></div></div>';
+      }).join('') : steps.length > 1 ? '<div class="ld-steps">' + steps.map(function(q, k) {
         var sc = P.scenes[q] || {};
         return '<div class="ld-step" data-scene="' + q + '"' + (_LD_PREVIEW ? ' data-st="' + h(ldStaticMap(q, stW, stH)) + '"' : '') + (k ? ' hidden' : '') + '>' + (sc.label ? '<div class="ld-step-tag">' + h(sc.label) + '</div>' : '') + (sc.title ? '<h3>' + h(sc.title) + '</h3>' : '') + '<div class="ld-step-body">' + sanitizeBody(sc.body || '') + '</div></div>';
       }).join('')
@@ -10031,7 +10157,8 @@ function ldBlockHTML(b) {
       + '<div class="ld-steps-dots">' + steps.map(function(q, k) { return '<button type="button" data-to="' + k + '" aria-label="Scene ' + (k + 1) + '"' + (k ? '' : ' class="on"') + '></button>'; }).join('') + '</div>'
       + '<span class="ld-steps-n">1 / ' + steps.length + '</span><button type="button" data-step="1" aria-label="Next scene"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button></div></div>' : '';
     var mbtn = b.button && ldEnsure().story !== false ? '<a' + ldBtnA(b.btnSt, 'outline', 'ld-map-btn') + ' href="#shell" data-go="story"' + (si >= 0 && (_STORY_N == null || si < _STORY_N) ? ' data-scene="' + si + '"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '';
-    if (full) inner = '<div class="ld-ms ' + (b.mapSide === 'splitL' ? 'left' : 'right') + '" style="--msw:' + Math.max(40, Math.min(75, +b.mapW || 60)) + '%;--msh:' + vh + 'vh"><div class="ld-ms-text"><div class="ld-ms-in">' + head + (b.body ? body() : '') + stepsHTML + mbtn + '</div></div><div class="ld-ms-map">' + mapEl + '</div></div>';
+    if (scr) inner = '<div class="ld-ms ld-scr ' + (b.mapSide === 'scrollL' ? 'left' : 'right') + '" style="--msw:' + Math.max(40, Math.min(75, +b.mapW || 60)) + '%;--msh:100vh"><div class="ld-ms-text"><div class="ld-ms-in">' + (head || b.body ? '<div class="ld-scr-intro">' + head + (b.body ? body() : '') + '</div>' : '') + stepsHTML + (mbtn ? '<div class="ld-scr-end">' + mbtn + '</div>' : '') + '</div></div><div class="ld-ms-map"><div class="ld-scr-pin">' + mapEl + '</div></div></div>';
+    else if (full) inner = '<div class="ld-ms ' + (b.mapSide === 'splitL' || b.mapSide === 'scrollL' ? 'left' : 'right') + '" style="--msw:' + Math.max(40, Math.min(75, +b.mapW || 60)) + '%;--msh:' + vh + 'vh"><div class="ld-ms-text"><div class="ld-ms-in">' + head + (b.body ? body() : '') + stepsHTML + mbtn + '</div></div><div class="ld-ms-map">' + mapEl + '</div></div>';
     else if (b.mapSide === 'left' || b.mapSide === 'right') inner = '<div class="ld-in ld-it ' + (b.mapSide === 'left' ? 'left' : 'right') + '"><div>' + head + (b.body ? body() : '') + stepsHTML + mbtn + '</div><div class="ld-it-img">' + mapEl + '</div></div>';
     else inner = '<div class="ld-in">' + (head || b.body || stepsHTML ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + stepsHTML + '</div>' : '') + mapEl + (mbtn ? '<div class="ld-map-foot">' + mbtn + '</div>' : '') + '</div>';
   }
@@ -10063,7 +10190,7 @@ function ldBlockHTML(b) {
   var sp = b.spaceTop != null || b.spaceBottom != null;
   var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '');
   var anim = b.anim || ldAnimCfg().style;
-  return '<section class="ld-block ld-b-' + b.type + tone + (b.type === 'map' && /^split/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
+  return '<section class="ld-block ld-b-' + b.type + tone + (b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
 }
 /** The editor's preview of the landing page: a standalone page with a stand-in for the narrative. */
 function buildLandingPreviewHTML() {
@@ -10479,6 +10606,18 @@ function ldLogoCheck() {
     ldLogoSolid(u, function(v) { delete _ldLogoChk[u]; if (L[k[0]] === u) { L[k[1]] = v; ldRefresh(); if (LDSEL === 'head' && mainTab === 'landing') renderLandingEditor(); } });
   });
 }
+/**
+ * A line label's background: a small rounded rectangle, stretched to fit the text and tinted per label (an SDF image,
+ * so icon-color sets it). Mapbox has no text background of its own.
+ */
+function lbPillImage(m) {
+  if (!m || m.hasImage('lb-pill')) return;
+  var c = document.createElement('canvas'); c.width = c.height = 24;
+  var x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath();
+  if (x.roundRect) x.roundRect(0, 0, 24, 24, 5); else x.rect(0, 0, 24, 24);
+  x.fill();
+  m.addImage('lb-pill', x.getImageData(0, 0, 24, 24), { sdf: true, stretchX: [[6, 18]], stretchY: [[6, 18]], content: [6, 6, 18, 18], pixelRatio: 1 });
+}
 function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : ldBlock(); }
 
 function renderLandingList() {
@@ -10677,11 +10816,12 @@ function renderLandingEditor() {
       + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
       + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
     if (b.type === 'map') {
-      var msFull = b.mapSide === 'splitR' || b.mapSide === 'splitL', msSteps = (b.mapSteps || []).filter(function(id) { return P.scenes.some(function(sc) { return sc.id === id; }); });
-      html += ldSelect('Layout', 'block', 'mapSide', b.mapSide || 'full', [['full', 'Full width, text above'], ['right', 'Text left, map right'], ['left', 'Map left, text right'], ['splitR', 'Full height: text left, map right'], ['splitL', 'Full height: map left, text right']], true)
-        + (msFull ? ldSelect('Height', 'block', 'mapH', b.mapH || 'l', [['s', '60% of the screen'], ['m', '80% of the screen'], ['l', 'Full screen']]) + ldRange('Map width', 'mapW', +b.mapW || 60, 40, 75, 1, '%')
+      var msScr = b.mapSide === 'scrollR' || b.mapSide === 'scrollL', msFull = b.mapSide === 'splitR' || b.mapSide === 'splitL', msSteps = (b.mapSteps || []).filter(function(id) { return P.scenes.some(function(sc) { return sc.id === id; }); });
+      html += ldSelect('Layout', 'block', 'mapSide', b.mapSide || 'full', [['full', 'Full width, text above'], ['right', 'Text left, map right'], ['left', 'Map left, text right'], ['splitR', 'Full height: text left, map right'], ['splitL', 'Full height: map left, text right'], ['scrollR', 'Scrolling: map pinned right, scenes scroll past'], ['scrollL', 'Scrolling: map pinned left, scenes scroll past']], true)
+        + (msScr ? ldRange('Map width', 'mapW', +b.mapW || 60, 40, 75, 1, '%') + (msSteps.length < 2 ? '<div style="font-size:10.5px;line-height:1.55;color:#b45309;margin:-2px 0 10px">Tick two or more scenes below: each scrolls past the pinned map in turn.</div>' : '')
+          : msFull ? ldSelect('Height', 'block', 'mapH', b.mapH || 'l', [['s', '60% of the screen'], ['m', '80% of the screen'], ['l', 'Full screen']]) + ldRange('Map width', 'mapW', +b.mapW || 60, 40, 75, 1, '%')
           : ldSelect('Height', 'block', 'mapH', b.mapH || 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]))
-        + (msSteps.length ? '' : ldSelect('The map shows', 'block', 'mapScene', b.mapScene == null ? '' : b.mapScene, [['', 'The site']].concat(P.scenes.map(function(sc, i) { return [String(i), 'Scene ' + (i + 1) + ': ' + (sc.label || sc.title || '')]; }))))
+        + (msSteps.length || msScr ? '' : ldSelect('The map shows', 'block', 'mapScene', b.mapScene == null ? '' : b.mapScene, [['', 'The site']].concat(P.scenes.map(function(sc, i) { return [String(i), 'Scene ' + (i + 1) + ': ' + (sc.label || sc.title || '')]; }))))
         + '<div class="f"><label class="fl">Step through scenes' + infoBtn('Tick two or more scenes and the text side gets arrows: each step shows that scene’s label, title and words, and the map moves to its view with its zones and layers. A lighter alternative to the full map story.') + '</label><div class="ld-scl" style="max-height:220px">'
         + P.scenes.map(function(sc, i) { var on = msSteps.indexOf(sc.id) >= 0; return '<label class="ld-sc-row' + (on ? ' on' : '') + '"><input type="checkbox" data-map-step="' + h(sc.id) + '"' + (on ? ' checked' : '') + '/><span class="in">' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + h(sc.label || sc.title || 'Scene ' + (i + 1)) + '</span></label>'; }).join('')
         + '</div>' + (msSteps.length === 1 ? '<div style="font-size:10.5px;color:var(--ghost);margin-top:5px">One scene ticked: the map shows it. Tick another to add arrows.</div>' : '') + '</div>';
@@ -12009,7 +12149,7 @@ function buildCfg() {
       dash:ln.dash||'solid',
       showEndpoints:!!ln.showEndpoints, endpointRadius:ln.endpointRadius||5,
       showLabel:!!ln.showLabel, labelText:ln.labelText||ln.name||'',
-      labelSize:ln.labelSize||12, labelColor:ln.labelColor||'#fff',
+      labelSize:ln.labelSize||12, labelColor:ln.labelColor||'#fff', labelBg:ln.labelBg||'rgba(0,0,0,0.85)',
       scenes:sceneIdxs,
       geojson:ln.geojson||'', z:+ln.layer||0, grp:ln.groupId||'',
       anim:animMode('line',ln), animOff:animMode('line',ln)==='none', animOverride:!!ln.animOverride, animDuration:ln.animDuration||800, animEasing:ln.animEasing||'easeOut', animDelay:ln.animDelay||0, animEasingCurve:ln.animEasingCurve||[0.42,0,0.58,1]
@@ -12336,7 +12476,8 @@ function buildJS() {
     +'layout:{"line-cap":"round","line-join":"round",visibility:"visible"}});',
 '  map.addLayer({id:"ln-pt",type:"circle",source:"ln-pts",paint:{"circle-radius":["get","radius"],"circle-color":["get","color"],"circle-opacity":ZFO(["get","opacity"])},layout:{visibility:"visible"}});',
 '  zOrder();',
-'  map.addLayer({id:"ln-lb",type:"symbol",source:"ln-all",layout:{"text-field":["get","label"],"text-size":["get","labelSize"],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"symbol-placement":"line-center","symbol-spacing":500,"text-background":true,"text-allow-overlap":true,"text-ignore-placement":true,visibility:"visible"},paint:{"text-opacity":["coalesce",["feature-state","k"],1],"text-color":["get","labelColor"],"text-background-color":["get","labelBg"],"text-background-opacity":1,"text-background-padding":[8,14,8,14]}});',
+'  if(!map.hasImage("lb-pill")){var _lc=document.createElement("canvas");_lc.width=_lc.height=24;var _lx=_lc.getContext("2d");_lx.fillStyle="#fff";_lx.beginPath();if(_lx.roundRect)_lx.roundRect(0,0,24,24,5);else _lx.rect(0,0,24,24);_lx.fill();map.addImage("lb-pill",_lx.getImageData(0,0,24,24),{sdf:true,stretchX:[[6,18]],stretchY:[[6,18]],content:[6,6,18,18],pixelRatio:1});}',
+'  map.addLayer({id:"ln-lb",type:"symbol",source:"ln-all",layout:{"text-field":["get","label"],"text-size":["get","labelSize"],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"symbol-placement":"line-center","symbol-spacing":500,"text-allow-overlap":true,"text-ignore-placement":true,"icon-image":["case",["==",["coalesce",["get","label"],""],""],"","lb-pill"],"icon-text-fit":"both","icon-text-fit-padding":[8,14,8,14],"icon-allow-overlap":true,"icon-ignore-placement":true,visibility:"visible"},paint:{"text-opacity":["coalesce",["feature-state","k"],1],"icon-opacity":["coalesce",["feature-state","k"],1],"text-color":["get","labelColor"],"icon-color":["get","labelBg"]}});',
 '  map.addLayer({id:"bld-custom-ex",type:"fill-extrusion",source:"bld-custom",'
     +'paint:{"fill-extrusion-color":["get","color"],"fill-extrusion-height":["get","height"],"fill-extrusion-base":["coalesce",["get","base"],0],"fill-extrusion-opacity":0.85},'
     +'layout:{visibility:"none"}});',
