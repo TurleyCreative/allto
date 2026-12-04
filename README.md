@@ -73,6 +73,12 @@ there is a web licence) and pick them for headings or body text; they travel ins
 animation for the landing page and its pages (fade, fade up, slide, zoom, soft focus), with cards and lists one after
 another, image wipes, counting key numbers and a slower-moving hero picture. Each block can choose its own. Nothing
 moves for visitors who have asked their device for less motion.
+The allto loading animation can be switched off per site (Style tab, Animation).
+
+**Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
+the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
+lined up with the page content. Over a dark hero a see-through logo is shown in white; a logo with its own background
+(a solid badge) is kept as it is, or choose either. The hero video takes an MP4 address or a Vimeo or YouTube link.
 
 ## The place appraisal brief
 
