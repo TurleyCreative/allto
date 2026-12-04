@@ -88,6 +88,15 @@ while each scene's words scroll past, and the map moves as each reaches the midd
 pins to the top and the words pass beneath as cards). Map blocks show what the story shows on each scene: lines with
 their labels, text placed on the map, masterplan blocks, drawings laid on the map, 3D buildings, props and models.
 
+**Brand colours (Style tab).** Add the client's palette with names; each colour is offered by the colour pickers and
+by the page preview's toolbars for buttons and section backgrounds.
+
+**More blocks and block settings.** Before and after: two pictures of the same view with a handle to drag (or arrow
+keys) between them, labels and a choice of shape. Any block can show on all screens, larger screens only or phones only,
+and between dates (by the visitor's own date; its menu link goes with it). The preview marks such blocks with a note.
+Each page has its own title and description for the browser tab, bookmarks and history; link previews on social media
+use the site's share settings, because the site is one file.
+
 **Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
 lined up with the page content. As the page scrolls the header stays put, hides going down and comes back going
