@@ -297,6 +297,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 @keyframes aiFade{0%{opacity:0}60%,100%{opacity:.85}}@keyframes aiUp{0%{opacity:0;transform:translateY(8px)}60%,100%{opacity:.85;transform:none}}@keyframes aiSlide{0%{opacity:0;transform:translateX(-10px)}60%,100%{opacity:.85;transform:none}}
 @keyframes aiZoom{0%{opacity:0;transform:scale(.6)}60%,100%{opacity:.85;transform:none}}@keyframes aiBlur{0%{opacity:0;filter:blur(4px)}60%,100%{opacity:.85;filter:none}}
 .ld-scl{border:1px solid var(--border);border-radius:5px;max-height:320px;overflow:auto}.ld-sc-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;opacity:.55}.ld-sc-row:last-child{border-bottom:0}.ld-sc-row.on{opacity:1}.ld-sc-row input{margin:0;accent-color:var(--ink)}.ld-sc-row .in{font-family:var(--mono);font-size:10px;color:var(--ghost)}.ld-sc-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld-sc-row small{color:var(--ghost)}
+.rh:has([data-lib-save]){display:flex;align-items:flex-start;gap:8px}.ld-chk{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:1px solid var(--border);border-radius:5px;padding:9px 10px;margin-bottom:5px;font:inherit;font-size:11.5px;line-height:1.5;color:var(--ink);cursor:pointer}.ld-chk svg{flex-shrink:0;margin-top:2px}.ld-chk.fix svg{color:#c0392b}.ld-chk.tip svg{color:var(--ghost)}.ld-chk:hover{border-color:var(--ink)}.ld-chk-n{display:inline-block;min-width:17px;padding:2px 5px;border-radius:9px;background:#c0392b;color:#fff;font-size:10px;line-height:1.2;text-align:center;margin-left:4px}.ld-lib-i{display:flex;align-items:center;gap:6px;width:100%;margin-bottom:5px}.ld-lib-i>button.ld-lib-add,button.ld-lib-i{flex:1;display:flex;gap:10px;align-items:flex-start;text-align:left;background:none;border:1px solid var(--border);border-radius:5px;padding:9px 10px;font:inherit;color:var(--ink);cursor:pointer}.ld-lib-i b{display:block;font-size:12px;font-weight:600}.ld-lib-i small{display:block;font-size:10.5px;color:var(--ghost);margin-top:2px}.ld-lib-i svg{flex-shrink:0;margin-top:1px}.ld-lib-i>button.ld-lib-add:hover,button.ld-lib-i:hover{border-color:var(--ink)}
 .st-up{border:1px solid var(--border);border-radius:5px;margin-bottom:6px}.st-up-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)}.st-up-row:last-child{border-bottom:0}.st-up-row span{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-up-row small{font-size:10.5px;color:var(--ghost);white-space:nowrap}
 .st-fp-list button:hover{background:rgba(127,127,127,.12)}.st-fp-list button.on{background:var(--accent);color:#fff}.st-fp-list button.on small{color:rgba(255,255,255,.75)}
 #ld-frame{width:100%;height:100%;border:0;background:#fff;transition:width .25s}
@@ -9235,7 +9236,8 @@ var LD_TYPES = {
   video:     { label: 'Video',           icon: 'play' },
   events:    { label: 'Events',          icon: 'calendar' },
   people:    { label: 'Contacts',        icon: 'users' },
-  compare:   { label: 'Before and after', icon: 'columns-2' }
+  compare:   { label: 'Before and after', icon: 'columns-2' },
+  register:  { label: 'Register for updates', icon: 'mail' }
 };
 var LD_ITEM_FIELDS = {
   facts:    [['value', 'Figure', 'e.g. 240'], ['label', 'Label', 'e.g. new homes']],
@@ -9268,6 +9270,7 @@ function ldNewBlock(type) {
   if (type === 'video') { b.heading = ''; b.url = ''; b.caption = ''; }
   if (type === 'events') { b.heading = 'Come and see us'; b.items = [{ date: 'Thursday 12 March, 4pm to 7pm', title: 'Drop-in exhibition', place: 'The village hall', start: '', end: '' }]; }
   if (type === 'people') { b.heading = 'Contact us'; b.items = [{ title: '', role: '', email: '', phone: '' }]; }
+  if (type === 'register') { b.heading = 'Stay up to date'; b.body = 'Sign up for news about the proposals, events and what happens next.'; b.askName = true; b.askPostcode = true; b.topics = ''; b.consent = 'I agree to be contacted by email about this consultation. I can unsubscribe at any time.'; b.privacyUrl = ''; b.button = 'Sign up'; b.thanks = 'Thank you. We’ll be in touch with updates.'; b.tone = 'white'; }
   if (type === 'compare') { b.heading = 'Before and after'; b.body = 'Drag the handle to compare the site today with the proposals.'; b.image = ''; b.image2 = ''; b.beforeLabel = 'Today'; b.afterLabel = 'Proposed'; b.cmpStart = 50; b.cmpRatio = '16/9'; }
   return b;
 }
@@ -9493,6 +9496,11 @@ function buildLanding(preview) {
     + '.ld-cmp-r{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}.ld-cmp-r:focus-visible+.ld-cmp-h,.ld-cmp:focus-within .ld-cmp-h i{outline:3px solid var(--accent);outline-offset:2px}'
     + '.ld-cmp-l{position:absolute;top:14px;padding:6px 11px;border-radius:4px;background:rgba(15,14,13,.72);color:#fff;font-size:12px;font-weight:600;letter-spacing:.04em;pointer-events:none}.ld-cmp-l.l{left:14px}.ld-cmp-l.r{right:14px}'
     + '.ld-vis-off{display:none!important}'
+    + '.ld-reg{margin-top:28px}.ld-reg-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.ld-reg-f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}.ld-reg-f em{font-style:normal;font-weight:400;opacity:.6}'
+    + '.ld-reg input[type=text],.ld-reg input[type=email]{font:inherit;font-size:15px;font-weight:400;padding:12px 14px;border:1.5px solid rgba(127,127,127,.45);border-radius:var(--rad,4px);background:transparent;color:inherit;width:100%}.ld-reg input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}'
+    + '.ld-reg [aria-invalid=true]{border-color:#c0392b!important}.ld-reg-tp{border:0;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}.ld-reg-tp legend{font-size:13px;font-weight:600;margin-bottom:8px}.ld-reg-tp label,.ld-reg-c{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.5}'
+    + '.ld-reg-c{margin-top:18px;max-width:640px}.ld-reg-c input,.ld-reg-tp input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:var(--accent)}.ld-reg-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0}'
+    + '.ld-reg-go{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:22px}.ld-reg-go .ld-btn{border:0;cursor:pointer;font:inherit}.ld-reg-st{font-size:14px;margin:0}.ld-reg-st.bad{color:#c0392b}.ld-reg.done .ld-reg-row,.ld-reg.done fieldset,.ld-reg.done .ld-reg-c,.ld-reg.done .ld-btn{display:none}.ld-reg.done .ld-reg-st{font-size:17px;font-weight:600}'
     + (_LD_PREVIEW ? '.ld-vis-n{position:relative}.ld-vis-n::before{content:attr(data-vnote);position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;background:#1c1b19;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:20px;white-space:nowrap;pointer-events:none}'
       + '@media(max-width:760px){.ld-only-desk{opacity:.35}}@media(min-width:761px){.ld-only-mob{opacity:.35}}'
       : '@media(max-width:760px){.ld-only-desk{display:none!important}}@media(min-width:761px){.ld-only-mob{display:none!important}}')
@@ -9612,6 +9620,29 @@ function buildLanding(preview) {
       mapBlocks();
     };
     var route = function() { var m = /^#\/(.+)$/.exec(location.hash || ''); showPage(m && PAGES[m[1]] ? PAGES[m[1]] : null); };
+    // Register for updates: checked here, then sent to the site's response connection with type "register".
+    document.querySelectorAll('.ld-reg').forEach(function(fm) {
+      var st = fm.querySelector('.ld-reg-st');
+      var say = function(t, bad) { st.textContent = t; st.classList.toggle('bad', !!bad); };
+      fm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var em = fm.elements.email, ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(em.value || '').trim());
+        em.setAttribute('aria-invalid', ok ? 'false' : 'true');
+        if (!ok) { say('Please enter your email address.', true); em.focus(); return; }
+        if (!fm.elements.consent.checked) { say('Please tick the box to agree to being contacted.', true); fm.elements.consent.focus(); return; }
+        if (fm.elements.website.value) { fm.classList.add('done'); say(fm.getAttribute('data-thanks')); return; }
+        if (PREVIEW) { say('Sign-ups are sent from the published site.'); return; }
+        var url = (typeof RESP_SUBMIT !== 'undefined' && RESP_SUBMIT) || (typeof SHEETDB_URL !== 'undefined' && SHEETDB_URL) || '';
+        if (!url) { say('Sign-ups aren’t switched on for this site yet. Please email the team instead.', true); return; }
+        var tp = Array.prototype.slice.call(fm.querySelectorAll('input[name=topic]:checked')).map(function(x) { return x.value; }).join('; ');
+        var row = { id: 'reg-' + Date.now() + '-' + Math.floor(Math.random() * 1e6), type: 'register', site: typeof RESP_SITE !== 'undefined' ? RESP_SITE : '', name: fm.elements.name ? fm.elements.name.value.trim() : '', email: String(em.value).trim(),
+          postcode: fm.elements.postcode ? fm.elements.postcode.value.trim().toUpperCase() : '', topics: tp, consent: 'yes', consentText: fm.querySelector('.ld-reg-c span').textContent, timestamp: new Date().toISOString() };
+        var btn = fm.querySelector('button[type=submit]'); btn.disabled = true; say('Sending…');
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [row] }) })
+          .then(function(r) { if (!r.ok) throw new Error(r.status); fm.classList.add('done'); say(fm.getAttribute('data-thanks')); try { st.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} if (typeof track === 'function') try { track('register_signup', {}); } catch (x) {} })
+          .catch(function() { btn.disabled = false; say('That didn’t go through. Please check your connection and try again.', true); });
+      });
+    });
     // Before and after: the range input (keyboard and touch friendly) moves the wipe.
     document.querySelectorAll('.ld-cmp').forEach(function(c) {
       var r = c.querySelector('.ld-cmp-r'); if (!r) return;
@@ -10118,6 +10149,151 @@ function ldAnimRuntime(A) {
     }
   }
 }
+/**
+ * Site check (Landing page tab, Site): things to fix before publishing, and tips. Each finding points at the part of
+ * the site it is about: { lvl: 'fix' | 'tip', msg, page: 'home' | page id, sel: block id | hero | head | foot | story | settings }.
+ */
+function ldSiteCheck(quick) {
+  var L = ldEnsure(), out = [], add = function(lvl, msg, page, sel) { out.push({ lvl: lvl, msg: msg, page: page || 'home', sel: sel || null }); };
+  var today = new Date().toISOString().slice(0, 10), slugs = {}, size = 0;
+  var pagesOk = {}; L.pages.forEach(function(pg) { pagesOk[pg.slug || ldSlug(pg.title)] = 1; });
+  var nm = function(b) { return '“' + (b.heading || (LD_TYPES[b.type] || {}).label || 'Block') + '”'; };
+  var tgt = function(t, url, where, page, sel) {
+    t = t || 'story';
+    if (t === 'url' && !/^(https?:|mailto:|tel:)/i.test(String(url || '').trim())) add('fix', where + ': the button has no web address (or it doesn’t start https://).', page, sel);
+    if (t.indexOf('page:') === 0 && !pagesOk[t.slice(5)]) add('fix', where + ': the button goes to a page that no longer exists.', page, sel);
+    if ((t === 'story' || t === 'feedback') && L.story === false) add('fix', where + ': the button goes to the map story, which is switched off.', page, sel);
+  };
+  if (!P.seoDescription) add('tip', 'No description for search results and link previews (Settings, Search and sharing).', 'home', 'settings');
+  if (!P.seoImage) add('tip', 'No share image: links shared on social media and messaging apps will show no picture (Settings, Search and sharing).', 'home', 'settings');
+  if (!L.logo) add('tip', 'No logo: the header shows the site title instead.', 'home', 'head');
+  var H = L.hero || {};
+  if (H.cta && !H.ctaOff) tgt(H.ctaTarget || 'story', H.ctaUrl, 'Hero', 'home', 'hero');
+  if (H.bg === 'image' && !H.image) add('fix', 'Hero: the background is set to a picture but none is uploaded.', 'home', 'hero');
+  if ((H.bg === 'map' || L.blocks.concat.apply([], L.pages.map(function(pg) { return pg.blocks || []; })).some(function(b) { return b.type === 'map'; })) && !P.mapboxToken) add('fix', 'Maps need a Mapbox token (Settings, Map).', 'home', 'settings');
+  [{ id: 'home', title: 'Home', blocks: L.blocks }].concat(L.pages).forEach(function(pg) {
+    var pid = pg.id, where0 = pid === 'home' ? '' : pg.title + ', ';
+    if (pid !== 'home') {
+      if (!pg.title) add('fix', 'A page has no title.', pid, 'page');
+      var sl = pg.slug || ldSlug(pg.title); if (slugs[sl]) add('fix', 'Two pages share the web address #/' + sl + '.', pid, 'page'); slugs[sl] = 1;
+      if (!(pg.blocks || []).length) add('tip', pg.title + ': the page has no blocks yet.', pid, 'page');
+    }
+    (pg.blocks || []).forEach(function(b) {
+      var w = where0 + nm(b), it = b.items || [];
+      if ((b.type === 'imageText' || b.type === 'split') && !b.image) add('fix', w + ': no image uploaded.', pid, b.id);
+      if ((b.type === 'imageText' || b.type === 'split') && b.image && !b.alt) add('tip', w + ': the image has no description for screen readers.', pid, b.id);
+      if (b.type === 'logoText' && b.logo && !b.alt) add('tip', w + ': the logo has no description for screen readers.', pid, b.id);
+      if (b.type === 'compare' && (!b.image || !b.image2)) add('fix', w + ': needs both a before and an after picture.', pid, b.id);
+      if (b.type === 'gallery' && !it.some(function(x) { return x.image; })) add('fix', w + ': no images yet.', pid, b.id);
+      if (b.type === 'gallery' && it.some(function(x) { return x.image && !x.title; })) add('tip', w + ': some images have no caption, which screen readers use as their description.', pid, b.id);
+      if (b.type === 'documents') it.forEach(function(x) { if (x.title && !x.link) add('fix', w + ': “' + x.title + '” has no link to the file.', pid, b.id); });
+      if (b.type === 'video' && !b.url) add('fix', w + ': no video link.', pid, b.id);
+      if (b.type === 'events') it.forEach(function(x) { var e = String(x.end || x.start || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(e) && e < today) add('tip', w + ': “' + (x.title || 'an event') + '” has passed. Remove it, or set the block to show until a date.', pid, b.id); });
+      if (b.type === 'people') it.forEach(function(x) { if (x.title && !x.email && !x.phone) add('tip', w + ': ' + x.title + ' has no email or phone.', pid, b.id); });
+      if (b.type === 'register' && !((P.responses || {}).submitUrl || P.sheetdbUrl)) add('fix', w + ': sign-ups have nowhere to go. Add the submit flow (Settings, Responses to SharePoint).', pid, b.id);
+      if (b.type === 'register' && !b.privacyUrl) add('tip', w + ': link to the privacy notice, so people know how their details are used.', pid, b.id);
+      if (b.type === 'map' && (b.mapSide === 'scrollR' || b.mapSide === 'scrollL') && (b.mapSteps || []).length < 2) add('fix', w + ': a scrolling map needs two or more scenes ticked.', pid, b.id);
+      if (b.button && b.type !== 'map' && b.type !== 'register') tgt(b.target, b.url, w, pid, b.id);
+      if (b.type === 'cta' && !b.button) add('tip', w + ': a call to action with no button.', pid, b.id);
+      if (b.showUntil && b.showUntil < today) add('tip', w + ': its show-until date has passed, so it’s hidden.', pid, b.id);
+      if (b.showFrom && b.showUntil && b.showFrom > b.showUntil) add('fix', w + ': shows from a date after its show-until date, so it never appears.', pid, b.id);
+      if (b.tone === 'custom' && b.btnSt && b.btnSt.color && String(b.btnSt.color).toLowerCase() === String(b.toneColor || '').toLowerCase()) add('fix', w + ': the button is the same colour as the background.', pid, b.id);
+    });
+  });
+  if (!quick) try { size = JSON.stringify(L).length + JSON.stringify(P.scenes || []).length; } catch (e) {}
+  if (size > 15e6) add('fix', 'The site is about ' + Math.round(size / 1e6) + ' MB, mostly pictures: it will be slow to open on phones. Use smaller images.', 'home', null);
+  else if (size > 6e6) add('tip', 'The site is about ' + Math.round(size / 1e6) + ' MB, mostly pictures. Smaller images would open faster on phones.', 'home', null);
+  return out;
+}
+/**
+ * The library: sections (blocks) and pages saved for reuse, kept for the team by the allto Worker (lib/ in project
+ * storage) where it's available, otherwise in this browser. Page templates are built in, plus any saved pages.
+ */
+var LD_LIB_LOCAL = 'allto:ld-library';
+var _ldLib = null;
+function ldLibCloud() { return window.Allto && Allto.cloud && Allto.cloud.library ? Allto.cloud.status().then(function(st) { return st && st.storage ? Allto.cloud.library : null; }) : Promise.resolve(null); }
+function ldLibLocal() { try { return JSON.parse(localStorage.getItem(LD_LIB_LOCAL) || '[]') || []; } catch (e) { return []; } }
+function ldLibList() {
+  return ldLibCloud().then(function(c) {
+    if (!c) return { where: 'browser', items: ldLibLocal().map(function(x) { return { id: x.id, name: x.name, kind: x.kind, type: (x.data || {}).type || '', at: x.at, by: '' }; }) };
+    return c.list().then(function(j) { return { where: 'team', items: j.items || [], me: j.me }; });
+  }).catch(function(e) { return { where: 'browser', items: ldLibLocal().map(function(x) { return { id: x.id, name: x.name, kind: x.kind, type: (x.data || {}).type || '', at: x.at }; }), err: e.message }; });
+}
+function ldLibGet(id, where) {
+  if (where !== 'team') { var x = ldLibLocal().filter(function(y) { return y.id === id; })[0]; return x ? Promise.resolve(x) : Promise.reject(new Error('Not found')); }
+  return Allto.cloud.library.get(id);
+}
+/** A copy with fresh ids, so it can sit beside the original. */
+function ldFreshBlock(b) { var c = JSON.parse(JSON.stringify(b)); c.id = 'lb' + Date.now() + Math.floor(Math.random() * 1e4); c.nav = ''; c.mapSteps = (c.mapSteps || []).filter(function(id) { return P.scenes.some(function(sc) { return sc.id === id; }); }); if (c.mapScene != null && c.mapScene !== '' && !P.scenes[+c.mapScene]) c.mapScene = ''; return c; }
+function ldLibSave(kind) {
+  var src = kind === 'page' ? ldPage() : ldBlock(); if (!src) return;
+  var name = prompt(kind === 'page' ? 'Name this page template' : 'Name this section', kind === 'page' ? (src.title || 'Page') : (src.heading || (LD_TYPES[src.type] || {}).label || 'Section'));
+  if (!name) return;
+  var data = JSON.parse(JSON.stringify(src)); if (kind === 'page') { data.type = 'page'; delete data.seoTitle; delete data.seoDesc; }
+  var id = (kind === 'page' ? 'pg-' : 'sec-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  ldLibCloud().then(function(c) {
+    if (c) return c.put(id, { name: name, kind: kind, data: data }).then(function() { return 'the team library'; });
+    var all = ldLibLocal(); all.unshift({ id: id, name: name, kind: kind, at: new Date().toISOString(), data: data });
+    try { localStorage.setItem(LD_LIB_LOCAL, JSON.stringify(all)); } catch (e) { throw new Error('This browser’s storage is full: the pictures in it are too big to keep here.'); }
+    return 'this browser’s library';
+  }).then(function(where) { mtToast('Saved “' + name + '” to ' + where + '.'); _ldLib = null; }, function(e) { mtToast('Couldn’t save it: ' + e.message); });
+}
+var LD_PAGE_TEMPLATES = [
+  { k: 'blank', name: 'Blank page', sub: 'A title and one text block', make: function() { return [ldNewBlock('text')]; } },
+  { k: 'about', name: 'About the proposals', sub: 'Introduction, key facts, before and after, a scrolling map', title: 'About the proposals', make: function() {
+    var a = ldNewBlock('split'), f = ldNewBlock('facts'), c = ldNewBlock('compare'), m = ldNewBlock('map');
+    m.mapSide = 'scrollR'; m.heading = 'The proposals, scene by scene'; m.eyebrow = ''; m.button = ''; m.mapSteps = P.scenes.slice(0, 4).map(function(sc) { return sc.id; }); return [a, f, c, m]; } },
+  { k: 'faq', name: 'Questions and answers', sub: 'Questions, documents and a contact', title: 'Questions and answers', make: function() { return [ldNewBlock('faq'), ldNewBlock('documents'), ldNewBlock('people')]; } },
+  { k: 'involved', name: 'Get involved', sub: 'Events, sign up for updates, a call to action', title: 'Get involved', make: function() { return [ldNewBlock('events'), ldNewBlock('register'), ldNewBlock('cta')]; } },
+  { k: 'docs', name: 'Documents', sub: 'Plans and reports to download', title: 'Documents', make: function() { var d = ldNewBlock('documents'); d.items.push({ title: 'Design and access statement', link: '', meta: 'PDF' }); return [d]; } },
+  { k: 'team', name: 'About the team', sub: 'Who is behind the proposals and how to reach them', title: 'About the team', make: function() { return [ldNewBlock('logoText'), ldNewBlock('people')]; } }
+];
+function ldAddPage(title, blocks, extra) {
+  var L = ldEnsure(), slug = ldSlug(title), base = slug, n = 2;
+  while (L.pages.some(function(pg) { return (pg.slug || ldSlug(pg.title)) === slug; })) slug = base + '-' + n++;
+  var pg = Object.assign({ eyebrow: '', intro: '' }, extra || {}, { id: 'pg' + Date.now(), title: title, slug: slug, nav: true, blocks: blocks });
+  L.pages.push(pg); LDPAGE = pg.id; LDSEL = 'page';
+  markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+}
+function ldLibPanel(pagesOnly) {
+  var lead = pagesOnly ? '<div class="rh"><div class="re">Add a page</div><div class="rt">Start from</div></div><div class="rs">' + LD_PAGE_TEMPLATES.map(function(t) {
+      return '<button type="button" class="ld-lib-i" data-tpl="' + t.k + '">' + lucideSVG('file-plus', 14, 'currentColor') + '<span><b>' + h(t.name) + '</b><small>' + h(t.sub) + '</small></span></button>';
+    }).join('') + '</div>'
+    : '<div class="rh"><div class="re">Add a block</div><div class="rt">Library</div></div>';
+  setHTML('rpc', lead + '<div class="rs"><div class="st">' + (pagesOnly ? 'Saved pages' : 'Saved sections') + '</div><div id="ld-lib-l" style="font-size:11px;color:var(--ghost)">Loading…</div></div>');
+  var rp = el('rpc');
+  rp.querySelectorAll('[data-tpl]').forEach(function(b) {
+    b.onclick = function() { var t = LD_PAGE_TEMPLATES.filter(function(x) { return x.k === b.dataset.tpl; })[0]; ldAddPage(t.title || 'New page', t.make()); };
+  });
+  ldLibList().then(function(r) {
+    var box = el('ld-lib-l'); if (!box || !document.body.contains(box)) return;
+    var items = r.items.filter(function(x) { return pagesOnly ? x.kind === 'page' : x.kind !== 'page'; });
+    box.innerHTML = (items.length ? items.map(function(x) {
+        var t = LD_TYPES[x.type] || null, mine = r.where !== 'team' || !x.by || (r.me && (r.me.role === 'admin' || r.me.email === x.by));
+        return '<div class="ld-lib-i"><button type="button" class="ld-lib-add" data-lib="' + h(x.id) + '">' + lucideSVG(pagesOnly ? 'file-text' : (t ? t.icon : 'bookmark'), 14, 'currentColor') + '<span><b>' + h(x.name) + '</b><small>' + h((t ? t.label : pagesOnly ? 'Page' : 'Section') + (x.by ? ' · ' + x.by.split('@')[0] : '') + (x.at ? ' · ' + String(x.at).slice(0, 10) : '')) + '</small></span></button>'
+          + (mine ? '<button type="button" class="ib d" data-lib-del="' + h(x.id) + '" title="Remove from the library">' + lucideSVG('trash-2', 12, 'currentColor') + '</button>' : '') + '</div>';
+      }).join('') : '<p style="margin:0;line-height:1.55">' + (pagesOnly ? 'No saved pages yet. Open a page and choose “Save this page as a template”.' : 'Nothing saved yet. Select a block and click ' + lucideSVG('bookmark', 11, 'currentColor').replace('display:block', 'display:inline-block;vertical-align:-1px') + ' at the top of its settings to save it here.') + '</p>')
+      + '<p style="margin:10px 0 0;line-height:1.5">' + (r.where === 'team' ? 'The team library: everyone at allto sees these.' : 'Kept in this browser' + (r.err ? ' (the team library couldn’t be reached)' : '') + '. Signed in to allto, sections are shared with the team.') + '</p>';
+    box.querySelectorAll('[data-lib]').forEach(function(b) {
+      b.onclick = function() {
+        b.disabled = true;
+        ldLibGet(b.dataset.lib, r.where).then(function(x) {
+          var d = x.data || {};
+          if (pagesOnly) { ldAddPage(d.title || x.name || 'New page', (d.blocks || []).map(ldFreshBlock), { eyebrow: d.eyebrow || '', intro: d.intro || '' }); return; }
+          var nb = ldFreshBlock(d); ldBlocks().push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true);
+        }, function(e) { b.disabled = false; mtToast('Couldn’t open it: ' + e.message); });
+      };
+    });
+    box.querySelectorAll('[data-lib-del]').forEach(function(b) {
+      b.onclick = function() {
+        if (!confirm('Remove this from the library?' + (r.where === 'team' ? ' Everyone in the team will lose it.' : ''))) return;
+        var id = b.dataset.libDel;
+        (r.where === 'team' ? Allto.cloud.library.remove(id) : Promise.resolve(localStorage.setItem(LD_LIB_LOCAL, JSON.stringify(ldLibLocal().filter(function(y) { return y.id !== id; })))))
+          .then(function() { ldLibPanel(pagesOnly); }, function(e) { mtToast(e.message); });
+      };
+    });
+  });
+}
 /** The preview's note on a block that isn't always shown (phones only, from a date...). */
 function ldVisNote(b, df, du) {
   var fmt = function(d) { var x = d.split('-'); return +x[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+x[1] - 1] + ' ' + x[0]; };
@@ -10225,6 +10401,19 @@ function ldBlockHTML(b) {
   }
   else if (b.type === 'events') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
     + '<div class="ld-ev">' + items.map(function(x) { var ics = ldIcs(x.it); return '<div class="ld-ev-c"><small' + I(x.i, 'date') + '>' + h(x.it.date) + '</small><h3' + I(x.i, 'title') + '>' + h(x.it.title) + '</h3>' + (x.it.place ? '<p' + I(x.i, 'place') + '>' + ldCardIcon('map-pin', 14) + h(x.it.place) + '</p>' : '') + (ics ? '<a class="ld-ev-cal" href="' + ics + '" download="' + ldSlug(x.it.title || 'event') + '.ics">Add to calendar</a>' : '') + '</div>'; }).join('') + '</div></div>';
+  else if (b.type === 'register') {
+    // Sign-ups go to the site's SharePoint connection (type: register), like every other response.
+    var rid = 'reg-' + h(b.id), tps = String(b.topics || '').split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
+    inner = '<div class="ld-in"><div class="ld-narrow">' + head + (b.body ? body() : '')
+      + '<form class="ld-reg" novalidate data-thanks="' + h(b.thanks || 'Thank you.') + '">'
+      + '<div class="ld-reg-row">' + (b.askName !== false ? '<label class="ld-reg-f"><span>Name <em>(optional)</em></span><input type="text" name="name" autocomplete="name" maxlength="120"/></label>' : '')
+      + '<label class="ld-reg-f"><span>Email</span><input type="email" name="email" autocomplete="email" required maxlength="200"/></label>'
+      + (b.askPostcode !== false ? '<label class="ld-reg-f ld-reg-pc"><span>Postcode <em>(optional)</em></span><input type="text" name="postcode" autocomplete="postal-code" maxlength="10"/></label>' : '') + '</div>'
+      + (tps.length ? '<fieldset class="ld-reg-tp"><legend>I’m interested in</legend>' + tps.map(function(t, i) { return '<label><input type="checkbox" name="topic" value="' + h(t) + '"/><span>' + h(t) + '</span></label>'; }).join('') + '</fieldset>' : '')
+      + '<label class="ld-reg-c"><input type="checkbox" name="consent" required/><span>' + h(b.consent || 'I agree to be contacted by email about this consultation.') + (b.privacyUrl ? ' <a href="' + h(b.privacyUrl) + '" target="_blank" rel="noopener">Privacy notice</a>' : '') + '</span></label>'
+      + '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="ld-reg-hp"/>'
+      + '<div class="ld-reg-go"><button type="submit"' + ldBtnA(b.btnSt, 'fill') + ' data-ctx="block|' + h(b.id) + '|button">' + h(b.button || 'Sign up') + '</button><p class="ld-reg-st" role="status" aria-live="polite" id="' + rid + '"></p></div></form></div></div>';
+  }
   else if (b.type === 'compare') {
     // Two pictures of the same view, one over the other; dragging the handle wipes between them.
     var p0 = Math.max(0, Math.min(100, b.cmpStart != null ? +b.cmpStart : 50)), ar = /^\d+\/\d+$/.test(b.cmpRatio || '') ? b.cmpRatio : '16/9';
@@ -10715,6 +10904,7 @@ function renderLandingList() {
     + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and menu')
     + item('foot', lucideSVG('panel-bottom', 12, 'currentColor'), 'Footer')
     + (L.story !== false ? item('story', lucideSVG('map', 12, 'currentColor'), 'Map story') : '')
+    + (function() { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return item('check', lucideSVG('check-circle', 12, 'currentColor'), 'Site check' + (n ? ' <span class="ld-chk-n">' + n + '</span>' : '')); })()
     + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, at the end of the home page or of a page you choose under Map story, which also picks its scenes. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
   var pgEd = ldPage();
   html += '<div class="ps"><div class="st">' + (pgEd ? h(pgEd.title || 'Page') : 'Home page') + '</div>'
@@ -10730,7 +10920,8 @@ function renderLandingList() {
   });
   html += '<div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">' + Object.keys(LD_TYPES).map(function(k) {
     return '<button class="btn btn-g btn-ic" data-ld-add="' + k + '" style="font-size:11px;justify-content:flex-start;padding:7px 9px">' + lucideSVG('plus', 11, 'currentColor') + LD_TYPES[k].label + '</button>';
-  }).join('') + '</div>';
+  }).join('') + '</div>'
+    + '<button class="btn btn-g btn-ic" data-ld-add-lib="1" style="width:100%;margin-top:5px;font-size:11px;justify-content:center">' + lucideSVG('book-open', 11, 'currentColor') + 'From the library</button>';
   if (L.story !== false && (pgEd ? pgEd.id : null) === ldStoryPage()) html += '<div class="si' + (LDSEL === 'story' ? ' on' : '') + '" data-ld-sel="story" style="margin-top:10px"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the map story (' + ldStoryScenes().length + ' of ' + P.scenes.length + ' scenes)</span></span></div>';
   html += '</div>';
   box.innerHTML = html;
@@ -10750,6 +10941,7 @@ function renderLandingList() {
       renderLandingList(); renderLandingEditor(); ldScrollPreview();
     });
   });
+  box.querySelectorAll('[data-ld-add-lib]').forEach(function(b) { b.onclick = function() { LDSEL = 'lib'; renderLandingList(); renderLandingEditor(); }; });
   box.querySelectorAll('[data-ld-add]').forEach(function(b) {
     b.onclick = function() { var nb = ldNewBlock(b.dataset.ldAdd); ldBlocks().push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true); };
   });
@@ -10771,12 +10963,7 @@ function renderLandingList() {
     });
   });
   var pgAdd = el('ld-page-add');
-  if (pgAdd) pgAdd.onclick = function() {
-    var n = L.pages.length + 1, title = ['About the proposals', 'Frequently asked questions', 'Documents', 'Contact'][n - 1] || 'New page';
-    var pg = { id: 'pg' + Date.now(), title: title, slug: ldSlug(title), nav: true, eyebrow: '', intro: '', blocks: [ldNewBlock('text')] };
-    L.pages.push(pg); LDPAGE = pg.id; LDSEL = 'page';
-    markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
-  };
+  if (pgAdd) pgAdd.onclick = function() { LDSEL = 'newpage'; renderLandingList(); renderLandingEditor(); };
   var stT = el('ld-story');
   if (stT) stT.onclick = function() { L.story = L.story === false; markDirty(); renderLandingList(); ldRefresh(); };
 }
@@ -10848,6 +11035,27 @@ function renderLandingEditor() {
       + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
       + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
       + (L.madeWith !== false ? ldField('Links to', 'land', 'madeWithUrl', L.madeWithUrl, 'Optional: an allto page') : '') + '</div>';
+  } else if (LDSEL === 'check') {
+    var fnd = ldSiteCheck(), fx = fnd.filter(function(x) { return x.lvl === 'fix'; }), tp = fnd.filter(function(x) { return x.lvl === 'tip'; });
+    var row = function(x) { var i = fnd.indexOf(x); return '<button type="button" class="ld-chk ' + x.lvl + '" data-chk="' + i + '">' + lucideSVG(x.lvl === 'fix' ? 'alert-triangle' : 'info', 13, 'currentColor') + '<span>' + h(x.msg) + '</span></button>'; };
+    html = '<div class="rh"><div class="re">Before publishing</div><div class="rt">Site check</div></div>'
+      + '<div class="rs">' + (fnd.length ? '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">' + (fx.length ? fx.length + ' to fix' : 'Nothing to fix') + (tp.length ? ', ' + tp.length + ' suggestion' + (tp.length > 1 ? 's' : '') : '') + '. Click one to go to it.</p>' : '<p style="font-size:12px;line-height:1.6;margin:0">' + lucideSVG('check-circle', 14, '#2a7c6b') + ' Nothing to fix. The site is ready to publish.</p>')
+      + (fx.length ? '<div class="st">To fix</div>' + fx.map(row).join('') : '') + (tp.length ? '<div class="st" style="margin-top:12px">Suggestions</div>' + tp.map(row).join('') : '')
+      + '<button class="btn btn-g btn-ic" id="ld-chk-again" style="width:100%;margin-top:12px;font-size:11px">' + lucideSVG('rotate-ccw', 11, 'currentColor') + 'Check again</button></div>';
+    setHTML('rpc', html);
+    el('rpc').querySelectorAll('[data-chk]').forEach(function(b) {
+      b.onclick = function() {
+        var x = fnd[+b.dataset.chk]; if (!x) return;
+        if (x.sel === 'settings') { switchMain('settings'); return; }
+        LDPAGE = x.page; LDSEL = x.sel || (x.page === 'home' ? 'hero' : 'page');
+        renderLandingList(); renderLandingEditor(); ldRefresh(true); setTimeout(ldScrollPreview, 400);
+      };
+    });
+    var again = el('ld-chk-again'); if (again) again.onclick = function() { renderLandingEditor(); };
+    return;
+  } else if (LDSEL === 'lib' || LDSEL === 'newpage') {
+    ldLibPanel(LDSEL === 'newpage');
+    return;
   } else if (LDSEL === 'page') {
     var pgE = ldPage();
     if (!pgE) { LDSEL = 'hero'; return renderLandingEditor(); }
@@ -10859,12 +11067,13 @@ function renderLandingEditor() {
       + ldArea('Introduction', 'page', 'intro', pgE.intro, 'Optional', 4, LD_BODY_HINT) + '</div>'
       + '<div class="rs"><div class="st">Search and browser tab' + infoBtn('What the browser tab, bookmarks and history show while this page is open. The site is one file, so link previews on social media and messaging apps use the site’s own share settings (Settings, Search and sharing).') + '</div>'
       + ldField('Title', 'page', 'seoTitle', pgE.seoTitle, (pgE.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))
-      + ldArea('Description', 'page', 'seoDesc', pgE.seoDesc, 'One or two sentences about this page.', 3) + '</div>';
+      + ldArea('Description', 'page', 'seoDesc', pgE.seoDesc, 'One or two sentences about this page.', 3) + '</div>'
+      + (TEXT_ONLY ? '' : '<div class="rs"><button class="btn btn-g btn-ic" data-lib-save="page" style="width:100%;justify-content:center">' + lucideSVG('bookmark', 12, 'currentColor') + 'Save this page as a template</button></div>');
   } else {
     var b = ldBlock();
     if (!b) { setHTML('rpc', '<div class="es">Pick a part of the page to edit</div>'); return; }
     var t = LD_TYPES[b.type] || { label: b.type };
-    html = '<div class="rh"><div class="re">Landing block</div><div class="rt">' + h(t.label) + '</div></div><div class="rs"><div class="st">Layout and text</div>'
+    html = '<div class="rh"><div class="re">Landing block</div><div class="rt">' + h(t.label) + '</div>' + (TEXT_ONLY ? '' : '<button class="ib" data-lib-save="block" title="Save this section to the library, to reuse on other sites" style="margin-left:auto;align-self:center">' + lucideSVG('bookmark', 14, 'currentColor') + '</button>') + '</div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
       + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour']], true)
       + ldSelect('Animation', 'block', 'anim', b.anim || '', [['', 'Same as the site (' + (LD_ANIMS.filter(function(a) { return a[0] === ldAnimCfg().style; })[0] || LD_ANIMS[0])[1].toLowerCase() + ')']].concat(LD_ANIMS))
@@ -10882,6 +11091,17 @@ function renderLandingEditor() {
     if (b.type === 'imageText' || b.type === 'split') html += ldImage('Image', 'block', 'image', b.image) + ldField('Image description (for screen readers)', 'block', 'alt', b.alt, '') + ldSelect('Image on the', 'block', 'side', b.side || 'right', [['right', 'Right'], ['left', 'Left']])
       + (b.type === 'imageText' ? ldField('Caption', 'block', 'imgCaption', b.imgCaption, 'Optional, e.g. Site location plan') : '')
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Click to enlarge</span><button class="tg' + (b.enlarge ? ' on' : '') + '" data-flag-s="block" data-flag-k="enlarge" data-flag-on="1"></button></div>';
+    if (b.type === 'register') {
+      var conn = !!((P.responses || {}).submitUrl || P.sheetdbUrl);
+      html += '</div><div class="rs"><div class="st">The form' + infoBtn('Sign-ups go to the site’s SharePoint connection (Settings, Responses to SharePoint) with a type column of “register”, alongside name, email, postcode, topics, consent and the time. Add a branch for “register” to the flow’s Switch to file them in their own list.') + '</div>'
+        + (conn ? '' : '<div style="font-size:11px;line-height:1.55;color:#b45309;margin:0 0 10px">Not connected yet: add the submit flow under Settings, Responses to SharePoint, or the form will say sign-ups aren’t switched on.</div>')
+        + '<div class="lr" style="margin-bottom:8px"><span class="ll">Ask for a name</span><button class="tg' + (b.askName !== false ? ' on' : '') + '" data-flag-s="block" data-flag-k="askName"></button></div>'
+        + '<div class="lr" style="margin-bottom:10px"><span class="ll">Ask for a postcode</span><button class="tg' + (b.askPostcode !== false ? ' on' : '') + '" data-flag-s="block" data-flag-k="askPostcode"></button></div>'
+        + ldArea('Topics to choose from', 'block', 'topics', b.topics, 'Events\nPlanning application\nConstruction updates', 3, 'Optional, one per line: people tick the ones they want to hear about.')
+        + ldArea('Agreement to be contacted', 'block', 'consent', b.consent, '', 3, 'People must tick this to sign up. Say who will contact them and how they can stop.')
+        + ldField('Privacy notice link', 'block', 'privacyUrl', b.privacyUrl, 'https://…')
+        + ldField('Button', 'block', 'button', b.button, 'Sign up') + ldField('Thank you message', 'block', 'thanks', b.thanks, 'Thank you.');
+    }
     if (b.type === 'compare') html += ldImage('Before', 'block', 'image', b.image, 'The site today, or the view as it is.') + ldField('Before label', 'block', 'beforeLabel', b.beforeLabel, 'e.g. Today')
       + ldImage('After', 'block', 'image2', b.image2, 'The same view with the proposals. Use pictures of the same size and framing.') + ldField('After label', 'block', 'afterLabel', b.afterLabel, 'e.g. Proposed')
       + ldSelect('Shape', 'block', 'cmpRatio', b.cmpRatio || '16/9', [['16/9', 'Wide (16:9)'], ['3/2', 'Photo (3:2)'], ['4/3', 'Standard (4:3)'], ['1/1', 'Square'], ['21/9', 'Panorama (21:9)']])
@@ -10993,6 +11213,7 @@ function renderLandingEditor() {
     };
   });
   var sAll = rp.querySelector('[data-story-all]'); if (sAll) sAll.onclick = function() { ldEnsure().storyScenes = null; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
+  rp.querySelectorAll('[data-lib-save]').forEach(function(b) { b.onclick = function() { ldLibSave(b.dataset.libSave); }; });
   rp.querySelectorAll('[data-flag-s]').forEach(function(t) {
     t.onclick = function() { var o = ldScope(t.dataset.flagS); if (!o) return; var k = t.dataset.flagK; o[k] = t.dataset.flagOn ? !o[k] : o[k] === false; markDirty(); renderLandingEditor(); ldRefresh(); };
   });
@@ -15337,7 +15558,7 @@ function textOnlyMode() {
   document.documentElement.classList.add('allto-text-only');
   var st = document.createElement('style');
   st.textContent = 'html.allto-text-only #tt-style,html.allto-text-only #tt-settings,html.allto-text-only #tt-seo,html.allto-text-only #btn-new-proj,html.allto-text-only #btn-export,html.allto-text-only #btn-copy-link,'
-    + 'html.allto-text-only #lp .ab,html.allto-text-only #lp .si button,html.allto-text-only #lp .li button,html.allto-text-only [data-ld-add],html.allto-text-only .ld-dev .mt-undo~*:not([data-ld-dev]){display:none!important}'
+    + 'html.allto-text-only #lp .ab,html.allto-text-only #lp .si button,html.allto-text-only #lp .li button,html.allto-text-only [data-ld-add],html.allto-text-only [data-ld-add-lib],html.allto-text-only #ld-page-add,html.allto-text-only .ld-dev .mt-undo~*:not([data-ld-dev]){display:none!important}'
     + 'html.allto-text-only #rpc [disabled],html.allto-text-only #lp [disabled],html.allto-text-only #lp-landing [disabled]{opacity:.42;cursor:not-allowed}'
     + '.to-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:20px;background:rgba(36,51,224,.1);color:#2433e0;white-space:nowrap}';
   document.head.appendChild(st);

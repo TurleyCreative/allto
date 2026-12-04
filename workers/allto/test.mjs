@@ -500,4 +500,21 @@ await test('team projects: ALLTO_ADMINS are admins from the start, so nobody can
   assert.deepEqual([j.me.role, j.canClaim], ['admin', false]);
 });
 
+await test('team library: save, list, open, only the saver or an admin replaces or removes', async () => {
+  const env = { ...withAccess, PROJECTS: fakeR2(), ALLTO_ADMINS: 'boss@turley.co.uk' };
+  const ann = await as('ann@turley.co.uk', env), bob = await as('bob@turley.co.uk', env), boss = await as('boss@turley.co.uk', env);
+  const put = (f, id, body) => f('/projects/library/' + id, { method: 'PUT', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+  assert.equal((await put(ann, 'sec-abc123', { name: 'FAQ block', kind: 'block', data: { type: 'faq', heading: 'Q' } })).status, 200);
+  assert.equal((await put(ann, 'sec-abc123', { name: 'no data' })).status, 400);
+  let j = await (await bob('/projects/library')).json();
+  assert.deepEqual(j.items.map((x) => [x.id, x.name, x.kind, x.type, x.by]), [['sec-abc123', 'FAQ block', 'block', 'faq', 'ann@turley.co.uk']]);
+  j = await (await bob('/projects/library/sec-abc123')).json();
+  assert.equal(j.data.heading, 'Q');
+  assert.equal((await put(bob, 'sec-abc123', { name: 'mine now', kind: 'block', data: { type: 'faq' } })).status, 403);
+  assert.equal((await bob('/projects/library/sec-abc123', { method: 'DELETE' })).status, 403);
+  assert.equal((await boss('/projects/library/sec-abc123', { method: 'DELETE' })).status, 200);
+  assert.equal((await bob('/projects/library/sec-abc123')).status, 404);
+  assert.equal((await bob('/projects/library/BAD_id')).status, 404);
+});
+
 console.log(results.join('\n'));

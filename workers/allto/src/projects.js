@@ -142,6 +142,45 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
     return json({ error: 'Use GET or PUT' }, 405, h);
   }
 
+  // ---- the library: website sections and pages saved for reuse on other projects (lib/<id>.json)
+  if (path === '/projects/library' || path.startsWith('/projects/library/')) {
+    if (path === '/projects/library') {
+      if (method !== 'GET') return json({ error: 'Use GET' }, 405, h);
+      const objs = await listAll(env.PROJECTS, 'lib/', { include: ['customMetadata'] });
+      const items = objs.map((o) => { const m = o.customMetadata || {}; return { id: o.key.slice(4, -5), name: m.name || 'Untitled', kind: m.kind === 'page' ? 'page' : 'block', type: m.type || '', by: m.by || '', at: m.at || '', size: o.size }; })
+        .sort((a, b) => (a.at < b.at ? 1 : -1));
+      return json({ items, me: { email, role } }, 200, h);
+    }
+    const lm = path.match(/^\/projects\/library\/([^/]+)$/);
+    if (!lm || !ID.test(lm[1])) return json({ error: 'Not found' }, 404, h);
+    const lkey = `lib/${lm[1]}.json`;
+    if (method === 'GET') {
+      const o = await env.PROJECTS.get(lkey);
+      if (!o) return json({ error: 'Not found' }, 404, h);
+      return new Response(o.body, { status: 200, headers: { ...h, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+    if (method === 'PUT') {
+      if (role === 'none') return json({ error: 'Ask an allto admin to add you to the team first.' }, 403, h);
+      const body = await request.text();
+      if (body.length > 12 * 1024 * 1024) return json({ error: 'That section is too big to keep (over 12 MB): use smaller images.' }, 413, h);
+      let d = null; try { d = JSON.parse(body); } catch (e) {}
+      if (!d || typeof d !== 'object' || !d.data || typeof d.data !== 'object') return json({ error: 'Send { name, kind, data }.' }, 400, h);
+      const old = await env.PROJECTS.head(lkey);
+      if (old && role !== 'admin' && (old.customMetadata || {}).by !== email) return json({ error: 'Only whoever saved it, or an admin, can replace it.' }, 403, h);
+      const meta = { name: String(d.name || 'Untitled').slice(0, 120), kind: d.kind === 'page' ? 'page' : 'block', type: String(d.data.type || '').slice(0, 40), by: email, at: new Date().toISOString() };
+      await env.PROJECTS.put(lkey, JSON.stringify({ name: meta.name, kind: meta.kind, data: d.data }), { httpMetadata: { contentType: 'application/json' }, customMetadata: meta });
+      return json({ ok: true, item: { id: lm[1], ...meta } }, 200, h);
+    }
+    if (method === 'DELETE') {
+      const old = await env.PROJECTS.head(lkey);
+      if (!old) return json({ ok: true }, 200, h);
+      if (role !== 'admin' && (old.customMetadata || {}).by !== email) return json({ error: 'Only whoever saved it, or an admin, can remove it.' }, 403, h);
+      await env.PROJECTS.delete(lkey);
+      return json({ ok: true }, 200, h);
+    }
+    return json({ error: 'Use GET, PUT or DELETE' }, 405, h);
+  }
+
   // ---- the list
   if (path === '/projects') {
     if (method !== 'GET') return json({ error: 'Use GET' }, 405, h);

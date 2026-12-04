@@ -97,6 +97,20 @@ and between dates (by the visitor's own date; its menu link goes with it). The p
 Each page has its own title and description for the browser tab, bookmarks and history; link previews on social media
 use the site's share settings, because the site is one file.
 
+**Register for updates.** A sign-up block (email, and optionally name, postcode and topics) with a consent tick and
+a link to the privacy notice. Sign-ups go to the site's SharePoint connection with `type` "register", like every
+other response, so the flow's Switch can file them in their own list.
+
+**Site check (Landing page tab, Site).** Lists what to fix before publishing (missing images or links, buttons going
+nowhere, a form with nowhere to send, a scrolling map with too few scenes) and suggestions (share image, descriptions,
+events that have passed, page weight). Click one to go to it.
+
+**Library and page templates.** Save any block (the bookmark at the top of its settings) or a whole page to the
+library and add it to another site from "From the library" or "Add a page". Signed in to allto with team projects
+switched on, the library is shared with the team (`/projects/library` on the Worker, `lib/` in project storage; whoever
+saved an item, or an admin, can replace or remove it); otherwise it is kept in the browser. "Add a page" also offers
+templates: About the proposals, Questions and answers, Get involved, Documents, About the team.
+
 **Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
 lined up with the page content. As the page scrolls the header stays put, hides going down and comes back going

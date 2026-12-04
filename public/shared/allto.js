@@ -470,6 +470,13 @@
         });
       },
       team: function () { return api('projects/team'); },
+      /** The team library of website sections and pages: list() → { items }, get(id) → { name, kind, data }, put(id, { name, kind, data }), remove(id). */
+      library: {
+        list: function () { return api('projects/library'); },
+        get: function (id) { return api('projects/library/' + id); },
+        put: function (id, item) { return api('projects/library/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) }); },
+        remove: function (id) { return api('projects/library/' + id, { method: 'DELETE' }); },
+      },
       setTeam: function (members) { return api('projects/team', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ members: members }) }); },
       claim: function () { return api('projects/team/claim', { method: 'POST' }).then(function (j) { cloudP = null; return j; }); },
       ago: ago,
