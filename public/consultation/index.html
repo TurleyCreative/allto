@@ -292,6 +292,14 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .st-fp-list button:hover{background:rgba(127,127,127,.12)}.st-fp-list button.on{background:var(--accent);color:#fff}.st-fp-list button.on small{color:rgba(255,255,255,.75)}
 #ld-frame{width:100%;height:100%;border:0;background:#fff;transition:width .25s}
 #ld-stage.phone #ld-frame{width:390px;height:calc(100% - 76px);margin-top:56px;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 20px 60px rgba(0,0,0,.5)}
+#ld-dwrap{display:contents}#ld-mwrap{display:none}
+#ld-stage.both{align-items:flex-start;gap:36px;padding:78px 28px 22px}
+#ld-stage.both #ld-dwrap,#ld-stage.both #ld-mwrap{display:block;position:relative;flex:none}
+#ld-stage.both #ld-dwrap::before,#ld-stage.both #ld-mwrap::before{content:attr(data-cap);position:absolute;left:0;top:-22px;font:500 11px/1 var(--f-ui,system-ui);letter-spacing:.04em;color:rgba(255,255,255,.55)}
+#ld-stage.both #ld-dwrap>div{overflow:hidden;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.45);height:100%}
+#ld-stage.both #ld-frame{width:1280px;transform-origin:0 0;transition:none;display:block}
+#ld-stage.both #ld-frame-m{width:390px;height:100%;border:0;background:#fff;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 20px 60px rgba(0,0,0,.5);display:block}
+#ld-stage.both .ld-dev{top:10px;bottom:auto}
 .ld-ip summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:12px;list-style:none}.ld-ip-cur{display:inline-flex;width:18px;height:18px}
 .ld-ip-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-height:180px;overflow:auto;border:1px solid var(--border);border-top:0;padding:5px;border-radius:0 0 5px 5px}.ld-ip-grid button{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:4px;color:inherit;cursor:pointer}.ld-ip-grid button:hover{background:rgba(127,127,127,.15)}.ld-ip-grid button.on{background:var(--accent);color:#fff}
 .ld-dev{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--border2);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}#ld-stage.phone .ld-dev{top:10px;bottom:auto}.ld-dev .btn:disabled{opacity:.4;cursor:default}.ld-dev .btn{font-size:11px;padding:5px 10px;background:var(--bg)}.ld-dev .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -369,7 +377,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <div id="lp-style"><div id="st-list"></div></div>
 </div>
 <div id="mp"><div id="pm"></div>
-  <div id="ld-stage"><div class="ld-dev"><button type="button" class="btn btn-g btn-ic on" data-ld-dev="desktop"><span class="ico-h" data-icon="monitor" data-icon-size="13"></span>Desktop</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="phone"><span class="ico-h" data-icon="smartphone" data-icon-size="13"></span>Phone</button></div><iframe id="ld-frame" title="Landing page preview"></iframe></div>
+  <div id="ld-stage"><div class="ld-dev"><button type="button" class="btn btn-g btn-ic on" data-ld-dev="desktop"><span class="ico-h" data-icon="monitor" data-icon-size="13"></span>Desktop</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="phone"><span class="ico-h" data-icon="smartphone" data-icon-size="13"></span>Phone</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="both"><span class="ico-h" data-icon="columns-2" data-icon-size="13"></span>Both</button></div><div id="ld-dwrap" data-cap="Desktop"><div style="display:contents" id="ld-dclip"><iframe id="ld-frame" title="Landing page preview"></iframe></div></div><div id="ld-mwrap" data-cap="Phone"><iframe id="ld-frame-m" title="Landing page preview on a phone"></iframe></div></div>
   <div id="draw-toolbar" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:6px 8px;gap:6px;align-items:center;z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.2)">
     <span style="font-size:11px;color:var(--ghost)">Draw mode</span>
     <button class="btn btn-g btn-ic" id="draw-poly-btn" style="font-size:11px;padding:4px 10px"><span class="ico-h" data-icon="pentagon" data-icon-size="12"></span>Polygon</button>
@@ -9168,6 +9176,7 @@ function downloadHTML() {
 var LD_TYPES = {
   text:      { label: 'Text',            icon: 'type' },
   imageText: { label: 'Image and text',  icon: 'image' },
+  split:     { label: 'Image and text, full width', icon: 'columns-2' },
   facts:     { label: 'Key facts',       icon: 'hash' },
   cards:     { label: 'Cards',           icon: 'layout-grid' },
   timeline:  { label: 'Timeline',        icon: 'calendar' },
@@ -9203,6 +9212,7 @@ function ldNewBlock(type) {
   if (type === 'quote') { b.body = 'A quote from someone involved.'; b.by = ''; }
   if (type === 'cta') { b.heading = 'Have your say'; b.body = 'Explore the proposals and tell us what you think.'; b.button = 'Explore the proposals'; b.target = 'story'; b.url = ''; b.tone = 'dark'; }
   if (type === 'text') { b.eyebrow = 'Introduction'; b.heading = 'About the proposals'; b.body = 'Introduce the site and what is being proposed.\n\nA second paragraph can go here.'; }
+  if (type === 'split') { b.heading = 'About the proposals'; b.body = 'A short introduction to the proposals.\n\nA second paragraph can go here.'; b.image = ''; b.side = 'right'; b.splitH = 'm'; b.tone = 'white'; b.button = ''; b.target = 'story'; }
   if (type === 'map') { b.eyebrow = 'The site'; b.heading = 'Where the site is'; b.body = ''; b.mapScene = ''; b.mapH = 'm'; b.mapSide = 'full'; b.button = 'Explore the map'; }
   if (type === 'faq') { b.heading = 'Questions and answers'; b.items = [{ title: 'How can I have my say?', body: 'Explore the proposals and leave a comment on the map, or come to one of our events.' }, { title: 'What happens next?', body: 'We’ll consider every comment before submitting a planning application.' }]; }
   if (type === 'documents') { b.heading = 'Documents'; b.items = [{ title: 'Site location plan', link: '', meta: 'PDF' }]; }
@@ -9284,7 +9294,7 @@ function ldHeroMapURL() {
 function buildLanding(preview) {
   _LD_PREVIEW = !!preview;
   var L = ldEnsure(), H = L.hero || {};
-  var bgImg = H.bg === 'image' ? H.image : H.bg === 'map' ? ldHeroMapURL() : '';
+  var bgImg = H.bg === 'image' ? H.image : H.bg === 'map' ? ldHeroMapURL() : H.bg === 'video' ? (H.image || 'video') : '';
   var dark = !!bgImg;
   var story = L.story !== false;
   var hasFb = story && feedbackSceneIndexes().length > 0;
@@ -9302,12 +9312,13 @@ function buildLanding(preview) {
     + '<button class="ld-burger" id="ld-burger" aria-label="Menu" aria-expanded="false" aria-controls="ld-nav"><span></span><span></span><span></span></button>'
     + '<nav class="ld-nav" id="ld-nav" aria-label="Main">' + nav.join('') + '</nav></header>'
     + '<section class="ld-hero' + (dark ? ' has-bg' : '') + '"' + (bgImg ? ' style="--ld-ov:' + (H.overlay != null ? +H.overlay : 0.45) + '"' : '') + '>'
-    + (bgImg ? '<img class="ld-hero-bg" src="' + h(bgImg) + '" alt=""/>' : '')
+    + (H.bg === 'video' && H.video ? '<video class="ld-hero-bg" src="' + h(H.video) + '"' + (H.image ? ' poster="' + h(H.image) + '"' : '') + ' autoplay muted loop playsinline aria-hidden="true"></video>' : bgImg && bgImg !== 'video' ? '<img class="ld-hero-bg" src="' + h(bgImg) + '" alt=""/>' : '')
     + '<div class="ld-hero-in">' + (H.showTag !== false && H.eyebrow ? ldTag(H.eyebrow, 'hero|eyebrow') : '')
     + '<h1' + ldEd('hero|title') + '>' + h(H.title || P.siteTitle || P.name || '') + '</h1>'
     + ((H.text || P.siteSubtitle) ? '<div class="ld-hero-text"' + ldEd('hero|text', 1) + '>' + ldFmt(H.text || P.siteSubtitle) + '</div>' : '')
     + '<div class="ld-actions">' + (story ? '<a class="ld-btn" href="#shell" data-go="story"' + ldEd('hero|cta') + '>' + h(H.cta || 'Explore the proposals') + '</a>' : pages[0] && H.cta ? '<a class="ld-btn" href="#/' + h(pages[0].slug || ldSlug(pages[0].title)) + '" data-page="' + h(pages[0].id) + '"' + ldEd('hero|cta') + '>' + h(H.cta) + '</a>' : '')
-    + (hasFb && H.hysBtn !== false ? '<a class="ld-btn ld-btn-ghost" href="#shell" data-go="feedback"' + ldEd('land|hysLabel') + '>' + h(hys) + '</a>' : '') + '</div></div>'
+    + (hasFb && H.hysBtn !== false ? '<a class="ld-btn ld-btn-ghost" href="#shell" data-go="feedback"' + ldEd('land|hysLabel') + '>' + h(hys) + '</a>' : '') + '</div>'
+    + (H.note ? '<p class="ld-hero-note"' + ldEd('hero|note') + '>' + h(H.note) + '</p>' : '') + '</div>'
     + '<a class="ld-scroll" href="#ld-main" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="6 9 12 15 18 9"/></svg></a>'
     + (H.bg === 'map' && bgImg ? '<div class="ld-attr">© Mapbox © OpenStreetMap</div>' : '') + '</section>'
     + '<main id="ld-main">' + L.blocks.map(ldBlockHTML).join('') + '</main>';
@@ -9430,6 +9441,15 @@ function buildLanding(preview) {
     + '.ld-ev-c small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:8px}.ld-ev-c h3{font-size:20px;font-weight:600;margin:0 0 10px}.ld-ev-c p{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.8}'
     + '.ld-ev-cal{display:inline-block;margin-top:14px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-decoration:none}'
     + '.ld-people{margin-top:30px}' + KC_CSS
+    // full-width split: the image fills its half; the text lines up with the site's 1180px column
+    + '.ld-block.ld-b-split{padding:0!important}.ld-split{display:grid;grid-template-columns:1fr 1fr;min-height:560px}.ld-split.h-s{min-height:420px}.ld-split.h-l{min-height:720px}.ld-split.h-auto{min-height:0}'
+    + '.ld-split-text{display:flex;align-items:center;padding:var(--pt,112px) 64px var(--pb,112px) max(48px,calc(50vw - 590px))}.ld-split.left .ld-split-text{order:2;padding:var(--pt,112px) max(48px,calc(50vw - 590px)) var(--pb,112px) 64px}'
+    + '.ld-split-in{max-width:560px}.ld-split-btn{margin-top:30px}.ld-split-img{position:relative;min-height:320px;background:var(--mid)}.ld-split-img img,.ld-split-img a{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.ld-split-img .ld-it-ph{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}'
+    + '.ld-zoom{cursor:zoom-in;display:block}.ld-img-cap{font-size:13px;opacity:.75;margin-top:10px}'
+    + '.ld-plain-card{padding:6px 4px}.ld-plain-ic{margin-bottom:18px}.ld-plain-ic svg,.ld-plain-ic img{width:64px;height:64px}.ld-plain-card h3{font-size:18px;font-weight:600;margin:0 0 8px}.ld-plain-card .ld-cb p{font-size:15px;line-height:1.65;opacity:.8}'
+    + '.ld-cards.s-plain{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 48px}'
+    + '.ld-hero-note{margin-top:22px;font-size:12px;opacity:.8}video.ld-hero-bg{object-fit:cover}'
+    + '@media(max-width:900px){.ld-split{grid-template-columns:1fr;min-height:0!important}.ld-split-img{order:-1;aspect-ratio:4/3;min-height:0}.ld-split-text,.ld-split.left .ld-split-text{order:0;padding:56px 20px}}'
     + '.ld-foot2{background:#0f0e0d;color:#bdb8b0;font-family:var(--f-body);padding:64px 48px 28px}.ld-foot-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}'
     + '.ld-foot-name{color:#f8f6f1;font-size:18px;font-weight:600;margin-bottom:12px}.ld-fc p{font-size:14px;line-height:1.7}.ld-fc h4{color:#f8f6f1;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;margin:0 0 14px}'
     + '.ld-fc a,.ld-fc span{display:block;color:inherit;font-size:14px;line-height:1.9;text-decoration:none}.ld-fc a:hover{color:#f8f6f1}'
@@ -9575,9 +9595,10 @@ function buildLanding(preview) {
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
 // line icon), fan (overlapping playing cards), panel (image over a coloured panel, cut corners) and
 // photo (rounded image with a round button tucked in its corner, text and tags below).
-var LD_CARD_STYLES = [['simple', 'Simple'], ['icon', 'Icon cards'], ['fan', 'Playing cards (fanned)'], ['panel', 'Image and colour panel'], ['photo', 'Photo with round button']];
+var LD_CARD_STYLES = [['simple', 'Simple'], ['plain', 'Icons with text (no boxes)'], ['icon', 'Icon cards'], ['fan', 'Playing cards (fanned)'], ['panel', 'Image and colour panel'], ['photo', 'Photo with round button']];
 var LD_CARD_FIELDS = {
   simple: ['icon', 'title', 'body', 'link'],
+  plain: ['icon', 'title', 'body', 'link'],
   icon: ['icon', 'title', 'meta', 'color', 'link'],
   fan: ['image', 'icon', 'title', 'color', 'link'],
   panel: ['image', 'title', 'color', 'link'],
@@ -9640,6 +9661,9 @@ function ldCardsHTML(b, items, I) {
     return wrap(x, 'ld-ph-card', '', '<div class="ld-ph-media">' + img(x, 'ld-ph-img') + '<span class="ld-ph-btn" style="background:' + c + ';color:' + ink + '">' + ldCardIcon(x.it.icon || 'arrow-up-right', 18) + '</span></div>'
       + title(x) + text(x) + (tags.length ? '<div class="ld-tags"' + I(x.i, 'meta') + '>' + tags.map(function(t) { return '<span style="background:' + c + ';color:' + ink + '">' + h(t) + '</span>'; }).join('') + '</div>' : ''));
   }).join('');
+  else if (st === 'plain') html = items.map(function(x) {
+    return wrap(x, 'ld-plain-card', '', (x.it.icon ? '<div class="ld-plain-ic">' + ldCardIcon(x.it.icon, 64) + '</div>' : '') + (x.it.title ? title(x) : '') + text(x));
+  }).join('');
   else html = items.map(function(x) {
     return wrap(x, 'ld-card', '', (x.it.icon ? '<div class="ld-card-ic">' + ldCardIcon(x.it.icon, 30) + '</div>' : '') + title(x) + text(x));
   }).join('');
@@ -9655,8 +9679,24 @@ function ldItCols(b) {
   if (!w || w === 50) return '';
   return ' style="--itc:' + (b.side === 'left' ? w + 'fr ' + (100 - w) + 'fr' : (100 - w) + 'fr ' + w + 'fr') + '"';
 }
+/** A block's image: optionally opens full size (the gallery's viewer) and carries a caption. */
+function ldImgHTML(b, cls) {
+  if (!b.image) return '<div class="ld-it-ph">Add an image</div>';
+  var img = '<img src="' + h(b.image) + '" alt="' + h(b.alt || '') + '" loading="lazy"/>';
+  return (b.enlarge ? '<a href="' + h(b.image) + '" class="ld-gal-a ld-zoom">' + img + '</a>' : img)
+    + (b.imgCaption ? '<p class="ld-img-cap"' + ldEd('block|' + b.id + '|imgCaption') + '>' + h(b.imgCaption) + '</p>' : '');
+}
+/** A block's button (split): to the map story, Have your say, a page or a web address. */
+function ldBtnHTML(b) {
+  if (!b.button) return '';
+  var t = b.target || 'story', url = t === 'url', pg = t.indexOf('page:') === 0;
+  if (!url && !pg && ldEnsure().story === false) return '';
+  return '<a class="ld-btn" href="' + (url ? h(b.url || '#') : pg ? '#/' + h(t.slice(5)) : '#shell') + '"' + (url || pg ? '' : ' data-go="' + (t === 'feedback' ? 'feedback' : 'story') + '"') + (url ? ' target="_blank" rel="noopener"' : '') + ldEd('block|' + b.id + '|button') + '>' + h(b.button) + '</a>';
+}
 function ldBlockHTML(b) {
-  var tone = b.tone && b.tone !== 'paper' ? ' t-' + b.tone : '', B = 'block|' + b.id + '|';
+  // A custom background colour reads as a light or dark section, so cards, timelines and buttons follow it.
+  var custom = b.tone === 'custom' && /^#[0-9a-f]{6}$/i.test(b.toneColor || '');
+  var tone = custom ? (ldInkFor(b.toneColor) === '#ffffff' ? ' t-dark t-custom' : ' t-white t-custom') : b.tone && b.tone !== 'paper' && b.tone !== 'custom' ? ' t-' + b.tone : '', B = 'block|' + b.id + '|';
   var tag = b.showTag !== false && b.eyebrow ? ldTag(b.eyebrow, B + 'eyebrow') : '';
   var head = tag + (b.heading ? '<h2' + ldEd(B + 'heading') + '>' + h(b.heading) + '</h2>' : '');
   var body = function(cls) { return '<div class="ld-body' + (cls ? ' ' + cls : '') + '"' + ldEd(B + 'body', 1) + '>' + ldFmt(b.body) + '</div>'; };
@@ -9665,7 +9705,12 @@ function ldBlockHTML(b) {
   var items = (b.items || []).map(function(it, i) { return { it: it, i: i }; }).filter(function(x) { return Object.keys(x.it).some(function(k) { return String(x.it[k] || '').trim(); }); });
   if (b.type === 'text') inner = '<div class="ld-in"><div class="ld-narrow">' + head + body() + '</div></div>';
   else if (b.type === 'imageText') inner = '<div class="ld-in ld-it ' + (b.side === 'left' ? 'left' : 'right') + '"' + ldItCols(b) + '><div>' + head + body() + '</div>'
-    + '<div class="ld-it-img">' + (b.image ? '<img src="' + h(b.image) + '" alt="' + h(b.alt || '') + '" loading="lazy"/>' : '<div class="ld-it-ph">Add an image</div>') + '</div></div>';
+    + '<div class="ld-it-img">' + ldImgHTML(b) + '</div></div>';
+  else if (b.type === 'split') {
+    // Text on one half, the image filling the other edge to edge; the text lines up with the site's column.
+    inner = '<div class="ld-split ' + (b.side === 'left' ? 'left' : 'right') + ' h-' + (b.splitH || 'm') + '"><div class="ld-split-text"><div class="ld-split-in">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>'
+      + '<div class="ld-split-img">' + (b.image ? (b.enlarge ? '<a href="' + h(b.image) + '" class="ld-gal-a ld-zoom">' : '') + '<img src="' + h(b.image) + '" alt="' + h(b.alt || '') + '" loading="lazy"/>' + (b.enlarge ? '</a>' : '') : '<div class="ld-it-ph">Add an image</div>') + '</div></div>';
+  }
   else if (b.type === 'facts') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
     + '<div class="ld-facts">' + items.map(function(x) { return '<div class="ld-fact"><b' + I(x.i, 'value') + '>' + h(x.it.value) + '</b><span' + I(x.i, 'label') + '>' + h(x.it.label) + '</span></div>'; }).join('') + '</div></div>';
   else if (b.type === 'cards') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '') + ldCardsHTML(b, items, I) + '</div>';
@@ -9707,8 +9752,8 @@ function ldBlockHTML(b) {
       + (b.button ? '<a class="ld-btn" href="' + href + '"' + go + (b.target === 'url' ? ' target="_blank" rel="noopener"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '') + '</div>';
   }
   var sp = b.spaceTop != null || b.spaceBottom != null;
-  return '<section class="ld-block ld-b-' + b.type + tone + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"'
-    + (sp ? ' style="' + (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px' : '') + '"' : '') + '>' + inner + '</section>';
+  var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '');
+  return '<section class="ld-block ld-b-' + b.type + tone + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
 }
 /** The editor's preview of the landing page: a standalone page with a stand-in for the narrative. */
 function buildLandingPreviewHTML() {
@@ -9982,8 +10027,10 @@ function renderLandingEditor() {
       + ldArea('Text', 'hero', 'text', H.text, P.siteSubtitle || '', 3, LD_BODY_HINT)
       + ldField('Button', 'hero', 'cta', H.cta, 'Explore the proposals')
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Second button: ' + h(L.hysLabel || 'Have your say') + '</span><button class="tg' + (H.hysBtn !== false ? ' on' : '') + '" data-flag-s="hero" data-flag-k="hysBtn"></button></div>'
-      + ldSelect('Background', 'hero', 'bg', H.bg || 'map', [['map', 'Map of the site'], ['image', 'Image'], ['plain', 'Plain']], true)
+      + ldSelect('Background', 'hero', 'bg', H.bg || 'map', [['map', 'Map of the site'], ['image', 'Image'], ['video', 'Video'], ['plain', 'Plain']], true)
       + (H.bg === 'image' ? ldImage('Background image', 'hero', 'image', H.image, 'A wide photo or render, at least 1600px across.') : '')
+      + (H.bg === 'video' ? ldField('Video file address (MP4)', 'hero', 'video', H.video, 'https://…/flythrough.mp4') + ldImage('Still image while it loads', 'hero', 'image', H.image, 'Shown until the video plays, and on phones that don’t autoplay. The video plays muted, on a loop.') : '')
+      + ldField('Note under the buttons', 'hero', 'note', H.note, 'Optional, e.g. Fly-through shows a similar store')
       + (H.bg === 'map' && !P.mapboxToken ? '<p style="font-size:11px;color:var(--amber)">Add your Mapbox token in Settings for the map background.</p>' : '')
       + (H.bg !== 'plain' ? '<div class="f"><label class="fl">Darken the background <span id="ld-ov-v">' + Math.round((H.overlay != null ? H.overlay : 0.45) * 100) + '%</span></label><input type="range" min="0" max="0.85" step="0.05" data-s="hero" data-k="overlay" data-num="1" value="' + (H.overlay != null ? H.overlay : 0.45) + '"/></div>' : '')
       + '</div>';
@@ -10013,7 +10060,8 @@ function renderLandingEditor() {
     var t = LD_TYPES[b.type] || { label: b.type };
     html = '<div class="rh"><div class="re">Landing block</div><div class="rt">' + h(t.label) + '</div></div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
-      + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour']])
+      + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour']], true)
+      + (b.tone === 'custom' ? '<div class="f"><label class="fl">Background colour</label><div class="cr"><input type="color" data-s="block" data-k="toneColor" value="' + (/^#[0-9a-f]{6}$/i.test(b.toneColor || '') ? b.toneColor : '#1f4d3a') + '"/><input type="text" data-s="block" data-k="toneColor" value="' + ldEsc(b.toneColor || '#1f4d3a') + '" style="flex:1"/></div><div style="font-size:10.5px;color:var(--ghost);margin-top:5px">The text turns white or black to suit the colour.</div></div>' : '')
       + ldRange('Space above', 'spaceTop', b.spaceTop != null ? b.spaceTop : 112, 0, 320, 4, 'px') + ldRange('Space below', 'spaceBottom', b.spaceBottom != null ? b.spaceBottom : 112, 0, 320, 4, 'px')
       + (b.type === 'imageText' ? ldRange('Image width', 'imgW', +b.imgW || 50, 25, 75, 1, '%') : '')
       + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">You can also drag these in the preview: the bars on the block’s top and bottom edges, and the handle beside the image. Drag the ' + lucideSVG('grip-vertical', 11, 'currentColor').replace('display:block', 'display:inline-block;vertical-align:-1px') + ' handle to move the block.</div>';
@@ -10022,7 +10070,12 @@ function renderLandingEditor() {
     if (b.type !== 'quote') html += ldField('Heading', 'block', 'heading', b.heading, '');
     if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
     else html += ldArea(b.type === 'text' || b.type === 'imageText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
-    if (b.type === 'imageText') html += ldImage('Image', 'block', 'image', b.image) + ldField('Image description (for screen readers)', 'block', 'alt', b.alt, '') + ldSelect('Image on the', 'block', 'side', b.side || 'right', [['right', 'Right'], ['left', 'Left']]);
+    if (b.type === 'imageText' || b.type === 'split') html += ldImage('Image', 'block', 'image', b.image) + ldField('Image description (for screen readers)', 'block', 'alt', b.alt, '') + ldSelect('Image on the', 'block', 'side', b.side || 'right', [['right', 'Right'], ['left', 'Left']])
+      + (b.type === 'imageText' ? ldField('Caption', 'block', 'imgCaption', b.imgCaption, 'Optional, e.g. Site location plan') : '')
+      + '<div class="lr" style="margin-bottom:8px"><span class="ll">Click to enlarge</span><button class="tg' + (b.enlarge ? ' on' : '') + '" data-flag-s="block" data-flag-k="enlarge" data-flag-on="1"></button></div>';
+    if (b.type === 'split') html += ldSelect('Height', 'block', 'splitH', b.splitH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['auto', 'Fit the text']])
+      + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
+      + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
     if (b.type === 'map') html += ldSelect('The map shows', 'block', 'mapScene', b.mapScene == null ? '' : b.mapScene, [['', 'The site']].concat(P.scenes.map(function(sc, i) { return [String(i), 'Scene ' + (i + 1) + ': ' + (sc.label || sc.title || '')]; })))
       + ldSelect('Layout', 'block', 'mapSide', b.mapSide || 'full', [['full', 'Full width, text above'], ['right', 'Text left, map right'], ['left', 'Map left, text right']], true)
       + ldSelect('Height', 'block', 'mapH', b.mapH || 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']])
@@ -10091,7 +10144,7 @@ function renderLandingEditor() {
     });
   });
   rp.querySelectorAll('[data-flag-s]').forEach(function(t) {
-    t.onclick = function() { var o = ldScope(t.dataset.flagS); if (!o) return; o[t.dataset.flagK] = o[t.dataset.flagK] === false; markDirty(); renderLandingEditor(); ldRefresh(); };
+    t.onclick = function() { var o = ldScope(t.dataset.flagS); if (!o) return; var k = t.dataset.flagK; o[k] = t.dataset.flagOn ? !o[k] : o[k] === false; markDirty(); renderLandingEditor(); ldRefresh(); };
   });
   rp.querySelectorAll('[data-tag-s]').forEach(function(t) {
     t.onclick = function() { var o = ldScope(t.dataset.tagS); if (!o) return; o.showTag = o.showTag === false; if (o.showTag && !o.eyebrow) o.eyebrow = t.dataset.tagS === 'hero' ? 'Public consultation' : 'Label'; markDirty(); renderLandingEditor(); ldRefresh(); };
@@ -10131,8 +10184,12 @@ window.__ldInline = function(ref, v) {
   else if (p[0] === 'item') { b = ldFindBlock(p[1]); if (b && b.items && b.items[+p[2]]) b.items[+p[2]][p[3]] = v; }
   else if (p[0] === 'page') { var pg0 = L.pages.filter(function(x) { return x.id === p[1]; })[0]; if (pg0) pg0[p[2]] = v; }
   markDirty();
+  var src = document.activeElement;
   clearTimeout(_ldSync);
-  _ldSync = setTimeout(function() { if (mainTab === 'landing') { renderLandingList(); renderLandingEditor(); } }, 350);
+  _ldSync = setTimeout(function() {
+    if (mainTab === 'landing') { renderLandingList(); renderLandingEditor(); }
+    if (LD_DEVICE === 'both' && src && src.tagName === 'IFRAME') ldRefresh(false, src);
+  }, 350);
 };
 /** Move, duplicate or delete a landing block (from the list or the preview's tool bar). */
 function ldBlockAct(i, act) {
@@ -10166,33 +10223,68 @@ window.__ldInlineFocus = function(ref) {
   var p = ref.split('|'), sel = p[0] === 'hero' ? 'hero' : p[0] === 'page' ? 'page' : p[1];
   if (sel !== LDSEL) { LDSEL = sel; renderLandingList(); renderLandingEditor(); }
 };
-/** Redraw the preview (debounced), keeping its scroll position; jump: scroll to the selected block after. */
-function ldRefresh(jump) {
+/** The preview frames showing now: the desktop (or phone) one, plus the phone beside it in Both. */
+function ldFrames() { var a = [el('ld-frame')]; if (LD_DEVICE === 'both' && el('ld-frame-m')) a.push(el('ld-frame-m')); return a.filter(Boolean); }
+/** Redraw the preview (debounced), keeping its scroll position; jump: scroll to the selected block after.
+ *  skip: a frame to leave alone (the one being typed in, when the other one catches up). */
+var _ldPendFull = false;
+function ldRefresh(jump, skip) {
   clearTimeout(_ldTimer);
+  if (!skip) _ldPendFull = true;
+  var sk = _ldPendFull ? null : skip;
   _ldTimer = setTimeout(function() {
-    var f = el('ld-frame');
-    if (!f || (mainTab !== 'landing' && mainTab !== 'style')) return;
-    var y = 0;
-    try { y = f.contentWindow.scrollY || 0; } catch (e) {}
-    f.onload = function() { try { f.contentWindow.scrollTo(0, y); } catch (e) {} if (jump) ldScrollPreview(); };
-    f.srcdoc = mainTab === 'style' ? buildStylePreviewHTML() : buildLandingPreviewHTML();
+    _ldPendFull = false;
+    if (mainTab !== 'landing' && mainTab !== 'style') return;
+    var html = null;
+    ldFrames().forEach(function(f) {
+      if (f === sk) return;
+      if (html === null) html = mainTab === 'style' ? buildStylePreviewHTML() : buildLandingPreviewHTML();
+      var y = 0;
+      try { y = f.contentWindow.scrollY || 0; } catch (e) {}
+      f.onload = function() { try { f.contentWindow.scrollTo(0, y); } catch (e) {} if (jump) ldScrollPreview(f); };
+      f.srcdoc = html;
+    });
   }, 220);
 }
-function ldScrollPreview() {
-  var f = el('ld-frame');
-  try {
-    var d = f.contentDocument;
-    d.querySelectorAll('section.ld-block').forEach(function(s) { s.classList.toggle('ld-on', s.id === 'ld-' + LDSEL); });
-    var t = LDSEL === 'hero' || LDSEL === 'head' || LDSEL === 'page' ? d.body : LDSEL === 'foot' ? d.querySelector('.ld-foot2') : d.getElementById('ld-' + LDSEL);
-    if (t === d.body) f.contentWindow.scrollTo({ top: 0, behavior: 'smooth' }); else if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) {}
+function ldScrollPreview(only) {
+  ldFrames().forEach(function(f) {
+    if (only && f !== only) return;
+    try {
+      var d = f.contentDocument;
+      d.querySelectorAll('section.ld-block').forEach(function(s) { s.classList.toggle('ld-on', s.id === 'ld-' + LDSEL); });
+      var t = LDSEL === 'hero' || LDSEL === 'head' || LDSEL === 'page' ? d.body : LDSEL === 'foot' ? d.querySelector('.ld-foot2') : d.getElementById('ld-' + LDSEL);
+      if (t === d.body) f.contentWindow.scrollTo({ top: 0, behavior: 'smooth' }); else if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {}
+  });
+}
+/** Both: the desktop page drawn at 1280px wide and scaled to fit beside a 390px phone. */
+function ldFitBoth() {
+  var st = el('ld-stage'), w = el('ld-dwrap'), c = el('ld-dclip'), f = el('ld-frame'), m = el('ld-mwrap');
+  if (!st || !w || !f) return;
+  if (LD_DEVICE !== 'both' || !st.offsetWidth) { [w, c, f, m].forEach(function(x) { if (x) { x.style.width = ''; x.style.height = ''; } }); f.style.transform = ''; if (c) c.style.display = 'contents'; return; }
+  var cs = getComputedStyle(st), H = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  var avail = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 390 - 36 - 8;
+  var k = Math.max(0.25, Math.min(1, avail / 1280));
+  w.style.width = Math.floor(1280 * k) + 'px'; w.style.height = H + 'px';
+  c.style.display = 'block'; c.style.width = '100%';
+  f.style.height = Math.ceil(H / k) + 'px'; f.style.transform = 'scale(' + k + ')';
+  m.style.height = Math.min(H, 844) + 'px';
 }
 function ldSetDevice(d) {
+  var was = LD_DEVICE;
   LD_DEVICE = d;
+  try { localStorage.setItem('allto:ldDevice', d); } catch (e) {}
   var st = el('ld-stage');
-  if (st) st.classList.toggle('phone', d === 'phone');
+  if (st) { st.classList.toggle('phone', d === 'phone'); st.classList.toggle('both', d === 'both'); }
   document.querySelectorAll('[data-ld-dev]').forEach(function(b) { b.classList.toggle('on', b.dataset.ldDev === d); });
+  ldFitBoth();
+  var m = el('ld-frame-m');
+  if (d === 'both' && was !== 'both') ldRefresh();
+  else if (d !== 'both' && m && m.hasAttribute('srcdoc')) m.removeAttribute('srcdoc');
 }
+try { var _ldDev0 = localStorage.getItem('allto:ldDevice'); if (_ldDev0 === 'desktop' || _ldDev0 === 'phone' || _ldDev0 === 'both') LD_DEVICE = _ldDev0; } catch (e) {}
+window.addEventListener('resize', function() { if (LD_DEVICE === 'both') ldFitBoth(); });
+if (window.ResizeObserver) { try { new ResizeObserver(function() { if (LD_DEVICE === 'both') ldFitBoth(); }).observe(document.getElementById('ld-stage')); } catch (e) {} }
 function enterLandingMode() {
   el('app').classList.add('ld-mode');
   ldEnsure();
