@@ -296,6 +296,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .st-anims button:hover i.ai-zoom,.st-anims button.on i.ai-zoom{animation:aiZoom 1.6s infinite}.st-anims button:hover i.ai-blur,.st-anims button.on i.ai-blur{animation:aiBlur 1.6s infinite}.st-anims i.ai-none{background:none;border:1.5px dashed var(--ghost)}
 @keyframes aiFade{0%{opacity:0}60%,100%{opacity:.85}}@keyframes aiUp{0%{opacity:0;transform:translateY(8px)}60%,100%{opacity:.85;transform:none}}@keyframes aiSlide{0%{opacity:0;transform:translateX(-10px)}60%,100%{opacity:.85;transform:none}}
 @keyframes aiZoom{0%{opacity:0;transform:scale(.6)}60%,100%{opacity:.85;transform:none}}@keyframes aiBlur{0%{opacity:0;filter:blur(4px)}60%,100%{opacity:.85;filter:none}}
+.ld-scl{border:1px solid var(--border);border-radius:5px;max-height:320px;overflow:auto}.ld-sc-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;opacity:.55}.ld-sc-row:last-child{border-bottom:0}.ld-sc-row.on{opacity:1}.ld-sc-row input{margin:0;accent-color:var(--ink)}.ld-sc-row .in{font-family:var(--mono);font-size:10px;color:var(--ghost)}.ld-sc-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld-sc-row small{color:var(--ghost)}
 .st-up{border:1px solid var(--border);border-radius:5px;margin-bottom:6px}.st-up-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)}.st-up-row:last-child{border-bottom:0}.st-up-row span{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-up-row small{font-size:10.5px;color:var(--ghost);white-space:nowrap}
 .st-fp-list button:hover{background:rgba(127,127,127,.12)}.st-fp-list button.on{background:var(--accent);color:#fff}.st-fp-list button.on small{color:rgba(255,255,255,.75)}
 #ld-frame{width:100%;height:100%;border:0;background:#fff;transition:width .25s}
@@ -7156,7 +7157,7 @@ function isFeedbackScene(sc) {
 function feedbackSceneIndexes() {
   if (P.feedbackEnabled === false) return [];
   var out = [];
-  (P.scenes || []).forEach(function(sc, i) { if (isFeedbackScene(sc)) out.push(i); });
+  (P.scenes || []).forEach(function(sc, i) { if (isFeedbackScene(sc) && (_STORY_N == null || i < _STORY_N)) out.push(i); });
   return out;
 }
 function lyr(id, label, on) {
@@ -9363,7 +9364,9 @@ function buildLanding(preview) {
   // The menu: pages, then blocks on the home page given a menu label, then the map story and Have your say.
   var nav = pages.filter(function(pg) { return pg.nav !== false; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; });
   nav = nav.concat(L.blocks.filter(function(b) { return b.nav; }).map(function(b) { return '<a href="#ld-' + h(b.id) + '">' + h(b.nav) + '</a>'; }));
-  if (story) nav.push('<a href="#shell" data-go="story">' + h(L.storyLabel || 'The proposals') + '</a>');
+  // The story's own menu item, unless it sits on a page that's already in the menu.
+  var spg = ldStoryPage();
+  if (story && !(spg && pages.some(function(pg) { return pg.id === spg && pg.nav !== false; }))) nav.push('<a href="#shell" data-go="story">' + h(L.storyLabel || 'The proposals') + '</a>');
   var hys = L.hysLabel || 'Have your say';
   // The hero's main button: the narrative by default (or the first page without one), or wherever it was pointed.
   var ctaT = ldHeroCtaTarget();
@@ -9458,6 +9461,15 @@ function buildLanding(preview) {
     + '.ld-attr{position:absolute;z-index:1;right:12px;bottom:8px;font-size:10px;opacity:.6}'
     + '.ld-block{padding:112px 48px;scroll-margin-top:var(--hh,76px)}.ld-block.t-white{background:#fff}.ld-block.t-dark{background:#0f0e0d;color:#f8f6f1}.ld-block.t-accent{background:var(--accent);color:#fff}'
     + '.ld-in{max-width:1180px;margin:0 auto}'
+    + '.ld-block.ld-msb{padding:0!important}.ld-ms{display:grid;grid-template-columns:calc(100% - var(--msw,60%)) var(--msw,60%);min-height:var(--msh,100vh)}.ld-ms.left{grid-template-columns:var(--msw,60%) calc(100% - var(--msw,60%))}.ld-ms.left .ld-ms-map{order:-1}'
+    + '.ld-ms-text{display:flex;align-items:center;padding:var(--pt,96px) clamp(32px,4vw,64px) var(--pb,96px) max(48px,calc(50vw - 590px))}.ld-ms.left .ld-ms-text{padding:var(--pt,96px) max(48px,calc(50vw - 590px)) var(--pb,96px) clamp(32px,4vw,64px)}.ld-ms-in{width:100%;max-width:520px}'
+    + '.ld-ms-map{position:relative;min-height:var(--msh,100vh)}.ld-ms-map .ld-map{position:absolute;inset:0;height:auto!important;margin:0;border-radius:0}'
+    + '.ld-steps{margin-top:28px}.ld-step-tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.65;margin-bottom:10px}.ld-step h3{font-family:var(--f-head);font-weight:var(--head-w,600);font-size:clamp(20px,1.9vw,26px);line-height:1.2;margin:0 0 12px}'
+    + '.ld-step-body{font-size:16px;line-height:1.7;opacity:.85}.ld-step-body p+p{margin-top:12px}.ld-step-body img{max-width:100%;height:auto}.ld-step{animation:ldStep .45s var(--ease)}@keyframes ldStep{from{opacity:0;transform:translateY(8px)}}'
+    + '.ld-steps-bar{display:flex;align-items:center;gap:12px;margin-top:26px}.ld-steps-bar>button{width:40px;height:40px;border-radius:50%;border:1.5px solid currentColor;background:none;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.85}'
+    + '.ld-steps-bar>button:disabled{opacity:.25;cursor:default}.ld-steps-dots{display:flex;gap:6px}.ld-steps-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:currentColor;opacity:.25;cursor:pointer}.ld-steps-dots button.on{opacity:1;background:var(--accent)}'
+    + '.ld-steps-n{font-size:12px;opacity:.6;margin-left:auto;font-variant-numeric:tabular-nums}'
+    + '@media(max-width:900px){.ld-ms,.ld-ms.left{grid-template-columns:1fr;min-height:0}.ld-ms-map,.ld-ms.left .ld-ms-map{order:-1;min-height:60vh}.ld-ms-text,.ld-ms.left .ld-ms-text{padding:48px 20px 56px}}'
     + '.ld-lt{display:grid;grid-template-columns:1fr 2fr;gap:clamp(32px,7vw,110px);align-items:start}.ld-lt.mid{align-items:center}.ld-lt.right{grid-template-columns:2fr 1fr}.ld-lt.right .ld-lt-logo{order:2}'
     + '.ld-lt-logo img{display:block;max-width:100%;width:auto;height:auto;object-fit:contain}.ld-lt-text>h2{margin-top:0}.ld-lt-ph{height:120px;display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.6}'
     + '@media(max-width:900px){.ld-lt,.ld-lt.right{grid-template-columns:1fr;gap:28px}.ld-lt.right .ld-lt-logo{order:0}.ld-lt-logo img{max-height:min(90px,var(--lth,90px))!important}}'
@@ -9562,7 +9574,8 @@ function buildLanding(preview) {
     + 'html.ld-no-story #shell{display:none!important}'
     + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}';
   // Runtime: header state, mobile menu, story hand-off. Runs after the narrative's script in the export.
-  var js = function(PREVIEW, FBS, PAGES, STORY, START) {
+  var js = function(PREVIEW, FBS, PAGES, STORY, START, SP) {
+    SP = SP || null;
     var root = document.documentElement, head = document.getElementById('ld-head'), shell = document.getElementById('shell');
     if (!STORY) root.classList.add('ld-no-story');
     // Pages: #/slug shows that page (the home page and the map story are hidden meanwhile); anything else shows home.
@@ -9571,7 +9584,7 @@ function buildLanding(preview) {
       curPage = id || null;
       document.querySelectorAll('.ld-page').forEach(function(pg) { pg.hidden = pg.id !== 'pg-' + (id || 'home'); });
       root.classList.toggle('ld-on-page', !!id);
-      if (shell) shell.style.display = id || !STORY ? 'none' : '';
+      if (shell) shell.style.display = (id || null) !== SP || !STORY ? 'none' : '';
       if (!keep) se0.scrollTo(0, 0);
       mapBlocks();
     };
@@ -9593,30 +9606,71 @@ function buildLanding(preview) {
       });
     };
     var makeMap = function(el) {
-      var si = +el.getAttribute('data-scene'), sc = si >= 0 && typeof SCENES !== 'undefined' ? SCENES[si] : null, cam = (sc && sc.camera) || {};
+      // data-scenes: the scenes a map block steps through (its text side's arrows move it); data-scene: where it starts.
+      var list = String(el.getAttribute('data-scenes') || el.getAttribute('data-scene')).split(',').map(Number);
+      var scOf = function(k) { return k >= 0 && typeof SCENES !== 'undefined' ? SCENES[k] : null; };
+      var si = el._want != null ? el._want : +el.getAttribute('data-scene'), sc = scOf(si), cam = (sc && sc.camera) || {};
       mapboxgl.accessToken = MAPBOX_TOKEN;
       var m = new mapboxgl.Map({ container: el, style: MAPBOX_STYLE, center: cam.center || SITE_CENTRE, zoom: sc ? cam.zoom : 15, pitch: sc ? cam.pitch || 0 : 0, bearing: sc ? cam.bearing || 0 : 0, cooperativeGestures: true, attributionControl: true });
       m.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
-      var onScene = function(list) { var a = String(list == null ? '' : list); return !a ? true : si >= 0 && a.split(',').indexOf(String(si)) >= 0; };
+      var onScene = function(lst, k) { var a = String(lst == null ? '' : lst); return !a ? true : k >= 0 && a.split(',').indexOf(String(k)) >= 0; };
+      var DL = typeof DATA_LAYERS !== 'undefined' ? DATA_LAYERS : [];
+      var apply = function(k, fly) {
+        var s0 = scOf(k), c = (s0 && s0.camera) || {};
+        try {
+          var zs = (typeof CONSTRAINTS !== 'undefined' ? CONSTRAINTS.features : []).filter(function(f) { return k >= 0 && onScene(f.properties.scenes, k) && !f.properties.clipMap; });
+          m.getSource('z').setData({ type: 'FeatureCollection', features: zs });
+          var mk = (typeof CONTEXT_MARKERS !== 'undefined' ? CONTEXT_MARKERS.features : []).filter(function(f) { return k >= 0 && s0 && s0.layers && s0.layers.context && onScene(f.properties.scenes, k); });
+          m.getSource('mk').setData({ type: 'FeatureCollection', features: mk });
+          DL.forEach(function(dl, i) { var on = k >= 0 && (dl.scenes || []).indexOf(k) >= 0; dl.layers.forEach(function(l, j) { if (m.getLayer('d' + i + '-' + j)) m.setLayoutProperty('d' + i + '-' + j, 'visibility', on ? 'visible' : 'none'); }); });
+        } catch (e) { console.warn('Map block:', e); }
+        if (fly) m.flyTo({ center: c.center || SITE_CENTRE, zoom: s0 ? c.zoom : 15, pitch: s0 ? c.pitch || 0 : 0, bearing: s0 ? c.bearing || 0 : 0, duration: 1800, essential: true });
+      };
       m.on('load', function() {
         try {
-          var zs = (typeof CONSTRAINTS !== 'undefined' ? CONSTRAINTS.features : []).filter(function(f) { return si >= 0 && onScene(f.properties.scenes) && !f.properties.clipMap; });
-          m.addSource('z', { type: 'geojson', data: { type: 'FeatureCollection', features: zs } });
+          m.addSource('z', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'z-f', type: 'fill', source: 'z', filter: ['!', ['to-boolean', ['get', 'render3d']]], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['coalesce', ['to-number', ['get', 'opacity']], 0.2] } });
           m.addLayer({ id: 'z-l', type: 'line', source: 'z', filter: ['!', ['to-boolean', ['get', 'render3d']]], paint: { 'line-color': ['get', 'color'], 'line-width': 1.2 } });
           m.addLayer({ id: 'z-3', type: 'fill-extrusion', source: 'z', filter: ['to-boolean', ['get', 'render3d']], paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['to-number', ['get', 'height3d']], 'fill-extrusion-base': ['to-number', ['get', 'base3d']], 'fill-extrusion-opacity': 0.9 } });
-          (typeof DATA_LAYERS !== 'undefined' ? DATA_LAYERS : []).forEach(function(dl, i) {
-            if (si < 0 || (dl.scenes || []).indexOf(si) < 0) return;
+          // Data layers any of the block's scenes uses, hidden until their scene shows.
+          DL.forEach(function(dl, i) {
+            if (!list.some(function(k) { return k >= 0 && (dl.scenes || []).indexOf(k) >= 0; })) return;
             m.addSource('d' + i, dl.source);
-            dl.layers.forEach(function(l, j) { var o = { id: 'd' + i + '-' + j, type: l.type, source: 'd' + i, paint: l.paint || {}, layout: l.layout || {} }; if (l.filter) o.filter = l.filter; m.addLayer(o); });
+            dl.layers.forEach(function(l, j) {
+              var lay = {}; for (var q in (l.layout || {})) lay[q] = l.layout[q]; lay.visibility = 'none';
+              var o = { id: 'd' + i + '-' + j, type: l.type, source: 'd' + i, paint: l.paint || {}, layout: lay }; if (l.filter) o.filter = l.filter; m.addLayer(o);
+            });
           });
-          var mk = (typeof CONTEXT_MARKERS !== 'undefined' ? CONTEXT_MARKERS.features : []).filter(function(f) { return si >= 0 && sc && sc.layers && sc.layers.context && onScene(f.properties.scenes); });
-          m.addSource('mk', { type: 'geojson', data: { type: 'FeatureCollection', features: mk } });
+          m.addSource('mk', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'mk', type: 'circle', source: 'mk', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
           if (typeof RED_LINE !== 'undefined') { m.addSource('rl', { type: 'geojson', data: RED_LINE }); m.addLayer({ id: 'rl', type: 'line', source: 'rl', paint: { 'line-color': '#d7262e', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } }); }
         } catch (e) { console.warn('Map block:', e); }
+        apply(si, false);
+        el._ready = true;
+        if (el._want != null && el._want !== si) apply(el._want, true);
       });
+      el._go = function(k) { el._want = k; if (el._ready) apply(k, true); };
     };
+    // Map blocks with scenes to step through: arrows and dots on the text side.
+    document.querySelectorAll('.ld-steps').forEach(function(box) {
+      var steps = Array.prototype.slice.call(box.querySelectorAll('.ld-step')), sec = box.closest('section'), mapEl = sec && sec.querySelector('.ld-map');
+      var dots = Array.prototype.slice.call(box.querySelectorAll('.ld-steps-dots button')), n = box.querySelector('.ld-steps-n');
+      var prev = box.querySelector('[data-step="-1"]'), next = box.querySelector('[data-step="1"]'), k = 0;
+      var go = function(i) {
+        k = Math.max(0, Math.min(steps.length - 1, i));
+        steps.forEach(function(st, j) { st.hidden = j !== k; });
+        dots.forEach(function(d, j) { d.classList.toggle('on', j === k); });
+        if (n) n.textContent = (k + 1) + ' / ' + steps.length;
+        prev.disabled = k === 0; next.disabled = k === steps.length - 1;
+        var q = +steps[k].getAttribute('data-scene');
+        if (!mapEl) return;
+        if (PREVIEW) { var img = mapEl.querySelector('.ld-map-st'), u = steps[k].getAttribute('data-st'); if (img && u) img.src = u; }
+        else if (mapEl._go) mapEl._go(q); else mapEl._want = q;
+      };
+      prev.addEventListener('click', function(e) { e.stopPropagation(); go(k - 1); });
+      next.addEventListener('click', function(e) { e.stopPropagation(); go(k + 1); });
+      dots.forEach(function(d, j) { d.addEventListener('click', function(e) { e.stopPropagation(); go(j); }); });
+    });
     var menu = document.getElementById('ld-nav'), burger = document.getElementById('ld-burger');
     var se = document.scrollingElement || document.documentElement;
     var inStory = false;
@@ -9624,7 +9678,7 @@ function buildLanding(preview) {
     if (toTop && !PREVIEW) toTop.addEventListener('click', function() { se.scrollTo({ top: 0, behavior: 'smooth' }); });
     var check = function() {
       // On another page, or with no map story, the story isn't there to scroll into.
-      var sh = curPage || !STORY ? null : shell, y = se.scrollTop;
+      var sh = curPage !== SP || !STORY ? null : shell, y = se.scrollTop;
       if (head && head.classList.contains('mv-hide')) {
         var open = menu && menu.classList.contains('open');
         if (y < 80 || open || y < lastY - 6) head.classList.remove('hid'); else if (y > lastY + 6) head.classList.add('hid');
@@ -9642,9 +9696,17 @@ function buildLanding(preview) {
     var goStory = function(scene) {
       if (menu) menu.classList.remove('open');
       if (PREVIEW || !shell) return;
-      se.scrollTo({ top: se.scrollTop + shell.getBoundingClientRect().top, behavior: 'smooth' });
-      if (curPage) { location.hash = ''; showPage(null, true); }
-      if (scene != null && typeof window.scrollTo === 'function') setTimeout(function() { try { window.scrollTo(scene); } catch (e) {} }, 700);
+      var there = function() {
+        se.scrollTo({ top: se.scrollTop + shell.getBoundingClientRect().top, behavior: 'smooth' });
+        if (scene != null && typeof window.scrollTo === 'function') setTimeout(function() { try { window.scrollTo(scene); } catch (e) {} }, 700);
+      };
+      // The story lives on one page (home unless chosen otherwise): open that page first.
+      if (curPage !== SP) {
+        var slug = null; for (var k in PAGES) if (PAGES[k] === SP) slug = k;
+        location.hash = SP && slug ? '#/' + slug : '';
+        if (!SP) showPage(null, true);
+        setTimeout(there, 160);
+      } else there();
     };
     document.querySelectorAll('#landing a[href^="#"], .ld-foot a[href^="#"], .ld-foot2 a[href^="#"]').forEach(function(a) {
       a.addEventListener('click', function(e) {
@@ -9725,7 +9787,7 @@ function buildLanding(preview) {
   };
   var slugs = {};
   pages.forEach(function(pg) { slugs[pg.slug || ldSlug(pg.title)] = pg.id; });
-  return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDPAGE !== 'home' ? LDPAGE : null) + ');'
+  return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
     + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');' };
 }
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
@@ -9952,12 +10014,26 @@ function ldBlockHTML(b) {
   else if (b.type === 'quote') inner = '<div class="ld-in"><div class="ld-narrow ld-quote">' + tag + '<blockquote' + ldEd(B + 'body') + '>' + h(b.body) + '</blockquote>' + (b.by ? '<cite' + ldEd(B + 'by') + '>' + h(b.by) + '</cite>' : '') + '</div></div>';
   else if (b.type === 'map') {
     // The map at a scene's view (or the site), live on the published site; a picture of it in the editor.
+    // With scenes to step through, the text side shows each scene's words and the map moves between them.
     var si = b.mapScene === '' || b.mapScene == null ? -1 : +b.mapScene, mh = { s: 320, m: 460, l: 640 }[b.mapH || 'm'] || 460;
-    var stUrl = _LD_PREVIEW ? ldStaticMap(si, 1100, Math.round(mh * 1.2)) : '';
-    var mapEl = '<div class="ld-map" data-scene="' + si + '" style="height:' + mh + 'px">' + (_LD_PREVIEW ? (stUrl ? '<img class="ld-map-st" src="' + h(stUrl) + '" alt=""/>' : '') + '<span class="ld-map-note">Live map on the published site</span>' : '') + '</div>';
-    var mbtn = b.button && ldEnsure().story !== false ? '<a' + ldBtnA(b.btnSt, 'outline', 'ld-map-btn') + ' href="#shell" data-go="story"' + (si >= 0 ? ' data-scene="' + si + '"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '';
-    if (b.mapSide === 'left' || b.mapSide === 'right') inner = '<div class="ld-in ld-it ' + (b.mapSide === 'left' ? 'left' : 'right') + '"><div>' + head + (b.body ? body() : '') + mbtn + '</div><div class="ld-it-img">' + mapEl + '</div></div>';
-    else inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + mapEl + (mbtn ? '<div class="ld-map-foot">' + mbtn + '</div>' : '') + '</div>';
+    if (si >= 0 && _LD_SCENE_REMAP) si = _LD_SCENE_REMAP[si] == null ? -1 : _LD_SCENE_REMAP[si];
+    var steps = (b.mapSteps || []).map(function(id) { for (var q = 0; q < P.scenes.length; q++) if (P.scenes[q].id === id) return q; return -1; }).filter(function(q) { return q >= 0; }).sort(function(x, y) { return x - y; });
+    if (steps.length) si = steps[0];
+    var full = b.mapSide === 'splitR' || b.mapSide === 'splitL', vh = { s: 60, m: 80, l: 100 }[b.mapH || 'l'] || 100;
+    var stW = full ? 1280 : 1100, stH = full ? 900 : Math.round(mh * 1.2);
+    var stUrl = _LD_PREVIEW ? ldStaticMap(si, stW, stH) : '';
+    var mapEl = '<div class="ld-map" data-scene="' + si + '"' + (steps.length > 1 ? ' data-scenes="' + steps.join(',') + '"' : '') + (full ? '' : ' style="height:' + mh + 'px"') + '>' + (_LD_PREVIEW ? (stUrl ? '<img class="ld-map-st" src="' + h(stUrl) + '" alt=""/>' : '') + '<span class="ld-map-note">Live map on the published site</span>' : '') + '</div>';
+    var stepsHTML = steps.length > 1 ? '<div class="ld-steps">' + steps.map(function(q, k) {
+        var sc = P.scenes[q] || {};
+        return '<div class="ld-step" data-scene="' + q + '"' + (_LD_PREVIEW ? ' data-st="' + h(ldStaticMap(q, stW, stH)) + '"' : '') + (k ? ' hidden' : '') + '>' + (sc.label ? '<div class="ld-step-tag">' + h(sc.label) + '</div>' : '') + (sc.title ? '<h3>' + h(sc.title) + '</h3>' : '') + '<div class="ld-step-body">' + sanitizeBody(sc.body || '') + '</div></div>';
+      }).join('')
+      + '<div class="ld-steps-bar"><button type="button" data-step="-1" aria-label="Previous scene"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>'
+      + '<div class="ld-steps-dots">' + steps.map(function(q, k) { return '<button type="button" data-to="' + k + '" aria-label="Scene ' + (k + 1) + '"' + (k ? '' : ' class="on"') + '></button>'; }).join('') + '</div>'
+      + '<span class="ld-steps-n">1 / ' + steps.length + '</span><button type="button" data-step="1" aria-label="Next scene"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button></div></div>' : '';
+    var mbtn = b.button && ldEnsure().story !== false ? '<a' + ldBtnA(b.btnSt, 'outline', 'ld-map-btn') + ' href="#shell" data-go="story"' + (si >= 0 && (_STORY_N == null || si < _STORY_N) ? ' data-scene="' + si + '"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '';
+    if (full) inner = '<div class="ld-ms ' + (b.mapSide === 'splitL' ? 'left' : 'right') + '" style="--msw:' + Math.max(40, Math.min(75, +b.mapW || 60)) + '%;--msh:' + vh + 'vh"><div class="ld-ms-text"><div class="ld-ms-in">' + head + (b.body ? body() : '') + stepsHTML + mbtn + '</div></div><div class="ld-ms-map">' + mapEl + '</div></div>';
+    else if (b.mapSide === 'left' || b.mapSide === 'right') inner = '<div class="ld-in ld-it ' + (b.mapSide === 'left' ? 'left' : 'right') + '"><div>' + head + (b.body ? body() : '') + stepsHTML + mbtn + '</div><div class="ld-it-img">' + mapEl + '</div></div>';
+    else inner = '<div class="ld-in">' + (head || b.body || stepsHTML ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + stepsHTML + '</div>' : '') + mapEl + (mbtn ? '<div class="ld-map-foot">' + mbtn + '</div>' : '') + '</div>';
   }
   else if (b.type === 'faq') inner = '<div class="ld-in"><div class="ld-narrow">' + head + (b.body ? body() : '')
     + '<div class="ld-faq">' + items.map(function(x) { return '<details' + (_LD_PREVIEW ? ' open' : '') + '><summary><span' + I(x.i, 'title') + '>' + h(x.it.title) + '</span></summary><div class="ld-faq-a"' + I(x.i, 'body', 1) + '>' + ldFmt(x.it.body) + '</div></details>'; }).join('') + '</div></div></div>';
@@ -9987,7 +10063,7 @@ function ldBlockHTML(b) {
   var sp = b.spaceTop != null || b.spaceBottom != null;
   var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '');
   var anim = b.anim || ldAnimCfg().style;
-  return '<section class="ld-block ld-b-' + b.type + tone + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
+  return '<section class="ld-block ld-b-' + b.type + tone + (b.type === 'map' && /^split/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
 }
 /** The editor's preview of the landing page: a standalone page with a stand-in for the narrative. */
 function buildLandingPreviewHTML() {
@@ -9997,7 +10073,7 @@ function buildLandingPreviewHTML() {
     + '<style>*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}:root{--ink:#0f0e0d;--paper:' + (P.paperColor || '#f8f6f1') + ';--mid:#e9e5dc;--ghost:#9a9590;--accent:' + (P.accentColor || '#c0392b') + ';--f-body:"' + (P.fontFamily || 'tt-commons-pro') + '",system-ui,sans-serif}'
     + 'body{font-family:var(--f-body);background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}'
     + '#shell{height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#252524;color:#9a9590;font-size:12px;letter-spacing:.16em;text-transform:uppercase}#shell b{color:#f8f6f1;font-size:15px;letter-spacing:0;text-transform:none;font-weight:600}'
-    + L.css + styleCSS(L.css) + '</style></head><body>' + L.html + (ldEnsure().story !== false ? '<div id="shell"><span>The narrative continues here</span><b>' + h((P.scenes || []).length + ' scenes') + '</b></div>' : '') + L.foot
+    + L.css + styleCSS(L.css) + '</style></head><body>' + L.html + (ldEnsure().story !== false ? '<div id="shell"><span>The map story continues here</span><b>' + h(ldStoryScenes().length + ' of ' + P.scenes.length + ' scenes') + '</b><small style="max-width:520px;text-align:center;letter-spacing:0;text-transform:none;font-size:12px;line-height:1.6;opacity:.8">' + h(ldStoryScenes().map(function(sc) { return sc.label || sc.title || ''; }).join(' · ')) + '</small></div>' : '') + L.foot
     + (TEXT_ONLY ? '<style>.ld-tb,.ld-sph,.ld-iw{display:none!important}</style>' : '')
     + '<script>' + L.js + '<' + '/script><script>(' + ldPreviewTools.toString() + ')();(' + ldEditBars.toString() + ')();<' + '/script></body></html>';
 }
@@ -10427,7 +10503,8 @@ function renderLandingList() {
   html += '<div class="ps"><div class="st">Site</div>'
     + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and menu')
     + item('foot', lucideSVG('panel-bottom', 12, 'currentColor'), 'Footer')
-    + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, after the home page. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
+    + (L.story !== false ? item('story', lucideSVG('map', 12, 'currentColor'), 'Map story') : '')
+    + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, at the end of the home page or of a page you choose under Map story, which also picks its scenes. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
   var pgEd = ldPage();
   html += '<div class="ps"><div class="st">' + (pgEd ? h(pgEd.title || 'Page') : 'Home page') + '</div>'
     + (pgEd ? item('page', lucideSVG('type', 12, 'currentColor'), 'Page title and introduction') : item('hero', lucideSVG('image', 12, 'currentColor'), 'Hero')) + '</div>';
@@ -10443,7 +10520,7 @@ function renderLandingList() {
   html += '<div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">' + Object.keys(LD_TYPES).map(function(k) {
     return '<button class="btn btn-g btn-ic" data-ld-add="' + k + '" style="font-size:11px;justify-content:flex-start;padding:7px 9px">' + lucideSVG('plus', 11, 'currentColor') + LD_TYPES[k].label + '</button>';
   }).join('') + '</div>';
-  if (!pgEd && L.story !== false) html += '<div class="si" style="margin-top:10px;cursor:default;opacity:.75"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the narrative (' + P.scenes.length + ' scenes)</span></span></div>';
+  if (L.story !== false && (pgEd ? pgEd.id : null) === ldStoryPage()) html += '<div class="si' + (LDSEL === 'story' ? ' on' : '') + '" data-ld-sel="story" style="margin-top:10px"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the map story (' + ldStoryScenes().length + ' of ' + P.scenes.length + ' scenes)</span></span></div>';
   html += '</div>';
   box.innerHTML = html;
   var tgl = el('ld-on');
@@ -10456,7 +10533,10 @@ function renderLandingList() {
         ldBlockAct(+a.dataset.i, a.dataset.ldA);
         return;
       }
-      LDSEL = d.dataset.ldSel; renderLandingList(); renderLandingEditor(); ldScrollPreview();
+      LDSEL = d.dataset.ldSel;
+      // The map story: show the page it's on.
+      if (LDSEL === 'story' && (ldStoryPage() || 'home') !== LDPAGE) { LDPAGE = ldStoryPage() || 'home'; renderLandingList(); renderLandingEditor(); ldRefresh(true); return; }
+      renderLandingList(); renderLandingEditor(); ldScrollPreview();
     });
   });
   box.querySelectorAll('[data-ld-add]').forEach(function(b) {
@@ -10516,6 +10596,21 @@ function renderLandingEditor() {
       + ldField('“Have your say” button text', 'land', 'hysLabel', L.hysLabel, 'Have your say', 'Used for the button in the menu and in the hero. They take people to the scene that collects feedback.')
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Show it in the menu</span><button class="tg' + (L.hysNav !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="hysNav"></button></div>'
       + '<p style="font-size:11px;line-height:1.55;color:var(--ghost)">The menu (top right) lists blocks you’ve given a menu label, then the narrative, then <b>Have your say</b> if a scene collects feedback.</p></div>';
+  } else if (LDSEL === 'story') {
+    var inc = ldStoryScenes().map(function(sc) { return sc.id; });
+    html = '<div class="rh"><div class="re">Site</div><div class="rt">Map story</div></div><div class="rs"><div class="st">Where it goes</div>'
+      + ldSelect('Show the map story on', 'land', 'storyPage', ldStoryPage() || '', [['', 'The home page, after its blocks']].concat((L.pages || []).filter(function(pg) { return pg.title; }).map(function(pg) { return [pg.id, '“' + pg.title + '” page, after its blocks']; })), true)
+      + ldField('Menu label', 'land', 'storyLabel', L.storyLabel, 'The proposals')
+      + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0">Buttons that go to the story (the hero’s, “Have your say”, map blocks) open this page and scroll down to it.</p></div>'
+      + '<div class="rs"><div class="st">Scenes in the story</div>'
+      + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">Untick a scene to leave it out of the story, for example one already shown in a map block on the home page. Map blocks can still use any scene.</p>'
+      + '<div class="ld-scl">' + P.scenes.map(function(sc, i) {
+          var on = inc.indexOf(sc.id) >= 0;
+          return '<label class="ld-sc-row' + (on ? ' on' : '') + '"><input type="checkbox" data-story-sc="' + h(sc.id) + '"' + (on ? ' checked' : '') + '/><span class="in">' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + h(sc.label || sc.title || 'Scene ' + (i + 1)) + (isFeedbackScene(sc) ? ' <small>· feedback</small>' : '') + '</span></label>';
+        }).join('') + '</div>'
+      + '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-g" data-story-all="1" style="flex:1">All scenes</button></div>'
+      + (feedbackSceneIndexes().length && !P.scenes.some(function(sc) { return isFeedbackScene(sc) && inc.indexOf(sc.id) >= 0; }) ? '<p style="font-size:11px;line-height:1.55;color:#b4541d;margin:10px 0 0">The feedback scene is left out, so “Have your say” has nowhere to go.</p>' : '')
+      + '</div>';
   } else if (LDSEL === 'hero') {
     html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Hero</div></div><div class="rs"><div class="st">Text and background</div>'
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Small label above the title</span><button class="tg' + (H.showTag !== false ? ' on' : '') + '" data-tag-s="hero"></button></div>'
@@ -10581,9 +10676,17 @@ function renderLandingEditor() {
     if (b.type === 'split') html += ldSelect('Height', 'block', 'splitH', b.splitH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['auto', 'Fit the text']])
       + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
       + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
-    if (b.type === 'map') html += ldSelect('The map shows', 'block', 'mapScene', b.mapScene == null ? '' : b.mapScene, [['', 'The site']].concat(P.scenes.map(function(sc, i) { return [String(i), 'Scene ' + (i + 1) + ': ' + (sc.label || sc.title || '')]; })))
-      + ldSelect('Layout', 'block', 'mapSide', b.mapSide || 'full', [['full', 'Full width, text above'], ['right', 'Text left, map right'], ['left', 'Map left, text right']], true)
-      + ldSelect('Height', 'block', 'mapH', b.mapH || 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']])
+    if (b.type === 'map') {
+      var msFull = b.mapSide === 'splitR' || b.mapSide === 'splitL', msSteps = (b.mapSteps || []).filter(function(id) { return P.scenes.some(function(sc) { return sc.id === id; }); });
+      html += ldSelect('Layout', 'block', 'mapSide', b.mapSide || 'full', [['full', 'Full width, text above'], ['right', 'Text left, map right'], ['left', 'Map left, text right'], ['splitR', 'Full height: text left, map right'], ['splitL', 'Full height: map left, text right']], true)
+        + (msFull ? ldSelect('Height', 'block', 'mapH', b.mapH || 'l', [['s', '60% of the screen'], ['m', '80% of the screen'], ['l', 'Full screen']]) + ldRange('Map width', 'mapW', +b.mapW || 60, 40, 75, 1, '%')
+          : ldSelect('Height', 'block', 'mapH', b.mapH || 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]))
+        + (msSteps.length ? '' : ldSelect('The map shows', 'block', 'mapScene', b.mapScene == null ? '' : b.mapScene, [['', 'The site']].concat(P.scenes.map(function(sc, i) { return [String(i), 'Scene ' + (i + 1) + ': ' + (sc.label || sc.title || '')]; }))))
+        + '<div class="f"><label class="fl">Step through scenes' + infoBtn('Tick two or more scenes and the text side gets arrows: each step shows that scene’s label, title and words, and the map moves to its view with its zones and layers. A lighter alternative to the full map story.') + '</label><div class="ld-scl" style="max-height:220px">'
+        + P.scenes.map(function(sc, i) { var on = msSteps.indexOf(sc.id) >= 0; return '<label class="ld-sc-row' + (on ? ' on' : '') + '"><input type="checkbox" data-map-step="' + h(sc.id) + '"' + (on ? ' checked' : '') + '/><span class="in">' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + h(sc.label || sc.title || 'Scene ' + (i + 1)) + '</span></label>'; }).join('')
+        + '</div>' + (msSteps.length === 1 ? '<div style="font-size:10.5px;color:var(--ghost);margin-top:5px">One scene ticked: the map shows it. Tick another to add arrows.</div>' : '') + '</div>';
+    }
+    if (b.type === 'map') html += ''
       + (ldEnsure().story !== false ? ldField('Button to the map story', 'block', 'button', b.button, 'Leave blank for no button') : '')
       + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">A scene’s view, zones, designations and Place data show live on the published site; the editor shows a picture of it.</div>';
     if (b.type === 'video') html += ldField('YouTube or Vimeo link (or a video file)', 'block', 'url', b.url, 'https://www.youtube.com/watch?v=…') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
@@ -10639,6 +10742,7 @@ function renderLandingEditor() {
     inp.addEventListener(ev, function() {
       var s = inp.dataset.s, k = inp.dataset.k, v = inp.type === 'number' || inp.dataset.num ? parseFloat(inp.value) : inp.value;
       if (s === 'hero' && k === 'cta') delete ldEnsure().hero.ctaOff;
+      if (s === 'land' && k === 'storyPage') { LDPAGE = v || 'home'; setTimeout(function() { renderLandingList(); ldRefresh(true); }, 0); }
       if (s === 'item') { var bb = ldBlock(); if (bb && bb.items[+inp.dataset.i]) bb.items[+inp.dataset.i][k] = v; }
       else { var o = ldScope(s); if (o) o[k] = v; }
       if (k === 'overlay') { var ov = el('ld-ov-v'); if (ov) ov.textContent = Math.round(v * 100) + '%'; }
@@ -10649,6 +10753,25 @@ function renderLandingEditor() {
       ldRefresh();
     });
   });
+  rp.querySelectorAll('[data-map-step]').forEach(function(c) {
+    c.onchange = function() {
+      var bb = ldBlock(); if (!bb) return;
+      var ids = (bb.mapSteps || []).slice(), id = c.dataset.mapStep;
+      if (c.checked) { if (ids.indexOf(id) < 0) ids.push(id); } else ids = ids.filter(function(x) { return x !== id; });
+      bb.mapSteps = P.scenes.filter(function(sc) { return ids.indexOf(sc.id) >= 0; }).map(function(sc) { return sc.id; });
+      markDirty(); renderLandingEditor(); ldRefresh();
+    };
+  });
+  rp.querySelectorAll('[data-story-sc]').forEach(function(c) {
+    c.onchange = function() {
+      var L0 = ldEnsure(), ids = ldStoryScenes().map(function(sc) { return sc.id; }), id = c.dataset.storySc;
+      if (c.checked) { if (ids.indexOf(id) < 0) ids.push(id); } else ids = ids.filter(function(x) { return x !== id; });
+      if (!ids.length) { c.checked = true; mtToast('The story needs at least one scene. To leave it out altogether, switch off “Include the map story”.'); return; }
+      L0.storyScenes = ids.length === P.scenes.length ? null : P.scenes.filter(function(sc) { return ids.indexOf(sc.id) >= 0; }).map(function(sc) { return sc.id; });
+      markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+    };
+  });
+  var sAll = rp.querySelector('[data-story-all]'); if (sAll) sAll.onclick = function() { ldEnsure().storyScenes = null; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
   rp.querySelectorAll('[data-flag-s]').forEach(function(t) {
     t.onclick = function() { var o = ldScope(t.dataset.flagS); if (!o) return; var k = t.dataset.flagK; o[k] = t.dataset.flagOn ? !o[k] : o[k] === false; markDirty(); renderLandingEditor(); ldRefresh(); };
   });
@@ -10735,6 +10858,10 @@ window.__ldBlockSet = function(id, k, v) {
   if (!b) return;
   b[k] = v; LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
 };
+/** The page the map story sits at the end of (null: the home page). */
+function ldStoryPage() { var L = ldEnsure(), id = L.storyPage; return id && (L.pages || []).some(function(pg) { return pg.id === id && pg.title; }) ? id : null; }
+/** The scenes the story includes (all unless chosen). */
+function ldStoryScenes() { var ids = ldEnsure().storyScenes; return Array.isArray(ids) ? P.scenes.filter(function(sc) { return ids.indexOf(sc.id) >= 0; }) : P.scenes.slice(); }
 /** The hero's main button target (story, feedback, page:slug or url). */
 function ldHeroCtaTarget() {
   var L = ldEnsure(), H = L.hero, pg = (L.pages || []).filter(function(x) { return x.title; })[0];
@@ -10811,7 +10938,7 @@ function ldScrollPreview(only) {
     try {
       var d = f.contentDocument;
       d.querySelectorAll('section.ld-block').forEach(function(s) { s.classList.toggle('ld-on', s.id === 'ld-' + LDSEL); });
-      var t = LDSEL === 'hero' || LDSEL === 'head' || LDSEL === 'page' ? d.body : LDSEL === 'foot' ? d.querySelector('.ld-foot2') : d.getElementById('ld-' + LDSEL);
+      var t = LDSEL === 'hero' || LDSEL === 'head' || LDSEL === 'page' ? d.body : LDSEL === 'foot' ? d.querySelector('.ld-foot2') : LDSEL === 'story' ? d.getElementById('shell') : d.getElementById('ld-' + LDSEL);
       if (t === d.body) f.contentWindow.scrollTo({ top: 0, behavior: 'smooth' }); else if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {}
   });
@@ -11157,7 +11284,37 @@ function enterStyleMode() {
 }
 function leaveStyleMode() { var a = el('app'); if (a) a.classList.remove('st-mode'); }
 
+/**
+ * The published site, built with the map story's chosen scenes only (Landing page tab, Map story). The story's
+ * scenes go first, in their order, so the narrative's numbering, pips and progress cover just those; scenes
+ * left out but shown by a map block follow after (_STORY_N marks where the story ends), so their data is there.
+ */
+var _STORY_N = null, _LD_SCENE_REMAP = null;
+function ldAllBlocks() { var L = ldEnsure(); return (L.blocks || []).concat.apply(L.blocks || [], (L.pages || []).map(function(pg) { return pg.blocks || []; })); }
+function ldStoryPlan() {
+  if (P.layout !== 'landing') return null;
+  var L = ldEnsure(), ids = L.storyScenes;
+  if (L.story === false || !Array.isArray(ids)) return null;
+  var inc = P.scenes.filter(function(sc) { return ids.indexOf(sc.id) >= 0; });
+  if (!inc.length || inc.length === P.scenes.length) return null;
+  var used = {};
+  ldAllBlocks().forEach(function(b) {
+    if (b.type !== 'map') return;
+    var sc = b.mapScene === '' || b.mapScene == null ? null : P.scenes[+b.mapScene];
+    if (sc) used[sc.id] = 1;
+    (b.mapSteps || []).forEach(function(id) { used[id] = 1; });
+  });
+  var list = inc.concat(P.scenes.filter(function(sc) { return ids.indexOf(sc.id) < 0 && used[sc.id]; }));
+  return { scenes: list, n: inc.length, remap: P.scenes.map(function(sc) { return list.indexOf(sc); }) };
+}
 function buildOutputHTML() {
+  var plan = ldStoryPlan();
+  if (!plan) return buildOutputHTMLAll();
+  var keep = P.scenes;
+  P.scenes = plan.scenes; _STORY_N = plan.n; _LD_SCENE_REMAP = plan.remap;
+  try { return buildOutputHTMLAll(); } finally { P.scenes = keep; _STORY_N = null; _LD_SCENE_REMAP = null; }
+}
+function buildOutputHTMLAll() {
   var LAND = P.layout === 'landing' ? buildLanding(false) : null;
   var cfg   = buildCfg();
   var css   = buildCSS();
@@ -11756,6 +11913,7 @@ function ppPickHTML(pm, self) {
 function buildChapters() {
   var out = '';
   P.scenes.forEach(function(sc, i) {
+    if (_STORY_N != null && i >= _STORY_N) return;
     var col = sc.tagColor || SCENE_TAG_COLORS[i % SCENE_TAG_COLORS.length];
     var isHYS = P.feedbackEnabled !== false && isFeedbackScene(sc);
     if (isHYS) { out += buildHYS(i, col); return; }
@@ -11988,6 +12146,7 @@ function buildCfg() {
     'var FB_VOTE_UP_ICON = ' + JSON.stringify(P.feedbackVoteUpIcon||'thumbs-up') + ';',
     'var FB_VOTE_DOWN_ICON = ' + JSON.stringify(P.feedbackVoteDownIcon||'thumbs-down') + ';',
     'var SCENES = [\n' + scenes + '\n];',
+    'var STORY_N = ' + (_STORY_N != null ? _STORY_N : P.scenes.length) + ';',
     // Scenes that show key contacts in place of the map: their panels, by scene index.
     'var SCENE_CONTACTS = ' + JSON.stringify(P.scenes.reduce(function(o, sc, i) { if (sc.panel === 'contacts') o[i] = contactsHTML(sc.contacts); return o; }, {})).replace(/<\//g, '<\\/') + ';',
     'var PROGRESS_COLS = ' + JSON.stringify(P.scenes.map(function(sc, i) { return sc.tagColor || SCENE_TAG_COLORS[i % SCENE_TAG_COLORS.length]; })) + ';',
@@ -14142,6 +14301,7 @@ function buildJS() {
 '  var pe=document.getElementById("scene-pips"),de=document.getElementById("drawer-items");',
 '  pe.innerHTML="";de.innerHTML="";',
 '  SCENES.forEach(function(sc,i){',
+'    if(i>=STORY_N)return;',
 '    var pip=document.createElement("button");pip.type="button";pip.className="scene-pip"+(i===0?" active":"");',
 '    pip.innerHTML="<div class=\'scene-pip-dot\'></div><div class=\'scene-pip-line\'></div>";',
 '    pip.title=SCENE_LABELS[i]||"";',
@@ -14178,9 +14338,9 @@ function buildJS() {
 '  proseTrack.style.transform = "translateX(-"+(cS*100)+"%)";',
 '  var pb=document.getElementById("mob-prev-btn"),nb=document.getElementById("mob-next-btn");',
 '  if(pb)pb.disabled=(cS<=0);',
-'  if(nb)nb.disabled=(cS>=SCENES.length-1);',
+'  if(nb)nb.disabled=(cS>=STORY_N-1);',
 '  var pf=document.getElementById("progress-fill");',
-'  if(pf)pf.style.width=(SCENES.length>1?(cS/(SCENES.length-1))*100:0)+"%";',
+'  if(pf)pf.style.width=(STORY_N>1?(cS/(STORY_N-1))*100:0)+"%";',
 '}',
 'function toggleMobDrawer(expand){',
 '  if(typeof expand!=="boolean") expand=!document.body.classList.contains("mob-expanded");',
@@ -14190,7 +14350,7 @@ function buildJS() {
 '  if(map)setTimeout(function(){map.resize();},380);',
 '}',
 'function mobGoScene(idx){',
-'  idx=Math.max(0,Math.min(SCENES.length-1,idx));',
+'  idx=Math.max(0,Math.min(STORY_N-1,idx));',
 '  if(idx===cS){ updateMobProseTransform(); return; }',
 '  if(document.body.classList.contains("mob-expanded")){',
 '    toggleMobDrawer(false);',
@@ -14277,7 +14437,7 @@ function buildJS() {
 '    return;',
 '  }',
 '  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA") return;',
-'  if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();if(cS<SCENES.length-1)scrollTo(cS+1);}',
+'  if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();if(cS<STORY_N-1)scrollTo(cS+1);}',
 '  else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();if(cS>0)scrollTo(cS-1);}',
 '});',
 'window.addEventListener("load",function(){',

@@ -80,6 +80,11 @@ body or small text, bold, italic, links and lists (stored as plain marks: `#`, `
 button for its toolbar: filled, outline or link, colour, corners, where it goes, or remove it. A block's tool bar has a
 background colour. The **Logo and text** block puts a logo in a third and the words in two thirds.
 
+**Map story and map blocks.** Site, Map story chooses the page the narrative sits at the end of (home by default)
+and which scenes it includes; scenes left out can still be used by map blocks. A map block can sit full height beside
+its text (60%, 80% or full screen, map 40 to 75% wide) and step through chosen scenes with arrows: each step shows the
+scene's words and moves the live map to its view and layers.
+
 **Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
 lined up with the page content. As the page scrolls the header stays put, hides going down and comes back going
