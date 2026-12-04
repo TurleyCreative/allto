@@ -1065,6 +1065,8 @@ if (PRESENTING) try {
 } catch(e) {}
 if (PRESENTING) {
   P.feedbackEnabled = false; P.codesignEnabled = false;
+  // A presentation has no landing page (its Landing page, Style and SEO tabs are hidden).
+  if (P.layout === 'landing') P.layout = '';
   // Presentations made before Present went light: move them onto the light map once.
   if (!P.presentLook) {
     if (!P.mapboxStyle || /dark/.test(P.mapboxStyle)) P.mapboxStyle = PRESENT_MAP.mapboxStyle;
@@ -14249,6 +14251,7 @@ function buildLbCSS() {
 if (PRESENTING) (function() {
   document.title = 'allto: Present';
   document.documentElement.classList.add('allto-present');
+  ['tt-landing', 'tt-style', 'tt-seo'].forEach(function(id) { var t = el(id); if (t) t.style.display = 'none'; });
   var CONSULT = /^(Have Your Say|Scene Questions|Questions|Co-Design|Feedback|Responses to SharePoint)/i;
   function prune(root) {
     root.querySelectorAll('.rs').forEach(function(sec) { var t = sec.querySelector('.st'); if (t && CONSULT.test(t.textContent.trim())) sec.remove(); });
