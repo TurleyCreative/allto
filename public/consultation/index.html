@@ -289,6 +289,14 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .st-fp summary{cursor:pointer;padding:9px 12px;border:1px solid var(--border);border-radius:5px;font-size:16px;list-style:none}.st-fp summary::after{content:"Change";float:right;font:11px/22px var(--f-ui,system-ui);color:var(--ghost)}
 .st-fp-list{max-height:330px;overflow:auto;border:1px solid var(--border);border-top:0;border-radius:0 0 5px 5px;padding:4px}.st-fp-g{font-size:10px;color:var(--ghost);padding:8px 6px 4px}
 .st-fp-list button{display:flex;justify-content:space-between;align-items:baseline;width:100%;background:none;border:0;border-radius:4px;padding:7px 8px;font-size:16px;color:inherit;cursor:pointer;text-align:left}.st-fp-list button small{font-size:12px;color:var(--ghost)}
+.st-anims{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.st-anims button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:inherit;font:inherit;font-size:10.5px;cursor:pointer;line-height:1.25;text-align:center}
+.st-anims button:hover{border-color:var(--border2)}.st-anims button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.st-anims i{display:block;width:26px;height:18px;border-radius:3px;background:var(--accent);opacity:.85}
+.st-anims button:hover i.ai-fade,.st-anims button.on i.ai-fade{animation:aiFade 1.6s infinite}.st-anims button:hover i.ai-up,.st-anims button.on i.ai-up{animation:aiUp 1.6s infinite}.st-anims button:hover i.ai-slide,.st-anims button.on i.ai-slide{animation:aiSlide 1.6s infinite}
+.st-anims button:hover i.ai-zoom,.st-anims button.on i.ai-zoom{animation:aiZoom 1.6s infinite}.st-anims button:hover i.ai-blur,.st-anims button.on i.ai-blur{animation:aiBlur 1.6s infinite}.st-anims i.ai-none{background:none;border:1.5px dashed var(--ghost)}
+@keyframes aiFade{0%{opacity:0}60%,100%{opacity:.85}}@keyframes aiUp{0%{opacity:0;transform:translateY(8px)}60%,100%{opacity:.85;transform:none}}@keyframes aiSlide{0%{opacity:0;transform:translateX(-10px)}60%,100%{opacity:.85;transform:none}}
+@keyframes aiZoom{0%{opacity:0;transform:scale(.6)}60%,100%{opacity:.85;transform:none}}@keyframes aiBlur{0%{opacity:0;filter:blur(4px)}60%,100%{opacity:.85;filter:none}}
+.st-up{border:1px solid var(--border);border-radius:5px;margin-bottom:6px}.st-up-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)}.st-up-row:last-child{border-bottom:0}.st-up-row span{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-up-row small{font-size:10.5px;color:var(--ghost);white-space:nowrap}
 .st-fp-list button:hover{background:rgba(127,127,127,.12)}.st-fp-list button.on{background:var(--accent);color:#fff}.st-fp-list button.on small{color:rgba(255,255,255,.75)}
 #ld-frame{width:100%;height:100%;border:0;background:#fff;transition:width .25s}
 #ld-stage.phone #ld-frame{width:390px;height:calc(100% - 76px);margin-top:56px;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 18px 48px rgba(40,52,80,.25)}
@@ -9192,6 +9200,22 @@ function downloadHTML() {
 // P.layout 'landing' puts a header (logo left, nav right), a hero and a stack of content blocks above
 // the scrolling narrative. The page scrolls normally; when the narrative fills the screen it takes over
 // (its own scroll, keys and map), and scrolling up from its first scene returns to the page.
+/**
+ * Animations for the landing page and its pages: one style for the whole site (L.anim), and any block can
+ * choose another or none (b.anim). They play once, as each block scrolls into view, and never for people
+ * who have asked their device for less motion.
+ */
+var LD_ANIMS = [['none', 'None'], ['fade', 'Fade in'], ['up', 'Fade up'], ['slide', 'Slide in from the side'], ['zoom', 'Zoom in'], ['blur', 'Soft focus']];
+function ldAnimCfg() {
+  var L = ldEnsure(), A = L.anim || (L.anim = {});
+  if (!A.style) A.style = 'none';
+  if (!A.speed) A.speed = 'normal';
+  if (A.stagger == null) A.stagger = true;
+  if (A.reveal == null) A.reveal = false;
+  if (A.count == null) A.count = false;
+  if (A.parallax == null) A.parallax = false;
+  return A;
+}
 var LD_TYPES = {
   text:      { label: 'Text',            icon: 'type' },
   imageText: { label: 'Image and text',  icon: 'image' },
@@ -9468,6 +9492,13 @@ function buildLanding(preview) {
     + '.ld-plain-card{padding:6px 4px}.ld-plain-ic{margin-bottom:18px}.ld-plain-ic svg,.ld-plain-ic img{width:64px;height:64px}.ld-plain-card h3{font-size:18px;font-weight:600;margin:0 0 8px}.ld-plain-card .ld-cb p{font-size:15px;line-height:1.65;opacity:.8}'
     + '.ld-cards.s-plain{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 48px}'
     + '.ld-hero-note{margin-top:22px;font-size:12px;opacity:.8}video.ld-hero-bg{object-fit:cover}'
+    // animations (classes added by the page's script, so without it everything simply shows)
+    + '.ld-a{opacity:0;transition:opacity var(--ld-ad,.75s) cubic-bezier(.2,.65,.25,1),transform var(--ld-ad,.75s) cubic-bezier(.2,.65,.25,1),filter var(--ld-ad,.75s) ease;will-change:opacity,transform}'
+    + '.ld-a.a-up{transform:translateY(32px)}.ld-a.a-left{transform:translateX(-48px)}.ld-a.a-right{transform:translateX(48px)}.ld-a.a-zoom{transform:scale(.94)}.ld-a.a-blur{filter:blur(12px);transform:scale(1.02)}'
+    + '.ld-a.in{opacity:1;transform:none;filter:none}'
+    + '.ld-reveal{clip-path:inset(0 0 0 100%);transition:clip-path calc(var(--ld-ad,.75s) * 1.5) cubic-bezier(.7,0,.2,1)}.ld-reveal.from-l{clip-path:inset(0 100% 0 0)}.ld-reveal.in{clip-path:inset(0 0 0 0)}'
+    + '.ld-hero.has-bg{overflow:hidden}.ld-hero-bg{will-change:transform}'
+    + '@media(prefers-reduced-motion:reduce){.ld-a,.ld-reveal{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important;transition:none!important}}'
     + '@media(max-width:900px){.ld-split{grid-template-columns:1fr;min-height:0!important}.ld-split-img{order:-1;aspect-ratio:4/3;min-height:0}.ld-split-text,.ld-split.left .ld-split-text{order:0;padding:56px 20px}}'
     + '.ld-foot2{background:#0f0e0d;color:#bdb8b0;font-family:var(--f-body);padding:64px 48px 28px}.ld-foot-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}'
     + '.ld-foot-name{color:#f8f6f1;font-size:18px;font-weight:600;margin-bottom:12px}.ld-fc p{font-size:14px;line-height:1.7}.ld-fc h4{color:#f8f6f1;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;margin:0 0 14px}'
@@ -9609,7 +9640,8 @@ function buildLanding(preview) {
   };
   var slugs = {};
   pages.forEach(function(pg) { slugs[pg.slug || ldSlug(pg.title)] = pg.id; });
-  return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDPAGE !== 'home' ? LDPAGE : null) + ');' };
+  return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDPAGE !== 'home' ? LDPAGE : null) + ');'
+    + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');' };
 }
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
 // line icon), fan (overlapping playing cards), panel (image over a coloured panel, cut corners) and
@@ -9698,6 +9730,85 @@ function ldItCols(b) {
   if (!w || w === 50) return '';
   return ' style="--itc:' + (b.side === 'left' ? w + 'fr ' + (100 - w) + 'fr' : (100 - w) + 'fr ' + w + 'fr') + '"';
 }
+/** Runs in the published page (and the editor's preview): marks what animates, then plays each part as it scrolls into view. */
+function ldAnimRuntime(A) {
+  if (!('IntersectionObserver' in window)) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var de = document.documentElement, targets = [];
+  de.style.setProperty('--ld-ad', { gentle: '1.15s', normal: '.75s', quick: '.45s' }[A.speed] || '.75s');
+  var mark = function(el, st, delay) {
+    if (!el || st === 'none') return;
+    el.classList.add('ld-a', 'a-' + st);
+    if (delay) el.style.transitionDelay = delay + 'ms';
+    targets.push(el);
+  };
+  // A wipe starts fully clipped, which the browser counts as out of view: watch its block instead.
+  var reveal = function(im, fromLeft) { im.classList.add('ld-reveal', fromLeft ? 'from-l' : 'from-r'); var w = im.parentNode; (w._ldApply = w._ldApply || []).push(im); targets.push(w); };
+  var side = function(st, fromLeft) { return st === 'slide' ? (fromLeft ? 'left' : 'right') : st; };
+  var GROUPS = '.ld-cards,.ld-facts,.ld-tl,.ld-gal,.ld-docs,.ld-ev,.ld-people,.ld-faq';
+  document.querySelectorAll('section.ld-block[data-anim]').forEach(function(sec) {
+    var st = sec.getAttribute('data-anim');
+    var sp = sec.querySelector('.ld-split');
+    if (sp) {
+      var left = sp.classList.contains('left');
+      mark(sp.querySelector('.ld-split-text'), side(st, !left));
+      var im = sp.querySelector('.ld-split-img');
+      if (A.reveal && im) reveal(im, left); else mark(im, side(st, left), 120);
+      return;
+    }
+    var inner = sec.querySelector('.ld-in') || sec.firstElementChild;
+    if (!inner) return;
+    var it = inner.classList.contains('ld-it') ? inner : inner.querySelector('.ld-it');
+    if (it && it.children.length > 1) {
+      var imgLeft = it.classList.contains('left'), img = it.querySelector('.ld-it-img'), txt = [].filter.call(it.children, function(c) { return c !== img; })[0];
+      mark(txt, side(st, !imgLeft));
+      if (A.reveal && img) reveal(img, imgLeft); else mark(img, side(st, imgLeft), 120);
+      return;
+    }
+    var groups = A.stagger ? inner.querySelectorAll(GROUPS) : [];
+    if (groups.length) {
+      [].forEach.call(inner.children, function(ch) { if (![].some.call(groups, function(g) { return g === ch || ch.contains(g); })) mark(ch, side(st, true)); });
+      [].forEach.call(groups, function(g) { [].forEach.call(g.children, function(c, i) { mark(c, st === 'slide' ? 'up' : st, 110 + 90 * Math.min(i, 8)); }); });
+    } else mark(inner, side(st, true));
+  });
+  // The hero's words come in one after another as the page opens.
+  if (A.style && A.style !== 'none') {
+    var hi = document.querySelector('.ld-hero-in');
+    if (hi) [].forEach.call(hi.children, function(c, i) { mark(c, A.style === 'slide' ? 'up' : A.style, 150 + 120 * i); });
+  }
+  var io = new IntersectionObserver(function(es) {
+    es.forEach(function(e) { if (!e.isIntersecting) return; (e.target._ldApply || [e.target]).forEach(function(x) { x.classList.add('in'); }); if (e.target.classList.contains('ld-a')) e.target.classList.add('in'); io.unobserve(e.target); });
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.1 });
+  targets.forEach(function(t) { io.observe(t); });
+  // Key numbers count up from nothing (the words around them stay as typed: "£3.5m", "1,200 homes", "45%").
+  if (A.count) {
+    var cio = new IntersectionObserver(function(es) {
+      es.forEach(function(e) {
+        if (!e.isIntersecting) return;
+        cio.unobserve(e.target);
+        var el = e.target, txt = el.textContent, m = /(\d[\d,]*(?:\.\d+)?)/.exec(txt);
+        if (!m || el.isContentEditable) return;
+        var target = parseFloat(m[1].replace(/,/g, '')), dec = (m[1].split('.')[1] || '').length, comma = m[1].indexOf(',') >= 0, t0 = null, dur = 1400;
+        var fmt = function(v) { var s0 = v.toFixed(dec); if (comma) { var p = s0.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); s0 = p.join('.'); } return txt.slice(0, m.index) + s0 + txt.slice(m.index + m[1].length); };
+        var step = function(ts) { if (t0 == null) t0 = ts; var k = Math.min(1, (ts - t0) / dur), ease = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? fmt(target * ease) : txt; if (k < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      });
+    }, { threshold: 0.6 });
+    document.querySelectorAll('.ld-fact b').forEach(function(b) { cio.observe(b); });
+  }
+  // The hero picture moves more slowly than the page.
+  if (A.parallax) {
+    var bg = document.querySelector('.ld-hero-bg');
+    if (bg) {
+      var tick = false;
+      window.addEventListener('scroll', function() {
+        if (tick) return; tick = true;
+        requestAnimationFrame(function() { tick = false; var y = window.scrollY || 0; if (y < innerHeight * 1.5) bg.style.transform = 'translate3d(0,' + (y * 0.35).toFixed(1) + 'px,0) scale(1.08)'; });
+      }, { passive: true });
+      bg.style.transform = 'scale(1.08)';
+    }
+  }
+}
 /** A block's image: optionally opens full size (the gallery's viewer) and carries a caption. */
 function ldImgHTML(b, cls) {
   if (!b.image) return '<div class="ld-it-ph">Add an image</div>';
@@ -9772,7 +9883,8 @@ function ldBlockHTML(b) {
   }
   var sp = b.spaceTop != null || b.spaceBottom != null;
   var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '');
-  return '<section class="ld-block ld-b-' + b.type + tone + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
+  var anim = b.anim || ldAnimCfg().style;
+  return '<section class="ld-block ld-b-' + b.type + tone + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
 }
 /** The editor's preview of the landing page: a standalone page with a stand-in for the narrative. */
 function buildLandingPreviewHTML() {
@@ -10081,6 +10193,7 @@ function renderLandingEditor() {
     html = '<div class="rh"><div class="re">Landing block</div><div class="rt">' + h(t.label) + '</div></div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
       + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour']], true)
+      + ldSelect('Animation', 'block', 'anim', b.anim || '', [['', 'Same as the site (' + (LD_ANIMS.filter(function(a) { return a[0] === ldAnimCfg().style; })[0] || LD_ANIMS[0])[1].toLowerCase() + ')']].concat(LD_ANIMS))
       + (b.tone === 'custom' ? '<div class="f"><label class="fl">Background colour</label><div class="cr"><input type="color" data-s="block" data-k="toneColor" value="' + (/^#[0-9a-f]{6}$/i.test(b.toneColor || '') ? b.toneColor : '#1f4d3a') + '"/><input type="text" data-s="block" data-k="toneColor" value="' + ldEsc(b.toneColor || '#1f4d3a') + '" style="flex:1"/></div><div style="font-size:10.5px;color:var(--ghost);margin-top:5px">The text turns white or black to suit the colour.</div></div>' : '')
       + ldRange('Space above', 'spaceTop', b.spaceTop != null ? b.spaceTop : 112, 0, 320, 4, 'px') + ldRange('Space below', 'spaceBottom', b.spaceBottom != null ? b.spaceBottom : 112, 0, 320, 4, 'px')
       + (b.type === 'imageText' ? ldRange('Image width', 'imgW', +b.imgW || 50, 25, 75, 1, '%') : '')
@@ -10359,13 +10472,35 @@ function styleEnsure() {
   return S;
 }
 function fontInfo(f) { return FONT_CHOICES.filter(function(x) { return x.f === f; })[0] || null; }
+/**
+ * Uploaded fonts (P.style.fonts): [{ family, weight, italic, data (a data: URL), size, name }]. They travel inside
+ * the project and the published page (as @font-face rules), so there is nothing else to host. Only the families
+ * in use (headings or body text) go into a published page.
+ */
+function upFonts() { var S = styleEnsure(); return S.fonts || (S.fonts = []); }
+function upFamilies() { var seen = {}; return upFonts().map(function(f) { return f.family; }).filter(function(f) { return !seen[f] && (seen[f] = 1); }); }
+function upFontFaces(only) {
+  return upFonts().filter(function(f) { return !only || only.indexOf(f.family) >= 0; }).map(function(f) {
+    var fmt = /^data:font\/woff2|application\/font-woff2/.test(f.data) ? 'woff2' : /^data:(font\/woff|application\/font-woff)/.test(f.data) ? 'woff' : /otf|opentype/.test(f.data) ? 'opentype' : 'truetype';
+    return '@font-face{font-family:"' + String(f.family).replace(/["\\<>]/g, '') + '";src:url(' + f.data + ') format("' + fmt + '");font-weight:' + (+f.weight || 400) + ';font-style:' + (f.italic ? 'italic' : 'normal') + ';font-display:swap}';
+  }).join('');
+}
+/** The editor itself shows uploaded fonts too (font lists, map labels, previews' parent). */
+function syncUpFonts() {
+  var st = el('st-upfonts');
+  if (!st) { st = document.createElement('style'); st.id = 'st-upfonts'; document.head.appendChild(st); }
+  var css = upFontFaces();
+  if (st.textContent !== css) st.textContent = css;
+}
 function fontStack(f) { return '"' + String(f || 'tt-commons-pro').replace(/"/g, '') + '",system-ui,sans-serif'; }
 /** Google Fonts stylesheet for the fonts in use (Adobe/Typekit fonts come from the kit link). */
 function fontLinks() {
   var S = styleEnsure(), fams = [P.fontFamily || 'tt-commons-pro', S.headFont].filter(function(f, i, a) { return f && a.indexOf(f) === i; });
+  var up = fams.filter(function(f) { return upFamilies().indexOf(f) >= 0; });
+  var faces = up.length ? '<style>' + upFontFaces(up) + '</style>' : '';
   var g = fams.map(fontInfo).filter(function(x) { return x && x.w; });
-  if (!g.length) return '';
-  return '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
+  if (!g.length) return faces;
+  return faces + '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
     + g.map(function(x) { return 'family=' + x.f.replace(/ /g, '+') + (x.w.indexOf(';') > 0 ? ':wght@' + x.w : ''); }).join('&') + '&display=swap"/>';
 }
 /** Sentence-case labels: every uppercase rule in the page's CSS loses its capitals and wide tracking,
@@ -10437,9 +10572,13 @@ function renderStyleList() {
 function stFontPicker(label, key, cur, allowSame) {
   var groups = {}, name = function(f) { return f === 'tt-commons-pro' ? 'TT Commons Pro' : f; };
   FONT_CHOICES.forEach(function(x) { (groups[x.g] = groups[x.g] || []).push(x); });
-  var custom = cur && !fontInfo(cur);
+  var custom = cur && !fontInfo(cur) && upFamilies().indexOf(cur) < 0;
   var html = '<div class="f"><label class="fl">' + label + '</label><details class="st-fp"><summary style="font-family:' + h(fontStack(cur || P.fontFamily)) + '">' + (cur ? h(name(cur)) : 'Same as body text') + '</summary><div class="st-fp-list">';
   if (allowSame) html += '<button data-font-k="' + key + '" data-font="" class="' + (!cur ? 'on' : '') + '">Same as body text</button>';
+  var ups = upFamilies();
+  if (ups.length) html += '<div class="st-fp-g">Uploaded fonts</div>' + ups.map(function(f) {
+    return '<button data-font-k="' + key + '" data-font="' + h(f) + '" class="' + (cur === f ? 'on' : '') + '" style="font-family:' + h(fontStack(f)) + '">' + h(f) + '<small>Aa Bb 123</small></button>';
+  }).join('');
   Object.keys(groups).forEach(function(g) {
     html += '<div class="st-fp-g">' + h(g) + '</div>' + groups[g].map(function(x) {
       return '<button data-font-k="' + key + '" data-font="' + h(x.f) + '" class="' + (cur === x.f ? 'on' : '') + '" style="font-family:' + h(fontStack(x.f)) + '">' + h(name(x.f)) + '<small>Aa Bb 123</small></button>';
@@ -10458,6 +10597,14 @@ function renderStyleEditor() {
     + '<div class="rs"><div class="st">Fonts</div>' + stFontPicker('Headings', 'head', S.headFont, true) + stFontPicker('Body text', 'body', P.fontFamily || 'tt-commons-pro', false)
     + ldSelect('Heading weight', 'style', 'headWeight', S.headWeight, [[400, 'Regular'], [500, 'Medium'], [600, 'Demibold']])
     + '<div class="f"><label class="fl">Adobe Typekit kit ID</label><input type="text" id="st-kit" value="' + h(P.typekitId || 'dfg2dug') + '"/></div></div>'
+    + '<div class="rs"><div class="st">Upload a font</div>'
+    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">For a client’s own typeface. Upload each weight you need (regular, bold, italic) as WOFF2, WOFF, TTF or OTF; WOFF2 is smallest. The font then appears in the lists above, and is carried inside the published site.</p>'
+    + (upFonts().length ? '<div class="st-up">' + upFonts().map(function(f, i) {
+        return '<div class="st-up-row"><span style="font-family:' + h(fontStack(f.family)) + ';font-weight:' + (+f.weight || 400) + ';font-style:' + (f.italic ? 'italic' : 'normal') + '">' + h(f.family) + '</span><small>' + ({ 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold' }[+f.weight] || f.weight) + (f.italic ? ' italic' : '') + ' · ' + Math.round((f.size || 0) / 1024) + ' KB</small><button class="ib d" data-up-del="' + i + '" aria-label="Remove ' + h(f.family) + '">' + lucideSVG('x', 12, 'currentColor') + '</button></div>';
+      }).join('') + '</div>' : '')
+    + '<div class="lr" style="margin:10px 0 8px"><span class="ll">We hold a web licence for this font</span><button class="tg' + (S.fontLicence ? ' on' : '') + '" id="st-licence"></button></div>'
+    + '<p style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin:0 0 10px">Desktop licences don’t usually cover websites: check with the client or the type foundry first.</p>'
+    + '<button class="btn btn-g btn-ic" id="st-up-btn" style="width:100%;justify-content:center"' + (S.fontLicence ? '' : ' disabled') + '>' + lucideSVG('upload', 13, 'currentColor') + 'Upload font files</button><input type="file" id="st-up-file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf" multiple style="display:none"/></div>'
     + '<div class="rs"><div class="st">Colours</div>'
     + stColour('Accent', 'accent', P.accentColor || '#c0392b', 'Buttons, the red line, highlights')
     + stColour('Background', 'paper', P.paperColor || '#f8f6f1')
@@ -10467,7 +10614,8 @@ function renderStyleEditor() {
     + '<div class="rs"><div class="st">Shape and labels</div>'
     + '<div class="f"><label class="fl">Corner rounding <span id="st-rad-v">' + (+S.radius || 0) + 'px</span></label><input type="range" min="0" max="20" step="1" data-s="style" data-k="radius" data-num="1" value="' + (+S.radius || 0) + '"/></div>'
     + '<div class="lr"><span class="ll">Uppercase labels</span><button class="tg' + (S.caps ? ' on' : '') + '" id="st-caps"></button></div>'
-    + '<p style="font-size:10.5px;color:var(--ghost);margin-top:6px;line-height:1.5">Off: small labels such as “Public consultation” stay in sentence case.</p></div>';
+    + '<p style="font-size:10.5px;color:var(--ghost);margin-top:6px;line-height:1.5">Off: small labels such as “Public consultation” stay in sentence case.</p></div>'
+    + stAnimHTML();
   setHTML('rpc', html);
   var rp = el('rpc'), done = function() { markDirty(); ldRefresh(); };
   rp.querySelectorAll('[data-s="style"]').forEach(function(inp) {
@@ -10492,12 +10640,84 @@ function renderStyleEditor() {
   rp.querySelectorAll('[data-col]').forEach(function(inp) { inp.addEventListener('input', function() { setCol(inp.dataset.col, inp.value); }); });
   rp.querySelectorAll('[data-col-t]').forEach(function(inp) { inp.addEventListener('change', function() { if (/^#[0-9a-f]{6}$/i.test(inp.value.trim())) setCol(inp.dataset.colT, inp.value.trim()); }); });
   var kit = el('st-kit'); if (kit) kit.addEventListener('change', function() { P.typekitId = kit.value.trim() || 'dfg2dug'; done(); });
+  stAnimBind(rp, done);
+  var lic = el('st-licence'); if (lic) lic.onclick = function() { S.fontLicence = !S.fontLicence; markDirty(); renderStyleEditor(); };
+  var upB = el('st-up-btn'), upF = el('st-up-file');
+  if (upB && upF) {
+    upB.onclick = function() { if (S.fontLicence) upF.click(); };
+    upF.onchange = function() { var files = [].slice.call(upF.files || []); upF.value = ''; stUploadFonts(files); };
+  }
+  rp.querySelectorAll('[data-up-del]').forEach(function(b) {
+    b.onclick = function() {
+      var f = upFonts()[+b.dataset.upDel]; if (!f) return;
+      upFonts().splice(+b.dataset.upDel, 1);
+      // A family no longer uploaded falls back to the default font.
+      if (upFamilies().indexOf(f.family) < 0) { if (S.headFont === f.family) S.headFont = ''; if (P.fontFamily === f.family) P.fontFamily = 'tt-commons-pro'; }
+      syncUpFonts(); done(); renderStyleEditor();
+    };
+  });
   var caps = el('st-caps'); if (caps) caps.onclick = function() { S.caps = !S.caps; caps.classList.toggle('on', S.caps); done(); };
+}
+/** The Animation section of the Style tab (the landing page and its pages). */
+function stAnimHTML() {
+  var A = ldAnimCfg(), on = A.style !== 'none';
+  var tg = function(k, label, hint) { return '<div class="lr" style="margin-bottom:' + (hint ? '2' : '8') + 'px"><span class="ll">' + label + '</span><button class="tg' + (A[k] ? ' on' : '') + '" data-anim-tg="' + k + '"></button></div>' + (hint ? '<p style="font-size:10.5px;color:var(--ghost);margin:0 0 8px;line-height:1.5">' + hint + '</p>' : ''); };
+  return '<div class="rs"><div class="st">Animation</div>'
+    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">How blocks on the landing page and its pages appear as visitors scroll. Each block can choose its own under its Animation setting. Nobody who has asked their device for less motion sees any of it.</p>'
+    + '<div class="f"><label class="fl">Style</label><div class="st-anims">' + LD_ANIMS.map(function(a) { return '<button type="button" data-anim-style="' + a[0] + '" class="' + (A.style === a[0] ? 'on' : '') + '"><i class="ai-' + a[0] + '"></i><span>' + a[1] + '</span></button>'; }).join('') + '</div></div>'
+    + (on ? '<div class="f"><label class="fl">Speed</label><select data-anim-speed>' + [['gentle', 'Gentle'], ['normal', 'Normal'], ['quick', 'Quick']].map(function(o) { return '<option value="' + o[0] + '"' + (A.speed === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + tg('stagger', 'Cards and lists one after another') : '')
+    + tg('reveal', 'Images reveal with a wipe', 'For image-and-text blocks.')
+    + tg('count', 'Key numbers count up', 'For key facts: “1,200 homes” counts up to 1,200.')
+    + tg('parallax', 'Hero picture moves more slowly', 'A gentle depth effect as the page scrolls.')
+    + '<button class="btn btn-g btn-ic" id="st-anim-play" style="width:100%;justify-content:center;margin-top:4px">' + lucideSVG('play', 13, 'currentColor') + 'Play in the preview</button></div>';
+}
+function stAnimBind(rp, done) {
+  var A = ldAnimCfg();
+  var replay = function() { if (P.layout !== 'landing') return; ldRefresh(); setTimeout(function() { try { el('ld-frame').contentWindow.scrollTo(0, 0); } catch (e) {} }, 400); };
+  rp.querySelectorAll('[data-anim-style]').forEach(function(b) { b.onclick = function() { A.style = b.dataset.animStyle; markDirty(); renderStyleEditor(); replay(); }; });
+  var sp = rp.querySelector('[data-anim-speed]'); if (sp) sp.onchange = function() { A.speed = sp.value; markDirty(); replay(); };
+  rp.querySelectorAll('[data-anim-tg]').forEach(function(b) { b.onclick = function() { A[b.dataset.animTg] = !A[b.dataset.animTg]; b.classList.toggle('on', A[b.dataset.animTg]); markDirty(); replay(); }; });
+  var pl = el('st-anim-play'); if (pl) pl.onclick = function() { if (P.layout !== 'landing') { mtToast('Animations are for the landing page: switch it on in the Landing page tab.'); return; } replay(); };
+}
+/** Guess family, weight and italic from a font file's name (e.g. "Brand-SemiBoldItalic.woff2"). */
+function stGuessFont(name) {
+  var base = name.replace(/\.(woff2?|ttf|otf)$/i, ''), lower = base.toLowerCase();
+  var weight = /extra ?bold|ultra ?bold|heavy|black/.test(lower) ? 800 : /semi ?bold|demi/.test(lower) ? 600 : /bold/.test(lower) ? 700 : /medium/.test(lower) ? 500 : /light|thin/.test(lower) ? 300 : 400;
+  var italic = /italic|oblique/.test(lower);
+  var family = base.replace(/[-_ ]?(extra ?bold|ultra ?bold|semi ?bold|demi ?bold|demi|bold|heavy|black|medium|regular|book|normal|light|thin|italic|oblique|webfont|web|variable|vf)+$/ig, '').replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+  return { family: family || base, weight: weight, italic: italic };
+}
+/** Read font files into the project, asking once for the family name. */
+function stUploadFonts(files) {
+  files = files.filter(function(f) { return /\.(woff2?|ttf|otf)$/i.test(f.name); });
+  if (!files.length) { alert('Choose WOFF2, WOFF, TTF or OTF font files.'); return; }
+  var big = files.filter(function(f) { return f.size > 3 * 1024 * 1024; });
+  if (big.length) { alert(big.map(function(f) { return f.name; }).join(', ') + ' is over 3 MB, too big for a web page. Ask for the WOFF2 version of the font.'); return; }
+  var g = stGuessFont(files[0].name);
+  var fam = prompt('Font name, as it should appear in the font lists:', g.family);
+  if (fam == null) return;
+  fam = fam.replace(/["\\<>]/g, '').trim() || g.family;
+  Promise.all(files.map(function(f) {
+    return new Promise(function(res, rej) { var r = new FileReader(); r.onload = function() { res({ file: f, data: r.result }); }; r.onerror = function() { rej(new Error('Could not read ' + f.name)); }; r.readAsDataURL(f); });
+  })).then(function(out) {
+    out.forEach(function(o) {
+      var gg = stGuessFont(o.file.name), ext = (o.file.name.split('.').pop() || '').toLowerCase();
+      var mime = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' }[ext] || 'font/ttf';
+      var data = String(o.data).replace(/^data:[^;,]*/, 'data:' + mime);
+      var list = upFonts(), same = list.filter(function(x) { return x.family === fam && +x.weight === gg.weight && !!x.italic === gg.italic; })[0];
+      var rec = { family: fam, weight: gg.weight, italic: gg.italic, data: data, size: o.file.size, name: o.file.name };
+      if (same) list[list.indexOf(same)] = rec; else list.push(rec);
+    });
+    syncUpFonts(); markDirty(); renderStyleEditor(); ldRefresh();
+    mtToast(out.length + ' font file' + (out.length === 1 ? '' : 's') + ' added as “' + fam + '”. Pick it under Headings or Body text.');
+  }).catch(function(e) { alert(e.message); });
 }
 var _stFontsLoaded = false;
 function enterStyleMode() {
   el('app').classList.add('st-mode');
   styleEnsure();
+  syncUpFonts();
   if (!_stFontsLoaded) {
     _stFontsLoaded = true;
     var l = document.createElement('link'); l.rel = 'stylesheet';
@@ -14308,6 +14528,8 @@ function textOnlyMode() {
   if (mainTab !== 'editor' && mainTab !== 'landing') switchMain('editor');
   ldRefresh();
 }
+// Uploaded fonts show in the editor too (font lists, map labels).
+try { syncUpFonts(); } catch (e) {}
 // allto.js loads after this script, so look once it's there.
 (function() {
   var done = false;

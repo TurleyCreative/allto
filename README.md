@@ -67,6 +67,13 @@ The example site in `public/examples/` keeps its Mapbox token out of git as `__M
 
 With a landing page on (Consultation > Landing page), a site can have **pages** besides the home page, each with its own blocks, listed in the menu and opened at `#/slug` in the same published file (the back button works). The **map story** (the narrative) can be switched off for a site of ordinary pages. Blocks: text, image and text, key facts, cards, timeline, quote, call to action, **map** (a scene's view live on the published site, full width or beside text), **questions and answers**, **documents**, **gallery**, **video** (YouTube, Vimeo or a file), **events** (with add to calendar) and **contacts**. The **header** takes a second logo and an always-solid style; the **footer** has about, contact, links, logos and "Made with allto".
 
+
+**Fonts and animation (Style tab).** Upload a client's own font files (WOFF2, WOFF, TTF or OTF; after ticking that
+there is a web licence) and pick them for headings or body text; they travel inside the published site. Choose an
+animation for the landing page and its pages (fade, fade up, slide, zoom, soft focus), with cards and lists one after
+another, image wipes, counting key numbers and a slower-moving hero picture. Each block can choose its own. Nothing
+moves for visitors who have asked their device for less motion.
+
 ## The place appraisal brief
 
 Place's **Place Diagnostic** (`ultrahand/src/placediag.ts`) walks through Aspire, the services taking part, the evidence, figures, each service's input, what we heard and prompts. The services (Planning, Sustainability and ESG, Economics, Landscape & Townscape, Heritage and Townscape, Strategic Communications, Landscape & Design, plus any added) can be switched on and off, renamed and given a lead; each draws its evidence from the analysis (`ultrahand/src/appraisal.ts`).
