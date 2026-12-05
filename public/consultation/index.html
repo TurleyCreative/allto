@@ -9266,7 +9266,8 @@ var LD_TYPES = {
   buttons:   { label: 'Buttons',         icon: 'mouse-pointer-click' },
   plans:     { label: 'Services or prices', icon: 'tag' },
   embed:     { label: 'Embed',           icon: 'code' },
-  artwork:   { label: 'Artwork (SVG or Lottie)', icon: 'pen-tool' }
+  artwork:   { label: 'Artwork (SVG or Lottie)', icon: 'pen-tool' },
+  canvas:    { label: 'Canvas (free layout)', icon: 'move' }
 };
 var LD_FORM_KINDS = [['text', 'Short answer'], ['textarea', 'Long answer'], ['email', 'Email address'], ['tel', 'Phone number'], ['postcode', 'Postcode'], ['number', 'Number'], ['date', 'Date'], ['select', 'Drop-down'], ['radio', 'One of several choices'], ['checkboxes', 'Tick boxes']];
 var LD_ITEM_FIELDS = {
@@ -9316,6 +9317,14 @@ function ldNewBlock(type) {
   if (type === 'buttons') { b.heading = ''; b.align = 'left'; b.items = [{ title: 'Read the plans', link: '', style: 'fill' }, { title: 'Contact us', link: '', style: 'outline' }]; }
   if (type === 'plans') { b.heading = 'What we offer'; b.items = [{ title: 'Option one', meta: 'From £500', body: 'What’s included\nAnother thing', button: 'Get in touch', link: '' }, { title: 'Option two', meta: 'From £950', body: 'Everything in option one\nAnd more', button: 'Get in touch', link: '', featured: 'yes' }, { title: 'Option three', meta: 'Ask us', body: 'Tailored to you', button: 'Get in touch', link: '' }]; }
   if (type === 'embed') { b.heading = ''; b.code = ''; b.embedH = 480; b.caption = ''; }
+  if (type === 'canvas') {
+    var cid = function(n) { return 'cl' + Date.now().toString(36) + n; };
+    b.heading = ''; b.cvH = 560; b.cvWide = 'content';
+    b.cv = [{ id: cid(1), kind: 'shape', shape: 'ellipse', fill: 'accent', x: 720, y: 40, w: 440, h: 440, rot: 0 },
+      { id: cid(2), kind: 'text', text: 'Set anything,\nanywhere', fs: 72, fw: 700, font: 'head', al: 'left', lh: 1, x: 40, y: 110, w: 660, rot: 0 },
+      { id: cid(3), kind: 'text', text: 'Drag the layers in the preview, pull their corners to resize, and double-click words to change them.', fs: 22, fw: 400, font: 'body', al: 'left', lh: 1.3, x: 40, y: 290, w: 520, rot: 0 },
+      { id: cid(4), kind: 'button', label: 'Find out more', link: '', bst: 'fill', x: 40, y: 420, w: 220, h: 54, rot: 0 }];
+  }
   if (type === 'artwork') { b.heading = ''; b.art = ''; b.artW = 100; b.align = 'center'; b.play = 'view'; b.caption = ''; }
   if (type === 'compare') { b.heading = 'Before and after'; b.body = 'Drag the handle to compare the site today with the proposals.'; b.image = ''; b.image2 = ''; b.beforeLabel = 'Today'; b.afterLabel = 'Proposed'; b.cmpStart = 50; b.cmpRatio = '16/9'; }
   return b;
@@ -10290,7 +10299,7 @@ function buildLanding(preview) {
   };
   var slugs = {};
   pages.forEach(function(pg) { slugs[ldPagePath(pg)] = pg.id; });
-  return { css: css + LD_MOTION_CSS, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
+  return { css: css + LD_MOTION_CSS + LD_CANVAS_CSS, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
     + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');'
     + '(' + ldMotionRuntime.toString() + ')(' + JSON.stringify(ldMotionCfg(preview)).replace(/</g, '\\u003c') + ');' };
 }
@@ -10473,6 +10482,7 @@ function ldContrast(a, b) {
 var LD_VAGUE = /^(click here|here|read more|more|find out more|learn more|link|this)$/i;
 /** Accessibility checks for a block: headings in order, button and link wording, readable backgrounds, labels. */
 function ldA11yBlock(b, w, pid, add) {
+  if (b.type === 'canvas' && (b.cv || []).some(function(l) { return l.kind === 'image' && l.src && !String(l.alt || '').trim(); })) add('tip', w + ': a picture on the canvas has no description for screen readers.', pid, b.id, 1);
   if (b.type === 'artwork' && !b.artDeco && (b.svg || b.lottie) && !String(b.alt || '').trim()) add('tip', w + ': the artwork has no description for screen readers. Describe it, or switch on Decorative only.', pid, b.id, 1);
   (b.ix || []).forEach(function(x) { if (x.act === 'loop' && x.lf !== 'spin' && (+x.dur || 800) < 340) add('fix', w + ': a loop faster than three times a second can trigger seizures. Make each loop at least 0.35 seconds.', pid, b.id, 1); });
   // Headings in the text: the block's heading is level 2 (under the page title); text headings (#…####) are 2 to 5.
@@ -10536,6 +10546,9 @@ function ldSiteCheck(quick) {
     var vts = {};
     (pg.blocks || []).forEach(function(b) {
       var w = where0 + nm(b), it = b.items || [];
+      if (b.type === 'canvas' && !(b.cv || []).length) add('fix', w + ': the canvas has no layers yet.', pid, b.id);
+      if (b.type === 'canvas' && (b.cv || []).some(function(l) { return l.kind === 'image' && !l.src; })) add('fix', w + ': a picture layer has no picture.', pid, b.id);
+      if (b.type === 'canvas' && !b.cvMob && (b.cv || []).some(function(l) { return l.kind === 'text' && !l.hideM && (+l.fs || 24) * LD_CV_WM / LD_CV_W < 12; })) add('tip', w + ': on phones some words on the canvas shrink below 12px. Give it its own phone layout (Canvas, Own phone layout).', pid, b.id);
       if (b.type === 'artwork' && !(b.art === 'svg' && b.svg) && !(b.art === 'lottie' && b.lottie)) add('fix', w + ': nothing imported yet (an SVG or a Lottie animation).', pid, b.id);
       if (b.type === 'artwork' && b.art === 'lottie' && b.lotWarn) add('fix', w + ': ' + b.lotWarn, pid, b.id);
       if (b.vt && ldSlugVT(b.vt)) { var vn = ldSlugVT(b.vt); if (vts[vn]) add('fix', w + ': another section on this page has the Smart Animate name “' + b.vt + '”. Use each name once per page.', pid, b.id); vts[vn] = 1; if (!(L.pt && L.pt.style && L.pt.style !== 'none')) add('tip', w + ': it has a Smart Animate name, which needs a page transition (Style, Animation).', pid, b.id); }
@@ -11570,7 +11583,8 @@ var LD_IX_PRESETS = [
   ['float', 'Float', { on: 'view', tgt: 'art', act: 'loop', lf: 'float', y: 10, rep: 'inf', ease: 'in-out', dur: 3000 }],
   ['lift', 'Lift on hover', { on: 'hover', tgt: 'items', act: 'to', y: -8, s: 102, ease: 'quick', dur: 300, src: 'self' }],
   ['zoom', 'Zoom picture on hover', { on: 'hover', tgt: 'image', act: 'to', s: 106, ease: 'out', dur: 500, src: 'block' }],
-  ['press', 'Press on click', { on: 'click', tgt: 'button', act: 'to', s: 94, ease: 'quick', dur: 200, src: 'self' }]
+  ['press', 'Press on click', { on: 'click', tgt: 'button', act: 'to', s: 94, ease: 'quick', dur: 200, src: 'self' }],
+  ['tl', 'Keyframes', { on: 'view', tgt: 'block', act: 'tl', rep: '1', tl: ldTlNew(1200) }]
 ];
 function ldIxTargets(b) {
   var t = [['block', 'The whole section'], ['heading', 'The heading'], ['text', 'The text']];
@@ -11581,9 +11595,11 @@ function ldIxTargets(b) {
     t.push(['art', 'The artwork']);
     if (b.art === 'svg' && b.svg) { t.push(['layers', 'Each layer in turn']); (b.layers || []).forEach(function(l) { t.push(['layer:' + l.id, 'Layer: ' + l.name]); }); }
   }
+  if (b.type === 'canvas' && (b.cv || []).length) { t.push(['layers', 'Each layer in turn']); b.cv.forEach(function(l) { t.push(['layer:' + l.id, 'Layer: ' + (l.name || (l.kind === 'text' ? String(l.text || 'Text').split('\n')[0].slice(0, 24) : l.kind === 'button' ? l.label || 'Button' : l.kind))]); }); }
   return t;
 }
-function ldIxActs(on, b) {
+function ldIxActs(on, b) { return ldIxActs0(on, b).concat([['tl', 'Timeline (keyframes)']]); }
+function ldIxActs0(on, b) {
   var svg = b.type === 'artwork' && b.art === 'svg';
   if (on === 'hover' || on === 'click') return [['to', 'Animate to']];
   if (on === 'scroll') return [['enter', 'Animate in as it comes in'], ['to', 'Move as it passes (parallax)']].concat(svg ? [['draw', 'Draw the lines on']] : []);
@@ -11592,13 +11608,13 @@ function ldIxActs(on, b) {
 function ldSlugVT(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
 /** What the motion runtime needs: each block's interactions (compiled), Smart Animate names and the page transition. */
 function ldMotionCfg(preview) {
-  var L = ldEnsure(), out = { b: [], vt: [], ls: preview ? LD_LOTTIE_LOCAL : LD_LOTTIE_CDN, pt: null };
+  var L = ldEnsure(), out = { b: [], vt: [], ls: preview ? LD_LOTTIE_LOCAL : LD_LOTTIE_CDN, pt: null, pv: !!preview };
   var num = function(v, d) { v = parseFloat(v); return isNaN(v) ? d : v; };
   ldAllBlocks().forEach(function(b) {
     var list = (b.ix || []).map(function(x) {
       var e = ldEase(x.ease || 'out', x.bez, Math.max(50, Math.min(10000, num(x.dur, 800))));
       return { on: x.on || 'view', t: x.tgt || 'block', a: x.act || 'enter', src: x.src || 'self', d: e.d, e: e.e, fb: e.fb, dl: Math.max(0, num(x.delay, 0)), st: Math.max(0, num(x.stag, 0)),
-        k: { x: num(x.x, 0), y: num(x.y, 0), s: num(x.s, 100), r: num(x.r, 0), o: num(x.o, 100), bl: Math.max(0, num(x.bl, 0)) }, lf: x.lf || 'float', rep: x.rep === 'inf' ? 'inf' : Math.max(1, Math.min(20, num(x.rep, 3))) };
+        k: { x: num(x.x, 0), y: num(x.y, 0), s: num(x.s, 100), r: num(x.r, 0), o: num(x.o, 100), bl: Math.max(0, num(x.bl, 0)) }, lf: x.lf || 'float', rep: x.rep === 'inf' ? 'inf' : Math.max(1, Math.min(20, num(x.rep, x.act === 'tl' ? 1 : 3))), tl: x.act === 'tl' ? ldTlCompile(x.tl || ldTlNew()) : null, alt: !!x.alt };
     });
     if (list.length) out.b.push({ id: b.id, ix: list });
     if (b.vt && ldSlugVT(b.vt)) out.vt.push({ id: b.id, t: b.vtT || 'image', n: ldSlugVT(b.vt) });
@@ -11626,6 +11642,7 @@ function ldMotionRuntime(M) {
   var GROUPS = '.ld-cards,.ld-facts,.ld-tl,.ld-gal,.ld-docs,.ld-ev,.ld-people,.ld-faq,.ld-quotes,.ld-plans,.ld-logos,.ld-actions';
   var NOTLAYER = /^(defs|style|title|desc|metadata|linearGradient|radialGradient|clipPath|mask|pattern|symbol|filter|marker)$/i;
   var layersOf = function(sec) {
+    var cvs = sec.querySelector('.ld-cv'); if (cvs) return q(cvs, '.ld-cv-l');
     var svg = sec.querySelector('.ld-art svg'); if (!svg) return [];
     var up = function(e) { var p = e.parentNode; return p && p.closest ? p.closest('[data-layer]') : null; };
     var L = q(svg, '[data-layer]').filter(function(e) { return !up(e); });
@@ -11642,7 +11659,7 @@ function ldMotionRuntime(M) {
     if (t === 'items') { var g = sec.querySelector(GROUPS); return g ? [].slice.call(g.children) : []; }
     if (t === 'art') return q(sec, '.ld-art').slice(0, 1);
     if (t === 'layers') return layersOf(sec);
-    if (t.indexOf('layer:') === 0) { var nm = t.slice(6); return q(sec, '.ld-art [data-layer]').filter(function(e) { return e.getAttribute('data-layer') === nm; }); }
+    if (t.indexOf('layer:') === 0) { var nm = t.slice(6); return q(sec, '[data-layer]').filter(function(e) { return e.getAttribute('data-layer') === nm; }); }
     return [];
   };
   var baseTf = function(el) { if (el instanceof SVGElement) return ''; var t = getComputedStyle(el).transform; return t && t !== 'none' ? t + ' ' : ''; };
@@ -11659,7 +11676,9 @@ function ldMotionRuntime(M) {
     b.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); var p = !host.__ldPaused; host.__ldPaused = p; list.forEach(function(x) { x(p); }); ic(p); b.setAttribute('aria-label', p ? 'Play animation' : 'Pause animation'); });
     host.appendChild(b);
   };
-  var scrubs = [], tick = false;
+  var scrubs = [], tick = false, REG = {};
+  // The editor's timeline scrubs the preview (t < 0 plays from the start).
+  if (M.pv) window.__ldScrub = function(id, i, t) { var l = REG[id + ':' + i] || []; l.forEach(function(a) { if (t < 0) { a.playbackRate = 1; a.currentTime = 0; a.play(); } else { a.pause(); a.currentTime = Math.max(0, t) + (a.effect.getTiming().delay || 0); } }); return l.length; };
   var onScroll = function() {
     if (tick) return; tick = true;
     requestAnimationFrame(function() {
@@ -11703,8 +11722,35 @@ function ldMotionRuntime(M) {
   };
   if (!RM) (M.b || []).forEach(function(B) {
     var sec = document.getElementById('ld-' + B.id); if (!sec) return;
-    B.ix.forEach(function(x) {
+    B.ix.forEach(function(x, xi) {
       var els = targets(sec, x.t); if (!els.length) return;
+      if (x.a === 'tl' && x.tl) {
+        var inter = x.on === 'hover' || x.on === 'click' || x.on === 'scroll', reps = inter ? 1 : x.rep === 'inf' ? Infinity : +x.rep || 1;
+        var mkT = function(el, i) {
+          return Object.keys(x.tl.tr).map(function(tr) {
+            var src = x.tl.tr[tr], kf = src.map(function(f) { var o = {}; for (var p in f) if (p !== 'fb') o[p] = f[p]; return o; });
+            var opt = { duration: x.tl.d, delay: x.dl + i * x.st, iterations: reps, direction: x.alt ? 'alternate' : 'normal', fill: 'both' };
+            try { return el.animate(kf, opt); } catch (e) { kf.forEach(function(f, j) { f.easing = src[j].fb || 'ease-out'; }); try { return el.animate(kf, opt); } catch (e2) { return null; } }
+          }).filter(Boolean);
+        };
+        if (x.on === 'hover' && !HOVER) return;
+        var gs = (x.on === 'hover' || x.on === 'click') && x.src !== 'block' ? els.map(function(e) { return { trig: e, els: [e] }; }) : [{ trig: sec, els: els }];
+        gs.forEach(function(g) {
+          var as = [].concat.apply([], g.els.map(mkT)); as.forEach(function(a) { a.pause(); });
+          REG[B.id + ':' + xi] = (REG[B.id + ':' + xi] || []).concat(as);
+          if (x.on === 'scroll') { scrubs.push({ el: sec, mode: 'to', a: as }); return; }
+          if (x.on === 'hover' || x.on === 'click') {
+            var on = false, set = function(v) { if (v === on) return; on = v; as.forEach(function(a) { a.playbackRate = v ? 1 : -1; a.play(); }); };
+            if (x.on === 'hover') { g.trig.addEventListener('mouseenter', function() { set(true); }); g.trig.addEventListener('mouseleave', function() { set(false); }); g.trig.addEventListener('focusin', function() { set(true); }); g.trig.addEventListener('focusout', function() { set(false); }); }
+            else { g.trig.style.cursor = 'pointer'; g.trig.addEventListener('click', function() { set(!on); }); }
+            return;
+          }
+          var inf = reps === Infinity;
+          watch(sec, !inf, function(v) { if (sec.__ldPaused) return; as.forEach(function(a) { if (v) a.play(); else if (inf) a.pause(); }); }, x.on === 'load' ? 0 : null);
+          if (inf) pauseBtn(sec, [function(p) { as.forEach(function(a) { if (p) a.pause(); else a.play(); }); }]);
+        });
+        return;
+      }
       if (x.a === 'draw') {
         var roots = els.map(function(e) { return e.querySelector && e.querySelector('svg') || e; });
         var da = drawAnims(roots, x).filter(Boolean); da.forEach(function(a) { a.pause(); });
@@ -11876,7 +11922,7 @@ function ldMotionHTML(b) {
   var sel = function(i, k, list, v, label) { return '<div class="f" style="margin-bottom:6px"><label class="fl">' + label + '</label><select data-ix="' + i + '" data-ixk="' + k + '">' + opt(list, v) + '</select></div>'; };
   var num = function(i, k, v, label, unit) { return '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">' + label + '<span style="display:flex;align-items:center;gap:3px"><input type="number" data-ix="' + i + '" data-ixk="' + k + '" value="' + h(String(v == null ? '' : v)) + '" style="width:100%;min-width:0;padding:4px 5px"/>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>'; };
   var svg = b.type === 'artwork' && b.art === 'svg' && b.svg;
-  var pre = LD_IX_PRESETS.filter(function(p) { return (p[0] !== 'draw' && p[0] !== 'layers') || svg; }).filter(function(p) { return p[0] !== 'items' && p[0] !== 'lift' || T.some(function(t) { return t[0] === 'items'; }); });
+  var pre = LD_IX_PRESETS.filter(function(p) { return p[0] === 'layers' ? (svg || (b.type === 'canvas' && (b.cv || []).length)) : (p[0] !== 'draw' || svg); }).filter(function(p) { return p[0] !== 'items' && p[0] !== 'lift' || T.some(function(t) { return t[0] === 'items'; }); });
   var html = '</div><div class="rs"><div class="st">Motion' + infoBtn('Like prototyping in Figma: choose what sets it off (scrolling into view, the page opening, scrolling, hover or click), which part of the section moves, and how. Add as many as you like; they play in the preview. With any here, the block’s Animation setting is left aside. Nobody who has asked their device for less motion sees any of it, and looping motion gets a pause button.') + '</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">' + pre.map(function(p) { return '<button type="button" class="btn btn-g" data-ix-pre="' + p[0] + '" style="font-size:10.5px;padding:4px 8px">' + h(p[1]) + '</button>'; }).join('') + '</div>';
   (b.ix || []).forEach(function(x, i) {
@@ -11887,6 +11933,7 @@ function ldMotionHTML(b) {
       + '<button class="ib" data-ix-play="' + i + '" title="Play it in the preview">' + lucideSVG('play', 11, 'currentColor') + '</button><button class="ib d" data-ix-del="' + i + '" title="Remove">' + lucideSVG('x', 12, 'currentColor') + '</button></div>'
       + sel(i, 'on', LD_IX_ON, on, 'When') + sel(i, 'tgt', T, x.tgt || 'block', 'What moves') + sel(i, 'act', acts, act, 'Do')
       + ((on === 'hover' || on === 'click') ? sel(i, 'src', [['self', 'The part itself'], ['block', 'Anywhere on the section']], x.src || 'self', on === 'hover' ? 'Hover over' : 'Click on') : '');
+    if (act === 'tl') { html += ldTlHTML(b, x, i) + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0">' + (on === 'hover' || on === 'click' || on === 'scroll' ? '' : num(i, 'delay', x.delay || 0, 'Delay', 'ms')) + (multi ? num(i, 'stag', x.stag || 0, 'Stagger', 'ms') : '') + '</div></div>'; return; }
     if (act === 'enter' || act === 'to') html += '<div style="font-size:10.5px;color:var(--ghost);margin:2px 0 4px">' + (act === 'enter' ? 'Starts from (and ends as designed)' : on === 'scroll' ? 'Moves to, by the time it has passed' : 'Goes to') + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">' + num(i, 'x', x.x || 0, 'Move across', 'px') + num(i, 'y', x.y || 0, 'Move down', 'px') + num(i, 's', x.s != null ? x.s : 100, 'Scale', '%')
       + num(i, 'r', x.r || 0, 'Rotate', '°') + num(i, 'o', x.o != null ? x.o : 100, 'Opacity', '%') + num(i, 'bl', x.bl || 0, 'Blur', 'px') + '</div>';
@@ -11926,6 +11973,7 @@ function ldMotionBind(rp, b) {
       if (inp.type === 'number' && isNaN(v)) return;
       x[k] = v;
       if (k === 'on') { var acts = ldIxActs(v, b); if (!acts.some(function(a) { return a[0] === x.act; })) x.act = acts[0][0]; if ((v === 'hover' || v === 'click') && x.o === 0) x.o = 100; }
+      if (k === 'act' && v === 'tl') { if (!x.tl) x.tl = ldTlNew(1200); x.rep = '1'; }
       if (k === 'act' && v === 'loop' && !x.lf) { x.lf = 'float'; x.rep = '3'; x.dur = 3000; x.ease = 'in-out'; }
       if (k === 'lf') { x.s = v === 'pulse' ? 106 : 100; }
       markDirty();
@@ -11933,6 +11981,7 @@ function ldMotionBind(rp, b) {
       ldRefresh(inp.tagName === 'SELECT');
     });
   });
+  ldTlBind(rp, b);
 }
 /** Page transitions (Style tab, Animation). */
 var LD_PTS = [['none', 'None'], ['fade', 'Dissolve'], ['smart', 'Smart Animate'], ['slide', 'Slide in'], ['push', 'Push'], ['zoom', 'Zoom']];
@@ -11959,6 +12008,407 @@ function stPtBind(rp) {
     var cur = LDPAGE === 'home' ? null : LDPAGE, other = cur === pg.id ? null : pg.id;
     w.__ldShow(other); setTimeout(function() { w.__ldShow(cur); }, 1400);
   };
+}
+// ── TIMELINE: keyframes per property for an interaction (act 'tl') ──────────────────────────────────────
+var LD_TL_TRACKS = [['move', 'Move'], ['scale', 'Scale'], ['rotate', 'Rotate'], ['opacity', 'Opacity'], ['blur', 'Blur']];
+var LD_TL_REST = { move: [0, 0], scale: 100, rotate: 0, opacity: 100, blur: 0 };
+function ldTlNew(dur) {
+  dur = dur || 1200;
+  return { dur: dur, tracks: { move: [{ t: 0, v: [0, 60], e: 'out' }, { t: dur, v: [0, 0] }], opacity: [{ t: 0, v: 0, e: 'out' }, { t: Math.round(dur * 0.5), v: 100 }] } };
+}
+/** A track's value at a time (straight between keyframes), for a keyframe added at the playhead. */
+function ldTlAt(keys, t) {
+  if (!keys || !keys.length) return null;
+  var k = keys.slice().sort(function(a, b) { return a.t - b.t; });
+  if (t <= k[0].t) return JSON.parse(JSON.stringify(k[0].v));
+  for (var i = 0; i < k.length - 1; i++) if (t <= k[i + 1].t) {
+    var f = (t - k[i].t) / Math.max(1, k[i + 1].t - k[i].t), mix = function(a, b) { return Math.round((a + (b - a) * f) * 10) / 10; };
+    return Array.isArray(k[i].v) ? [mix(k[i].v[0], k[i + 1].v[0]), mix(k[i].v[1], k[i + 1].v[1])] : mix(k[i].v, k[i + 1].v);
+  }
+  return JSON.parse(JSON.stringify(k[k.length - 1].v));
+}
+/** A timeline as Web Animations keyframes: one list per property, with each segment's easing. */
+function ldTlCompile(tl) {
+  var dur = Math.max(100, Math.min(30000, +tl.dur || 1200)), out = {};
+  var css = function(tr, v) {
+    if (tr === 'move') return ['translate', (+v[0] || 0) + 'px ' + (+v[1] || 0) + 'px'];
+    if (tr === 'scale') return ['scale', String((+v || 0) / 100)];
+    if (tr === 'rotate') return ['rotate', (+v || 0) + 'deg'];
+    if (tr === 'opacity') return ['opacity', String(Math.max(0, Math.min(100, +v || 0)) / 100)];
+    return ['filter', 'blur(' + Math.max(0, +v || 0) + 'px)'];
+  };
+  Object.keys(tl.tracks || {}).forEach(function(tr) {
+    var keys = (tl.tracks[tr] || []).slice().sort(function(a, b) { return a.t - b.t; });
+    if (!keys.length) return;
+    var list = keys.map(function(k) { var c = css(tr, k.v), e = ldEase(k.e || 'out', k.bez, 0), f = { offset: Math.max(0, Math.min(1, k.t / dur)), easing: e.e, fb: e.fb }; f[c[0]] = c[1]; return f; });
+    if (list[0].offset > 0) { var a = Object.assign({}, list[0]); a.offset = 0; a.easing = 'linear'; a.fb = 'linear'; list.unshift(a); }
+    if (list[list.length - 1].offset < 1) { var z = Object.assign({}, list[list.length - 1]); z.offset = 1; list.push(z); }
+    out[tr] = list;
+  });
+  return { d: dur, tr: out };
+}
+
+// ── CANVAS: a section laid out freely, like an artboard ──────────────────────────────────────────────────
+/**
+ * Layers (b.cv) sit at x, y, w, h on a 1200px-wide artboard b.cvH tall, and scale with the screen (text too, in
+ * container units). With its own phone layout (b.cvMob) each layer also has m: { x, y, w, h, fs } on a 390px artboard
+ * b.cvHm tall, used below 760px; layers can be hidden on phones. In the editor's preview layers are dragged, resized
+ * (snapping to the artboard and each other), nudged with the arrow keys and their words edited by double-clicking.
+ * Each layer is a data-layer, so Motion and timelines can move it. Reading order follows the layout, top to bottom.
+ */
+var LD_CV_W = 1200, LD_CV_WM = 390, LD_CV_BP = 760;
+var LD_CV_KINDS = [['text', 'Text', 'type'], ['image', 'Picture', 'image'], ['shape', 'Shape', 'square'], ['button', 'Button', 'mouse-pointer-click'], ['svg', 'SVG', 'pen-tool']];
+var LD_CVSEL = null, LD_CVMODE = 'd';
+function ldCvNewLayer(kind, b) {
+  var n = (b.cv || []).length, l = { id: 'cl' + Date.now().toString(36) + Math.floor(Math.random() * 100), kind: kind, x: 80 + 24 * (n % 5), y: 60 + 24 * (n % 5), w: 420, h: 240, rot: 0 };
+  if (kind === 'text') { l.text = 'Your words here'; l.fs = 40; l.fw = 600; l.font = 'head'; l.al = 'left'; l.lh = 1.15; l.w = 520; delete l.h; }
+  if (kind === 'image') { l.src = ''; l.alt = ''; l.fit = 'cover'; l.rad = 12; l.w = 480; l.h = 320; }
+  if (kind === 'shape') { l.shape = 'rect'; l.fill = 'accent'; l.rad = 16; l.w = 320; l.h = 320; }
+  if (kind === 'button') { l.label = 'Find out more'; l.link = ''; l.bst = 'fill'; l.w = 220; l.h = 54; }
+  if (kind === 'svg') { l.svg = ''; l.alt = ''; l.w = 360; l.h = 270; }
+  if (b.cvMob) l.m = ldCvPhoneOf(l, b);
+  return l;
+}
+/** A first phone layout for a layer: full width (less margins) at its place in reading order, text smaller. */
+function ldCvPhoneOf(l, b) {
+  var s = LD_CV_WM / LD_CV_W;
+  if (l.kind === 'shape') return { x: Math.round(l.x * s), y: Math.round(l.y * s * 1.6), w: Math.round(l.w * s), h: Math.round((l.h || 100) * s) };
+  var w = l.kind === 'button' ? Math.min(350, l.w) : 350;
+  var m = { x: 20, y: 20, w: w };
+  if (l.kind === 'text') m.fs = Math.max(16, Math.round((l.fs || 24) * 0.6));
+  else m.h = Math.round(Math.min(420, (l.h || 100) * (l.kind === 'button' ? 1 : w / Math.max(1, l.w))));
+  return m;
+}
+/** Stack the layers for phones in reading order, the first time a canvas gets its own phone layout. */
+function ldCvStack(b) {
+  var y = 24, ls = (b.cv || []).slice().sort(function(p, q) { return (p.y - q.y) || (p.x - q.x); });
+  ls.forEach(function(l) {
+    l.m = ldCvPhoneOf(l, b);
+    if (l.kind === 'shape') return;
+    l.m.y = y;
+    var hh = l.kind === 'text' ? Math.ceil(String(l.text || '').length * l.m.fs * 0.52 / l.m.w + String(l.text || '').split('\n').length - 1 + 0.4) * l.m.fs * (+l.lh || 1.2) : l.m.h;
+    y += Math.round(hh) + 18;
+  });
+  b.cvHm = Math.max(200, y + 16);
+}
+function ldCvColour(v, fallback) {
+  if (/^#[0-9a-f]{6}$/i.test(v || '')) return v;
+  if (v === 'accent') return 'var(--accent)';
+  if (v === 'ink') return 'var(--ink)';
+  if (v === 'paper') return 'var(--paper)';
+  if (v === 'none') return 'transparent';
+  return fallback;
+}
+function ldCanvasHTML(b) {
+  var W = LD_CV_W, H = Math.max(120, Math.min(4000, +b.cvH || 600)), own = !!b.cvMob, Wm = LD_CV_WM, Hm = Math.max(120, Math.min(6000, +b.cvHm || 700));
+  var pc = function(v, of) { return +((+v || 0) / of * 100).toFixed(3) + '%'; }, cq = function(v, of) { return +((+v || 0) / of * 100).toFixed(3) + 'cqw'; };
+  var ls = (b.cv || []).map(function(l, z) { return { l: l, z: z }; });
+  // Reading order (and keyboard order) follows the layout: top to bottom, then left to right.
+  ls.sort(function(p, q) { return ((+p.l.y || 0) - (+q.l.y || 0)) || ((+p.l.x || 0) - (+q.l.x || 0)); });
+  var body = ls.map(function(o) {
+    var l = o.l, m = l.m || {}, k = l.kind, st = '--x:' + pc(l.x, W) + ';--y:' + pc(l.y, H) + ';--w:' + pc(l.w, W) + ';--h:' + (k === 'text' ? 'auto' : pc(l.h, H)) + ';z-index:' + (o.z + 1) + ';';
+    if (own) st += '--mx:' + pc(m.x != null ? m.x : l.x * Wm / W, Wm) + ';--my:' + pc(m.y != null ? m.y : l.y * Hm / H, Hm) + ';--mw:' + pc(m.w != null ? m.w : l.w * Wm / W, Wm) + ';--mh:' + (k === 'text' ? 'auto' : pc(m.h != null ? m.h : (l.h || 0) * Hm / H, Hm)) + ';';
+    if (+l.rot) st += '--r:' + (+l.rot) + 'deg;';
+    var inner = '', a11y = '';
+    if (k === 'text') {
+      st += '--fs:' + cq(l.fs || 24, W) + ';' + (own ? '--mfs:' + cq(m.fs || Math.max(16, (l.fs || 24) * 0.6), Wm) + ';' : '') + '--lh:' + (+l.lh || 1.2) + ';';
+      var t = h(l.text || '').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+      inner = '<div class="ld-cv-in" style="font-weight:' + (+l.fw || 400) + ';text-align:' + (/^(center|right)$/.test(l.al) ? l.al : 'left') + ';' + (l.font === 'head' ? 'font-family:var(--f-head,inherit);' : '') + (ldCvColour(l.col) ? 'color:' + ldCvColour(l.col) + ';' : '') + '">' + t + '</div>';
+    } else if (k === 'image') {
+      inner = '<div class="ld-cv-in">' + (l.src ? '<img src="' + h(l.src) + '" alt="' + h(l.alt || '') + '" style="object-fit:' + (l.fit === 'contain' ? 'contain' : 'cover') + ';border-radius:' + cq(l.rad || 0, W) + '"/>' : _LD_PREVIEW ? '<div class="ld-it-ph" style="height:100%;min-height:0">Picture</div>' : '') + '</div>';
+    } else if (k === 'shape') {
+      var bw = Math.max(0, +l.sw || 0);
+      inner = '<div class="ld-cv-in" style="background:' + ldCvColour(l.fill, 'var(--accent)') + ';border-radius:' + (l.shape === 'ellipse' ? '50%' : cq(l.rad || 0, W)) + (bw ? ';border:' + cq(bw, W) + ' solid ' + ldCvColour(l.stroke, 'var(--ink)') : '') + '"></div>';
+      a11y = ' aria-hidden="true"';
+    } else if (k === 'button') {
+      var lk = ldLinkHref(l.link || '');
+      inner = '<div class="ld-cv-in"><a class="ld-btn' + (l.bst === 'outline' ? ' ld-btn-ghost' : '') + '" href="' + h(lk ? lk.href : '#') + '"' + (lk && lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(l.label || 'Button') + '</a></div>';
+    } else if (k === 'svg') {
+      inner = '<div class="ld-cv-in"' + (l.alt ? ' role="img" aria-label="' + h(l.alt) + '"' : ' aria-hidden="true"') + '>' + (l.svg || (_LD_PREVIEW ? '<div class="ld-it-ph" style="height:100%;min-height:0">SVG</div>' : '')) + '</div>';
+    }
+    if (l.link && k !== 'button') { var lk2 = ldLinkHref(l.link); if (lk2) inner = '<a class="ld-cv-a" href="' + h(lk2.href) + '"' + (lk2.ext ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>'; }
+    return '<div class="ld-cv-l k-' + k + (l.hideM ? ' m-hide' : '') + '" data-layer="' + h(l.id) + '" data-l="' + h(l.id) + '" style="' + st + '"' + a11y + '>' + inner + '</div>';
+  }).join('');
+  return '<div class="ld-cv' + (own ? ' has-m' : '') + '" data-cv="' + h(b.id) + '" data-h="' + H + '" data-hm="' + Hm + '" style="--cvar:' + W + '/' + H + ';--cvarm:' + Wm + '/' + Hm + '">' + body + '</div>';
+}
+var LD_CANVAS_CSS = '.ld-cv{position:relative;width:100%;aspect-ratio:var(--cvar);container-type:inline-size}.ld-cv-full{padding:0}.ld-narrow+.ld-cv{margin-top:36px}'
+  + '.ld-cv-l{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h)}.ld-cv-in{width:100%;height:100%;transform:rotate(var(--r,0deg))}.ld-cv-a{display:block;width:100%;height:100%;color:inherit;text-decoration:none}'
+  + '.ld-cv-l.k-text .ld-cv-in{height:auto;font-size:var(--fs);line-height:var(--lh,1.2);white-space:pre-wrap;overflow-wrap:break-word}'
+  + '.ld-cv-l.k-image img{display:block;width:100%;height:100%}.ld-cv-l.k-button .ld-cv-in{display:flex;align-items:center}.ld-cv-l.k-button .ld-btn{width:100%;height:100%;justify-content:center;display:inline-flex;align-items:center}'
+  + '.ld-cv-l.k-svg svg{display:block;width:100%;height:100%;overflow:visible}'
+  + '@media(max-width:' + LD_CV_BP + 'px){.ld-cv.has-m{aspect-ratio:var(--cvarm)}.ld-cv.has-m .ld-cv-l{left:var(--mx);top:var(--my);width:var(--mw);height:var(--mh)}.ld-cv.has-m .ld-cv-l.k-text .ld-cv-in{font-size:var(--mfs)}.ld-cv .ld-cv-l.m-hide{display:none}}';
+/** Runs in the editor's preview: select, drag, resize, snap, nudge and edit the canvas layers. */
+function ldCanvasEdit() {
+  var E = parent;
+  if (!E || !E.__ldCvSet || (E.__ldTextOnly && E.__ldTextOnly())) return;
+  var st = document.createElement('style');
+  st.textContent = '.ld-cv{outline:1px dashed rgba(139,147,255,.55);outline-offset:0}.ld-cv-l{cursor:move;touch-action:none}.ld-cv-l:hover{box-shadow:0 0 0 1px rgba(139,147,255,.8)}'
+    + '.ld-cv-l.cv-on{box-shadow:0 0 0 2px #8b93ff;z-index:999!important}.cv-h{position:absolute;width:11px;height:11px;background:#fff;border:2px solid #8b93ff;border-radius:2px;z-index:1000;touch-action:none}'
+    + '.cv-h.nw{left:-6px;top:-6px;cursor:nwse-resize}.cv-h.ne{right:-6px;top:-6px;cursor:nesw-resize}.cv-h.sw{left:-6px;bottom:-6px;cursor:nesw-resize}.cv-h.se{right:-6px;bottom:-6px;cursor:nwse-resize}.cv-h.e{right:-6px;top:calc(50% - 6px);cursor:ew-resize}'
+    + '.cv-g{position:absolute;background:#ff3d7f;z-index:1001;pointer-events:none}.cv-g.v{width:1px;top:0;bottom:0}.cv-g.h{height:1px;left:0;right:0}'
+    + '.cv-tag{position:absolute;left:0;top:-22px;font:600 10px system-ui,sans-serif;background:#8b93ff;color:#fff;padding:2px 6px;border-radius:3px;white-space:nowrap;pointer-events:none;z-index:1001}'
+    + '.ld-cv-l [contenteditable]{cursor:text;outline:none;box-shadow:0 0 0 2px #ffb84d}';
+  document.head.appendChild(st);
+  var cur = E.__ldCvCur ? E.__ldCvCur() : {};
+  document.querySelectorAll('.ld-cv').forEach(function(cv) {
+    var bid = cv.getAttribute('data-cv');
+    var phone = function() { return cv.classList.contains('has-m') && window.innerWidth <= 760; };
+    var AW = function() { return phone() ? 390 : 1200; }, AH = function() { return phone() ? +cv.getAttribute('data-hm') : +cv.getAttribute('data-h'); };
+    var sc = function() { return cv.clientWidth / AW(); };
+    var sel = null, editing = null;
+    var geo = function(el) { var s = sc(); return { x: el.offsetLeft / s, y: el.offsetTop / s, w: el.offsetWidth / s, h: el.offsetHeight / s }; };
+    var place = function(el, g, text) { var aw = AW(), ah = AH(); el.style.left = (g.x / aw * 100) + '%'; el.style.top = (g.y / ah * 100) + '%'; el.style.width = (g.w / aw * 100) + '%'; if (!text) el.style.height = (g.h / ah * 100) + '%'; };
+    var guides = [];
+    var clearG = function() { guides.forEach(function(g) { g.remove(); }); guides = []; };
+    var guide = function(dir, at) { var g = document.createElement('div'); g.className = 'cv-g ' + dir; if (dir === 'v') g.style.left = at * sc() + 'px'; else g.style.top = at * sc() + 'px'; cv.appendChild(g); guides.push(g); };
+    // Snap an edge (or the middle) to the artboard's edges and middle, and to the other layers'.
+    var snap = function(el, g, moving) {
+      var t = 7 / sc(), xs = [0, AW() / 2, AW()], ys = [0, AH() / 2, AH()];
+      cv.querySelectorAll('.ld-cv-l').forEach(function(o) { if (o === el || o.offsetParent === null) return; var q = geo(o); xs.push(q.x, q.x + q.w / 2, q.x + q.w); ys.push(q.y, q.y + q.h / 2, q.y + q.h); });
+      clearG();
+      var best = function(cands, list) { var r = null; cands.forEach(function(c) { list.forEach(function(v) { var d = v - c.v; if (Math.abs(d) <= t && (!r || Math.abs(d) < Math.abs(r.d))) r = { d: d, v: v, c: c }; }); }); return r; };
+      if (moving) {
+        var bx = best([{ v: g.x }, { v: g.x + g.w / 2 }, { v: g.x + g.w }], xs); if (bx) { g.x += bx.d; guide('v', bx.v); }
+        var by = best([{ v: g.y }, { v: g.y + g.h / 2 }, { v: g.y + g.h }], ys); if (by) { g.y += by.d; guide('h', by.v); }
+      } else {
+        var rx = best([{ v: g.x + g.w }], xs); if (rx) { g.w += rx.d; guide('v', rx.v); }
+        var ry = best([{ v: g.y + g.h }], ys); if (ry) { g.h += ry.d; guide('h', ry.v); }
+      }
+      return g;
+    };
+    var r1 = function(v) { return Math.round(v); };
+    var commit = function(el, g) { var t = el.classList.contains('k-text'), p = { x: r1(g.x), y: r1(g.y), w: Math.max(8, r1(g.w)) }; if (!t) p.h = Math.max(8, r1(g.h)); E.__ldCvSet(bid, el.getAttribute('data-l'), p, phone() ? 'm' : 'd'); };
+    var tag = function(el) { var tg = el.querySelector(':scope > .cv-tag'); if (!tg) { tg = document.createElement('div'); tg.className = 'cv-tag'; el.appendChild(tg); } var g = geo(el); tg.textContent = r1(g.x) + ', ' + r1(g.y) + '  ' + r1(g.w) + (el.classList.contains('k-text') ? '' : ' × ' + r1(g.h)) + (phone() ? '  (phone)' : ''); };
+    var select = function(el, tell) {
+      cv.querySelectorAll('.cv-on').forEach(function(x) { x.classList.remove('cv-on'); x.querySelectorAll(':scope > .cv-h, :scope > .cv-tag').forEach(function(hh) { hh.remove(); }); });
+      sel = el;
+      if (el) {
+        el.classList.add('cv-on');
+        (el.classList.contains('k-text') ? ['e'] : ['nw', 'ne', 'sw', 'se', 'e']).forEach(function(c) { var hd = document.createElement('div'); hd.className = 'cv-h ' + c; hd.setAttribute('data-c', c); el.appendChild(hd); });
+        tag(el);
+      }
+      if (tell && E.__ldCvSel) E.__ldCvSel(bid, el ? el.getAttribute('data-l') : null);
+    };
+    cv.addEventListener('pointerdown', function(e) {
+      if (editing) { if (!editing.contains(e.target)) editing.blur(); else return; }
+      var el = e.target.closest('.ld-cv-l');
+      if (!el || !cv.contains(el)) { select(null, true); return; }
+      e.preventDefault(); e.stopPropagation(); try { window.focus(); } catch (er) {}
+      if (sel !== el) select(el, true);
+      var hd = e.target.closest('.cv-h'), c = hd ? hd.getAttribute('data-c') : '', g0 = geo(el), x0 = e.clientX, y0 = e.clientY, moved = false, text = el.classList.contains('k-text'), ratio = g0.w / Math.max(1, g0.h);
+      el.setPointerCapture(e.pointerId);
+      var mv = function(ev) {
+        var s = sc(), dx = (ev.clientX - x0) / s, dy = (ev.clientY - y0) / s, g = { x: g0.x, y: g0.y, w: g0.w, h: g0.h };
+        if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 3) return;
+        moved = true;
+        if (!c) { g.x += dx; g.y += dy; g = snap(el, g, true); }
+        else {
+          if (/w/.test(c)) { g.x += dx; g.w -= dx; } if (/e/.test(c)) g.w += dx;
+          if (/n/.test(c)) { g.y += dy; g.h -= dy; } if (/s/.test(c)) g.h += dy;
+          if (ev.shiftKey && c.length === 2) { var nh = g.w / ratio; if (/n/.test(c)) g.y -= nh - g.h; g.h = nh; }
+          if (c === 'se' || c === 'e') g = snap(el, g, false); else clearG();
+          g.w = Math.max(8, g.w); g.h = Math.max(8, g.h);
+        }
+        if (ev.altKey) clearG();
+        place(el, g, text); tag(el); el._g = g;
+      };
+      var up = function() { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); clearG(); if (moved && el._g) commit(el, el._g); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    }, true);
+    // Double-click words to change them in place.
+    cv.addEventListener('dblclick', function(e) {
+      var el = e.target.closest('.ld-cv-l.k-text'); if (!el) return;
+      var t = el.querySelector('.ld-cv-in'); editing = t; t.setAttribute('contenteditable', 'plaintext-only'); if (t.contentEditable !== 'plaintext-only') t.setAttribute('contenteditable', 'true');
+      t.focus(); try { document.execCommand('selectAll', false, null); } catch (er) {}
+      t.addEventListener('blur', function once() { t.removeEventListener('blur', once); t.removeAttribute('contenteditable'); editing = null; E.__ldCvSet(bid, el.getAttribute('data-l'), { text: t.innerText.replace(/\n$/, '') }, 'd'); });
+    });
+    // Arrow keys nudge (Shift: 10px), Delete removes, Escape lets go.
+    document.addEventListener('keydown', function(e) {
+      if (!sel || editing || !cv.contains(sel) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      var d = e.shiftKey ? 10 : 1, k = e.key, g = geo(sel);
+      if (k === 'Escape') { select(null, true); return; }
+      if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); if (E.__ldCvDel) E.__ldCvDel(bid, sel.getAttribute('data-l')); return; }
+      if (!/^Arrow/.test(k)) return;
+      e.preventDefault();
+      if (k === 'ArrowLeft') g.x -= d; if (k === 'ArrowRight') g.x += d; if (k === 'ArrowUp') g.y -= d; if (k === 'ArrowDown') g.y += d;
+      place(sel, g, sel.classList.contains('k-text')); tag(sel);
+      clearTimeout(sel._nt); var el = sel; el._nt = setTimeout(function() { commit(el, g); }, 450);
+    });
+    if (cur && cur.b === bid && cur.l) { var re = cv.querySelector('[data-l="' + cur.l + '"]'); if (re) select(re, false); }
+  });
+}
+
+// ── The editor: the Canvas block's settings ──────────────────────────────────────────────────────────────
+function ldCvLayer(b) { b = b || ldBlock(); return b && LD_CVSEL ? (b.cv || []).filter(function(l) { return l.id === LD_CVSEL; })[0] || null : null; }
+function ldCanvasPanelHTML(b) {
+  var ls = b.cv || [], l = ldCvLayer(b), ph = !!b.cvMob && LD_CVMODE === 'm';
+  var kindOf = function(k) { return LD_CV_KINDS.filter(function(x) { return x[0] === k; })[0] || LD_CV_KINDS[0]; };
+  var nameOf = function(x) { return x.name || (x.kind === 'text' ? String(x.text || 'Text').split('\n')[0].slice(0, 28) : x.kind === 'button' ? x.label || 'Button' : kindOf(x.kind)[1]); };
+  var num = function(scope, k, v, label, unit) { return '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">' + label + '<span style="display:flex;align-items:center;gap:3px"><input type="number" data-s="' + scope + '" data-k="' + k + '" data-num="1" value="' + h(String(v == null ? '' : Math.round(v * 10) / 10)) + '" style="width:100%;min-width:0;padding:4px 5px"/>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>'; };
+  var col = function(k, v, label, opts) {
+    return '<div class="f"><label class="fl">' + label + '</label><div style="display:flex;gap:6px;align-items:center"><select data-s="cvl" data-k="' + k + '" data-re="1" style="flex:1">' + opts.map(function(o) { return '<option value="' + o[0] + '"' + ((/^#/.test(v || '') ? 'custom' : v || opts[0][0]) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
+      + (/^#/.test(v || '') || v === 'custom' ? '<input type="color" data-s="cvl" data-k="' + k + '" value="' + (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#1f4d3a') + '" style="width:34px;height:28px;padding:0"/>' : '') + '</div></div>';
+  };
+  var html = '</div><div class="rs"><div class="st">Canvas' + infoBtn('Place text, pictures, shapes, buttons and SVGs anywhere, like an artboard. In the preview: drag to move, pull the corners to resize (Shift keeps the shape), double-click words to change them, arrow keys nudge (Shift for 10px), Delete removes, Alt turns snapping off. Layers snap to the canvas edges and middle and to each other. The canvas is drawn 1200px wide and scales with the screen; give it its own phone layout to arrange it separately for phones.') + '</div>'
+    + ldRange('Height', 'cvH', +b.cvH || 600, 160, 2400, 10, 'px')
+    + ldSelect('Width', 'block', 'cvWide', b.cvWide || 'content', [['content', 'Lined up with the page'], ['full', 'Edge to edge']])
+    + '<div class="lr" style="margin-bottom:6px"><span class="ll">Own phone layout' + infoBtn('Off, phones show the canvas scaled down, which can make words small. On, arrange it again for a 390px-wide phone: switch the preview to Phone and drag there, or choose Phone below. It starts as the layers stacked in reading order.') + '</span><button class="tg' + (b.cvMob ? ' on' : '') + '" data-cv-mob="1"></button></div>'
+    + (b.cvMob ? ldRange('Phone height', 'cvHm', +b.cvHm || 700, 160, 4000, 10, 'px')
+      + '<div style="display:flex;gap:4px;margin-bottom:10px"><button class="btn ' + (ph ? 'btn-g' : '') + '" data-cv-mode="d" style="flex:1;font-size:11px' + (ph ? '' : ';background:var(--ink);color:var(--bg)') + '">' + lucideSVG('monitor', 11, 'currentColor') + ' Desktop</button><button class="btn ' + (ph ? '' : 'btn-g') + '" data-cv-mode="m" style="flex:1;font-size:11px' + (ph ? ';background:var(--ink);color:var(--bg)' : '') + '">' + lucideSVG('smartphone', 11, 'currentColor') + ' Phone</button></div>' : '')
+    + '<div class="f"><label class="fl">Add a layer</label><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">' + LD_CV_KINDS.map(function(k) { return '<button class="btn btn-g" data-cv-add="' + k[0] + '" title="Add ' + k[1].toLowerCase() + '" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;padding:6px 2px">' + lucideSVG(k[2], 14, 'currentColor') + k[1] + '</button>'; }).join('') + '</div></div>'
+    + '<div class="f"><label class="fl">Layers <span style="font-weight:400;color:var(--ghost)">(top first)</span></label>'
+    + (ls.length ? ls.map(function(x, i) { return { x: x, i: i }; }).reverse().map(function(o) {
+        var x = o.x, on = l && l.id === x.id;
+        return '<div data-cvl-sel="' + h(x.id) + '" style="display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:5px;cursor:pointer;margin-bottom:2px;' + (on ? 'background:var(--ink);color:var(--bg)' : 'border:1px solid var(--border)') + '">' + lucideSVG(kindOf(x.kind)[2], 12, 'currentColor')
+          + '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px">' + h(nameOf(x)) + (x.hideM ? ' <span style="opacity:.6">(not on phones)</span>' : '') + '</span>'
+          + '<button class="ib" data-cvl-z="' + h(x.id) + '" data-d="1" title="Bring forward"' + (o.i === ls.length - 1 ? ' disabled' : '') + '>' + lucideSVG('arrow-up', 11, 'currentColor') + '</button>'
+          + '<button class="ib" data-cvl-z="' + h(x.id) + '" data-d="-1" title="Send backward"' + (o.i === 0 ? ' disabled' : '') + '>' + lucideSVG('arrow-down', 11, 'currentColor') + '</button>'
+          + '<button class="ib" data-cvl-dup="' + h(x.id) + '" title="Duplicate">' + lucideSVG('copy', 11, 'currentColor') + '</button>'
+          + '<button class="ib d" data-cvl-del="' + h(x.id) + '" title="Delete">' + lucideSVG('x', 11, 'currentColor') + '</button></div>';
+      }).join('') : '<div style="font-size:11px;color:var(--ghost)">No layers yet.</div>') + '</div>';
+  if (l) {
+    var m = l.m || {}, sc = ph ? 'cvm' : 'cvl', G = ph ? { x: m.x, y: m.y, w: m.w, h: m.h } : l;
+    html += '</div><div class="rs"><div class="st">' + h(nameOf(l)) + (ph ? ' <span style="font-weight:400;color:var(--ghost)">on phones</span>' : '') + '</div>'
+      + ldField('Name (in this list)', 'cvl', 'name', l.name, nameOf(l))
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">' + num(sc, 'x', G.x, 'X', 'px') + num(sc, 'y', G.y, 'Y', 'px') + num(sc, 'w', G.w, 'Width', 'px')
+      + (l.kind === 'text' ? '' : num(sc, 'h', G.h, 'Height', 'px')) + (ph ? '' : num('cvl', 'rot', l.rot || 0, 'Rotate', '°')) + (l.kind === 'text' ? num(sc, 'fs', ph ? m.fs || Math.max(16, Math.round((l.fs || 24) * 0.6)) : l.fs || 24, 'Text size', 'px') : '') + '</div>'
+      + (b.cvMob ? '<div class="lr" style="margin-bottom:8px"><span class="ll">Hide on phones</span><button class="tg' + (l.hideM ? ' on' : '') + '" data-cvl-hide="1"></button></div>' : '');
+    if (l.kind === 'text') html += ldArea('Words', 'cvl', 'text', l.text, '', 3, '**bold** and *italic* work; Enter starts a new line. Or double-click the words in the preview.')
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldSelect('Font', 'cvl', 'font', l.font || 'body', [['head', 'Headings'], ['body', 'Body text']]) + ldSelect('Weight', 'cvl', 'fw', String(l.fw || 400), [['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold']]) + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldSelect('Line up', 'cvl', 'al', l.al || 'left', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]) + ldSelect('Line spacing', 'cvl', 'lh', String(l.lh || 1.2), [['1', 'Tight'], ['1.15', 'Snug'], ['1.3', 'Normal'], ['1.55', 'Loose']]) + '</div>'
+      + col('col', l.col, 'Colour', [['', 'As the section'], ['accent', 'Accent'], ['ink', 'Ink'], ['paper', 'Paper'], ['custom', 'Custom']]);
+    if (l.kind === 'image') html += ldImage('Picture', 'cvl', 'src', l.src) + ldField('Description (for screen readers)', 'cvl', 'alt', l.alt, '')
+      + ldSelect('Fit', 'cvl', 'fit', l.fit || 'cover', [['cover', 'Fill the box (crop)'], ['contain', 'Show it all']]) + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">' + num('cvl', 'rad', l.rad || 0, 'Corners', 'px') + '</div>';
+    if (l.kind === 'shape') html += ldSelect('Shape', 'cvl', 'shape', l.shape || 'rect', [['rect', 'Rectangle'], ['ellipse', 'Ellipse']])
+      + col('fill', l.fill, 'Fill', [['accent', 'Accent'], ['ink', 'Ink'], ['paper', 'Paper'], ['none', 'None'], ['custom', 'Custom']])
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">' + (l.shape === 'ellipse' ? '' : num('cvl', 'rad', l.rad || 0, 'Corners', 'px')) + num('cvl', 'sw', l.sw || 0, 'Outline', 'px') + '</div>'
+      + (+l.sw ? col('stroke', l.stroke, 'Outline colour', [['ink', 'Ink'], ['accent', 'Accent'], ['paper', 'Paper'], ['custom', 'Custom']]) : '');
+    if (l.kind === 'button') html += ldField('Label', 'cvl', 'label', l.label, 'Find out more') + ldField('Goes to', 'cvl', 'link', l.link, 'https://…, /about/ or #section')
+      + ldSelect('Style', 'cvl', 'bst', l.bst || 'fill', [['fill', 'Filled'], ['outline', 'Outline']]);
+    if (l.kind === 'svg') html += '<button class="btn btn-g btn-ic" data-cvl-svg="1" style="width:100%;justify-content:center;margin-bottom:10px">' + lucideSVG('pen-tool', 12, 'currentColor') + (l.svg ? 'Replace the SVG' : 'Import an SVG') + '</button>'
+      + ldField('Description (for screen readers)', 'cvl', 'alt', l.alt, 'Leave empty if decorative');
+    if (l.kind !== 'button') html += ldField('Link (optional)', 'cvl', 'link', l.link, 'https://…, /about/ or #section');
+  }
+  return html;
+}
+function ldCanvasBind(rp, b) {
+  var re = function(keep) { markDirty(); renderLandingEditor(); ldRefresh(keep); };
+  var mob = rp.querySelector('[data-cv-mob]'); if (mob) mob.onclick = function() { b.cvMob = !b.cvMob; if (b.cvMob && !(b.cv || []).some(function(x) { return x.m; })) ldCvStack(b); if (!b.cvMob) LD_CVMODE = 'd'; re(); };
+  rp.querySelectorAll('[data-cv-mode]').forEach(function(x) { x.onclick = function() { LD_CVMODE = x.dataset.cvMode; renderLandingEditor(); }; });
+  rp.querySelectorAll('[data-cv-add]').forEach(function(x) { x.onclick = function() { var l = ldCvNewLayer(x.dataset.cvAdd, b); (b.cv = b.cv || []).push(l); LD_CVSEL = l.id; re(); }; });
+  rp.querySelectorAll('[data-cvl-sel]').forEach(function(x) { x.onclick = function(e) { if (e.target.closest('button')) return; LD_CVSEL = x.dataset.cvlSel; renderLandingEditor(); ldRefresh(); }; });
+  var idx = function(id) { for (var i = 0; i < (b.cv || []).length; i++) if (b.cv[i].id === id) return i; return -1; };
+  rp.querySelectorAll('[data-cvl-z]').forEach(function(x) { x.onclick = function() { var i = idx(x.dataset.cvlZ), j = i + +x.dataset.d; if (i < 0 || j < 0 || j >= b.cv.length) return; b.cv.splice(j, 0, b.cv.splice(i, 1)[0]); re(); }; });
+  rp.querySelectorAll('[data-cvl-dup]').forEach(function(x) { x.onclick = function() { var i = idx(x.dataset.cvlDup); if (i < 0) return; var c = JSON.parse(JSON.stringify(b.cv[i])); c.id = 'cl' + Date.now().toString(36); c.x += 24; c.y += 24; if (c.name) c.name += ' copy'; b.cv.splice(i + 1, 0, c); LD_CVSEL = c.id; re(); }; });
+  rp.querySelectorAll('[data-cvl-del]').forEach(function(x) { x.onclick = function() { window.__ldCvDel(b.id, x.dataset.cvlDel); }; });
+  var hd = rp.querySelector('[data-cvl-hide]'); if (hd) hd.onclick = function() { var l = ldCvLayer(b); if (!l) return; l.hideM = !l.hideM; re(); };
+  var sv = rp.querySelector('[data-cvl-svg]'); if (sv) sv.onclick = function() {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = '.svg,image/svg+xml';
+    i.onchange = function() { var f = i.files[0], l = ldCvLayer(b); if (!f || !l) return; f.text().then(function(t) { var r = ldSvgClean(t, 'cv' + Math.random().toString(36).slice(2, 7)); l.svg = r.svg; l.h = Math.round(l.w * r.h / Math.max(1, r.w)); if (!l.name) l.name = f.name.replace(/\.svg$/i, ''); re(); }).catch(function(e) { alert(e.message || 'That SVG couldn’t be imported.'); }); };
+    i.click();
+  };
+}
+window.__ldCvCur = function() { return { b: LDSEL, l: LD_CVSEL }; };
+window.__ldCvSel = function(bid, lid) { var ch = LDSEL !== bid; LDSEL = bid; LD_CVSEL = lid; if (ch) renderLandingList(); renderLandingEditor(); };
+window.__ldCvSet = function(bid, lid, p, mode) {
+  if (TEXT_ONLY && !('text' in p)) return;
+  var b = ldFindBlock(bid), l = b && (b.cv || []).filter(function(x) { return x.id === lid; })[0]; if (!l) return;
+  if (mode === 'm' && !('text' in p)) l.m = Object.assign(l.m || {}, p); else Object.assign(l, p);
+  LDSEL = bid; LD_CVSEL = lid; markDirty(); renderLandingEditor(); ldRefresh();
+};
+window.__ldCvDel = function(bid, lid) {
+  var b = ldFindBlock(bid); if (!b || TEXT_ONLY) return;
+  b.cv = (b.cv || []).filter(function(x) { return x.id !== lid; });
+  (b.ix || []).forEach(function(x) { if (x.tgt === 'layer:' + lid) x.tgt = 'block'; });
+  if (LD_CVSEL === lid) LD_CVSEL = null; markDirty(); renderLandingEditor(); ldRefresh();
+};
+
+// ── The editor: the timeline inside an interaction ───────────────────────────────────────────────────────
+var LD_TLK = null, LD_TLPH = {};
+function ldTlHTML(b, x, i) {
+  var tl = x.tl || (x.tl = ldTlNew(+x.dur || 1200)), dur = +tl.dur || 1200, key = b.id + ':' + i, ph = Math.min(dur, LD_TLPH[key] || 0);
+  var S = LD_TLK && LD_TLK.b === b.id && LD_TLK.i === i && (tl.tracks[LD_TLK.tr] || [])[LD_TLK.k] ? LD_TLK : null;
+  var numf = function(f, v, label, unit) { return '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">' + label + '<span style="display:flex;align-items:center;gap:3px"><input type="number" data-tl-f="' + f + '" data-tl-i="' + i + '" value="' + h(String(v)) + '" style="width:100%;min-width:0;padding:4px 5px"/>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>'; };
+  var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 6px">'
+    + '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">Length<span style="display:flex;align-items:center;gap:3px"><input type="number" data-tl-dur="' + i + '" value="' + dur + '" step="100" style="width:100%;min-width:0;padding:4px 5px"/><span>ms</span></span></label>'
+    + '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">Repeat<select data-ix="' + i + '" data-ixk="rep" style="width:100%;min-width:0;padding:4px 5px">' + [['1', 'Once'], ['2', 'Twice'], ['3', '3 times'], ['inf', 'Forever (pause button)']].map(function(o) { return '<option value="' + o[0] + '"' + (String(x.rep || '1') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>'
+    + '<label style="font-size:11px;display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" data-tl-alt="' + i + '"' + (x.alt ? ' checked' : '') + '/> Back and forth (each repeat reverses)</label>'
+    + '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ib" data-tl-play="' + i + '" title="Play it in the preview">' + lucideSVG('play', 11, 'currentColor') + '</button>'
+    + '<input type="range" min="0" max="' + dur + '" step="10" value="' + ph + '" data-tl-ph="' + i + '" title="Drag to scrub through the preview" style="flex:1;margin:0"/><span data-tl-pht="' + i + '" style="font:10px ui-monospace,monospace;width:56px;text-align:right">' + ph + ' ms</span></div>';
+  LD_TL_TRACKS.forEach(function(T) {
+    var keys = tl.tracks[T[0]] || [];
+    html += '<div style="display:flex;align-items:center;gap:6px;height:24px"><span style="width:50px;font-size:10.5px;color:' + (keys.length ? 'var(--ink)' : 'var(--ghost)') + '">' + T[1] + '</span>'
+      + '<div data-tl-lane="' + i + ':' + T[0] + '" style="position:relative;flex:1;height:18px;border:1px solid var(--border);border-radius:3px;background:repeating-linear-gradient(90deg,var(--border) 0 1px,transparent 1px 10%)">'
+      + '<span data-tl-phl="' + i + '" style="position:absolute;top:-3px;bottom:-3px;width:1px;background:#ff3d7f;left:' + (ph / dur * 100) + '%;pointer-events:none"></span>'
+      + (keys.length > 1 ? '<span style="position:absolute;top:8px;height:1px;background:var(--ghost);left:' + (Math.min.apply(null, keys.map(function(k) { return k.t; })) / dur * 100) + '%;right:' + (100 - Math.max.apply(null, keys.map(function(k) { return k.t; })) / dur * 100) + '%"></span>' : '')
+      + keys.map(function(k, ki) { var on = S && S.tr === T[0] && S.k === ki; return '<i data-tl-k="' + i + ':' + T[0] + ':' + ki + '" title="' + k.t + ' ms" style="position:absolute;left:calc(' + (k.t / dur * 100) + '% - 6px);top:2px;width:11px;height:11px;transform:rotate(45deg);background:' + (on ? '#8b93ff' : 'var(--ink)') + ';border:2px solid ' + (on ? '#fff' : 'var(--paper)') + ';box-sizing:border-box;cursor:ew-resize;border-radius:2px;touch-action:none"></i>'; }).join('')
+      + '</div><button class="ib" data-tl-add="' + i + ':' + T[0] + '" title="Add a ' + T[1].toLowerCase() + ' keyframe at the playhead">' + lucideSVG('plus', 11, 'currentColor') + '</button></div>';
+  });
+  if (S) {
+    var k = tl.tracks[S.tr][S.k], last = S.k === tl.tracks[S.tr].length - 1, lab = (LD_TL_TRACKS.filter(function(t) { return t[0] === S.tr; })[0] || [])[1];
+    html += '<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px"><div style="display:flex;align-items:center;margin-bottom:6px"><span style="font-size:10.5px;font-weight:600;flex:1">' + h(lab) + ' keyframe</span><button class="ib d" data-tl-del="' + i + '" title="Delete this keyframe">' + lucideSVG('x', 11, 'currentColor') + '</button></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px">' + numf('t', k.t, 'At', 'ms')
+      + (S.tr === 'move' ? numf('v0', k.v[0], 'Across', 'px') + numf('v1', k.v[1], 'Down', 'px') : numf('v', k.v, lab, { scale: '%', rotate: '°', opacity: '%', blur: 'px' }[S.tr])) + '</div>'
+      + (last ? '' : '<div class="f" style="margin-bottom:4px"><label class="fl">Easing to the next keyframe</label><select data-tl-f="e" data-tl-i="' + i + '">' + LD_EASES.filter(function(e) { return e[0] !== 'custom'; }).map(function(o) { return '<option value="' + o[0] + '"' + ((k.e || 'out') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>') + '</div>';
+  } else html += '<div style="font-size:10.5px;color:var(--ghost);margin:6px 0 2px;line-height:1.5">Click a keyframe to change it; drag it along to retime it. + adds one at the playhead.</div>';
+  return html;
+}
+function ldTlBind(rp, b) {
+  var tlOf = function(i) { var x = (b.ix || [])[+i]; return x && x.tl; };
+  var scrub = function(i, t) { ldFrames().forEach(function(f) { try { f.contentWindow.__ldScrub && f.contentWindow.__ldScrub(b.id, +i, t); } catch (e) {} }); };
+  var rescrub = function(i) { setTimeout(function() { var t = LD_TLPH[b.id + ':' + i]; if (t != null) scrub(i, t); }, 900); };
+  var re = function(i) { markDirty(); renderLandingEditor(); ldRefresh(); if (i != null) rescrub(i); };
+  rp.querySelectorAll('[data-tl-dur]').forEach(function(inp) { inp.onchange = function() { var i = inp.dataset.tlDur, tl = tlOf(i), v = Math.max(100, Math.min(30000, Math.round(+inp.value || 0))); if (!tl || !v) return; var f = v / (+tl.dur || 1200); Object.keys(tl.tracks).forEach(function(tr) { tl.tracks[tr].forEach(function(k) { k.t = Math.round(k.t * f / 10) * 10; }); }); tl.dur = v; re(i); }; });
+  rp.querySelectorAll('[data-tl-alt]').forEach(function(c) { c.onchange = function() { var x = b.ix[+c.dataset.tlAlt]; x.alt = c.checked; markDirty(); ldRefresh(); }; });
+  rp.querySelectorAll('[data-tl-ph]').forEach(function(r) {
+    r.addEventListener('input', function() {
+      var i = r.dataset.tlPh, t = +r.value, tl = tlOf(i); LD_TLPH[b.id + ':' + i] = t;
+      var s = rp.querySelector('[data-tl-pht="' + i + '"]'); if (s) s.textContent = t + ' ms';
+      rp.querySelectorAll('[data-tl-phl="' + i + '"]').forEach(function(l) { l.style.left = (t / (+tl.dur || 1200) * 100) + '%'; });
+      scrub(i, t);
+    });
+  });
+  rp.querySelectorAll('[data-tl-play]').forEach(function(x) { x.onclick = function() { scrub(x.dataset.tlPlay, -1); }; });
+  rp.querySelectorAll('[data-tl-add]').forEach(function(x) {
+    x.onclick = function() {
+      var p = x.dataset.tlAdd.split(':'), i = p[0], tr = p[1], tl = tlOf(i); if (!tl) return;
+      var t = Math.min(+tl.dur, LD_TLPH[b.id + ':' + i] || 0), keys = tl.tracks[tr] || (tl.tracks[tr] = []);
+      var same = keys.filter(function(k) { return k.t === t; })[0], v = ldTlAt(keys, t); if (v == null) v = JSON.parse(JSON.stringify(LD_TL_REST[tr]));
+      var k = same || { t: t, v: v, e: 'out' }; if (!same) keys.push(k);
+      keys.sort(function(a, c) { return a.t - c.t; }); LD_TLK = { b: b.id, i: +i, tr: tr, k: keys.indexOf(k) }; re(i);
+    };
+  });
+  rp.querySelectorAll('[data-tl-k]').forEach(function(d) {
+    d.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+      var p = d.dataset.tlK.split(':'), i = +p[0], tr = p[1], tl = tlOf(i), keys = tl.tracks[tr], k = keys[+p[2]], lane = d.parentNode, r = lane.getBoundingClientRect(), x0 = e.clientX, moved = false, dur = +tl.dur || 1200;
+      d.setPointerCapture(e.pointerId);
+      var mv = function(ev) { if (!moved && Math.abs(ev.clientX - x0) < 3) return; moved = true; k.t = Math.max(0, Math.min(dur, Math.round((ev.clientX - r.left) / r.width * dur / 10) * 10)); d.style.left = 'calc(' + (k.t / dur * 100) + '% - 6px)'; d.title = k.t + ' ms'; };
+      var up = function() {
+        d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up);
+        keys.sort(function(a, c) { return a.t - c.t; }); LD_TLK = { b: b.id, i: i, tr: tr, k: keys.indexOf(k) }; LD_TLPH[b.id + ':' + i] = k.t;
+        if (moved) re(i); else { renderLandingEditor(); scrub(i, k.t); }
+      };
+      d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
+    });
+  });
+  rp.querySelectorAll('[data-tl-f]').forEach(function(inp) {
+    var ev = inp.tagName === 'SELECT' ? 'change' : 'input';
+    inp.addEventListener(ev, function() {
+      var i = +inp.dataset.tlI, tl = tlOf(i); if (!tl || !LD_TLK) return;
+      var keys = tl.tracks[LD_TLK.tr], k = keys && keys[LD_TLK.k]; if (!k) return;
+      var f = inp.dataset.tlF, v = f === 'e' ? inp.value : parseFloat(inp.value);
+      if (f !== 'e' && isNaN(v)) return;
+      if (f === 't') { k.t = Math.max(0, Math.min(+tl.dur, Math.round(v))); keys.sort(function(a, c) { return a.t - c.t; }); LD_TLK.k = keys.indexOf(k); }
+      else if (f === 'v0' || f === 'v1') k.v[f === 'v0' ? 0 : 1] = v; else if (f === 'v') k.v = v; else k.e = v;
+      markDirty(); ldRefresh(); rescrub(i);
+      if (f === 'e') renderLandingEditor();
+    });
+    if (inp.dataset.tlF === 't') inp.addEventListener('change', function() { renderLandingEditor(); });
+  });
+  rp.querySelectorAll('[data-tl-del]').forEach(function(x) {
+    x.onclick = function() { var i = +x.dataset.tlDel, tl = tlOf(i); if (!tl || !LD_TLK) return; var keys = tl.tracks[LD_TLK.tr]; keys.splice(LD_TLK.k, 1); if (!keys.length) delete tl.tracks[LD_TLK.tr]; LD_TLK = null; re(i); };
+  });
 }
 function ldBlockHTML(b) {
   // A custom background colour reads as a light or dark section, so cards, timelines and buttons follow it.
@@ -12133,6 +12583,10 @@ function ldBlockHTML(b) {
     inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + '<div class="ld-embed">' + em + '</div>'
       + (b.caption ? '<p class="ld-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '') + '</div>';
   }
+  else if (b.type === 'canvas') {
+    var cvx = ldCanvasHTML(b), cvt = head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '';
+    inner = b.cvWide === 'full' ? (cvt ? '<div class="ld-in">' + cvt + '</div>' : '') + '<div class="ld-cv-full">' + cvx + '</div>' : '<div class="ld-in">' + cvt + cvx + '</div>';
+  }
   else if (b.type === 'artwork') {
     var aw = Math.max(15, Math.min(100, +b.artW || 100)), acap = b.caption ? '<p class="ld-cap ld-art-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '';
     var awrap = '<div class="ld-art-w al-' + (b.align === 'left' ? 'l' : b.align === 'right' ? 'r' : 'c') + '" style="--aw:' + aw + '%">' + ldArtHTML(b) + acap + '</div>';
@@ -12164,7 +12618,7 @@ function buildLandingPreviewHTML() {
     + '#shell{height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#252524;color:#9a9590;font-size:12px;letter-spacing:.16em;text-transform:uppercase}#shell b{color:#f8f6f1;font-size:15px;letter-spacing:0;text-transform:none;font-weight:600}'
     + L.css + styleCSS(L.css) + '</style></head><body>' + L.html + (ldEnsure().story !== false ? '<div id="shell"><span>The map story continues here</span><b>' + h(ldStoryScenes().length + ' of ' + P.scenes.length + ' scenes') + '</b><small style="max-width:520px;text-align:center;letter-spacing:0;text-transform:none;font-size:12px;line-height:1.6;opacity:.8">' + h(ldStoryScenes().map(function(sc) { return sc.label || sc.title || ''; }).join(' · ')) + '</small></div>' : '') + L.foot
     + (TEXT_ONLY ? '<style>.ld-tb,.ld-sph,.ld-iw{display:none!important}</style>' : '')
-    + '<script>' + L.js + '<' + '/script><script>(' + ldPreviewTools.toString() + ')();(' + ldEditBars.toString() + ')();<' + '/script></body></html>';
+    + '<script>' + L.js + '<' + '/script><script>(' + ldPreviewTools.toString() + ')();(' + ldEditBars.toString() + ')();(' + ldCanvasEdit.toString() + ')();<' + '/script></body></html>';
 }
 /** Runs inside the landing preview: a tool bar on each block (drag to reorder, move, duplicate, delete),
  *  handles on its top and bottom edges for spacing, and one on the image of an image-and-text block for
@@ -12747,7 +13201,7 @@ function lbPillImage(m) {
   x.fill();
   m.addImage('lb-pill', x.getImageData(0, 0, 24, 24), { sdf: true, stretchX: [[6, 18]], stretchY: [[6, 18]], content: [6, 6, 18, 18], pixelRatio: 1 });
 }
-function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : ldBlock(); }
+function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : s === 'cvl' ? ldCvLayer() : s === 'cvm' ? (function() { var l = ldCvLayer(); return l ? (l.m || (l.m = {})) : null; })() : ldBlock(); }
 
 function renderLandingList() {
   var L = ldEnsure(), box = el('ld-list');
@@ -13183,6 +13637,7 @@ function renderLandingEditor() {
     if (b.type === 'logos') html += ldSelect('Logos shown', 'block', 'logoTone', b.logoTone || 'grey', [['grey', 'In grey, colour on hover'], ['colour', 'In colour']]) + ldRange('Logo height', 'logoH', +b.logoH || 48, 24, 120, 2, 'px');
     if (b.type === 'buttons') html += ldSelect('Line up', 'block', 'align', b.align || 'left', [['left', 'Left'], ['center', 'Centre']]);
     if (b.type === 'artwork') html += ldArtPanelHTML(b);
+    if (b.type === 'canvas') html += ldCanvasPanelHTML(b);
     if (b.type === 'embed') html += ldArea('Embed code or web address', 'block', 'code', b.code, '<iframe src="…"></iframe>  or  https://…', 4, 'Paste the embed code a service gives you (a Google Form, a calendar, a booking page, a survey) or its web address. Code with scripts runs only on the published site.')
       + ldRange('Height', 'embedH', +b.embedH || 480, 160, 1200, 10, 'px') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
     if (b.type === 'cards') {
@@ -13233,7 +13688,7 @@ function renderLandingEditor() {
   rp.querySelectorAll('[data-ld-pw]').forEach(function(bt) {
     bt.onclick = function() { var pg = ldPage(); if (!pg) return; if (pg.password != null && pg.password !== false) { delete pg.password; delete pg.pwSalt; } else pg.password = ''; markDirty(); renderLandingEditor(); renderLandingList(); };
   });
-  (function() { var bk = ldBlock(); if (!bk || LDSEL !== bk.id) return; if (el('ld-art-svg')) ldArtBind(rp, bk); if (rp.querySelector('[data-ix-add]')) ldMotionBind(rp, bk); })();
+  (function() { var bk = ldBlock(); if (!bk || LDSEL !== bk.id) return; if (el('ld-art-svg')) ldArtBind(rp, bk); if (rp.querySelector('[data-cv-add]')) ldCanvasBind(rp, bk); if (rp.querySelector('[data-ix-add]')) ldMotionBind(rp, bk); })();
   rp.querySelectorAll('[data-ld-share]').forEach(function(bt) {
     bt.onclick = function() { var bb = ldBlock(); if (!bb) return; if (bt.dataset.ldShare === 'on') bb.syncId = 'sy' + Date.now().toString(36); else delete bb.syncId; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
   });

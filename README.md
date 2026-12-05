@@ -224,6 +224,27 @@ pages, with any easing, using the browser's View Transitions (Chrome, Edge and S
 Push and slide go back the other way. Give a part the same Smart Animate name on two pages and it glides from one place
 and size to the other. People who ask their device for less motion get none of it.
 
+**Timeline (Motion, Do: Timeline (keyframes)).** An After Effects-style keyframe timeline on any interaction. It has
+tracks for Move, Scale, Rotate, Opacity and Blur. Add a keyframe with + at the playhead, drag keyframes along the track,
+and click one to type its exact time and value and choose the easing to the next keyframe (eases or springs).
+Drag the playhead to scrub the preview, or press play. It can repeat a set number of times or forever (with a
+pause button), and back and forth. A track with a single keyframe holds that value. The timeline plays with the
+browser's own animation engine, so the published page loads no extra script.
+
+**Canvas (free layout) block.** A section where text, pictures, shapes, buttons and SVGs sit anywhere, as on an
+Illustrator artboard. The artboard is 1200 wide and can sit lined up with the page or run edge to edge. In the preview:
+- drag a layer to move it; it snaps to the edges and middles of the artboard and of other layers, and Alt turns
+  snapping off;
+- drag the corner handles to resize, and hold Shift to keep the shape;
+- double-click words to change them;
+- arrow keys nudge (Shift for 10px), Delete removes, and Escape lets go.
+
+The panel lists the layers (top first) to reorder, duplicate or delete. It also sets exact position, size, rotation,
+colours and links. Text sizes scale with the artboard. On phones the layers stack in reading order by default; turn
+on Own phone layout to arrange a separate 390-wide phone artboard. You can also hide layers on phones. Motion can
+target each layer, or play them one by one. Site check flags an empty canvas, a picture layer without a picture, a
+picture without a description, and text that would shrink below 12px on phones.
+
 **Accessibility (Site check).** Adds checks marked as accessibility: text and white-on-accent colour contrast against
 the 4.5:1 minimum (also for gradients, lightly darkened pictures behind words and an accent announcement bar), buttons
 that only say "Read more" or "Click here", headings in the text that skip a level, lists of cards without a heading,
