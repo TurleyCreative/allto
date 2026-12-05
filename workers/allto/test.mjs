@@ -528,7 +528,7 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
 
   const env = { ...base, CF_PAGES_TOKEN: 'cf-test', CF_ACCOUNT_ID: 'acc1' };
   boss = await as('boss@turley.co.uk', env); const bob = await as('bob@turley.co.uk', env);
-  let deployedRedirects = false;
+  let deployedRedirects = false; const branches = [], workers = [], patches = [];
   const calls = [], stored = new Set(['already']), projects = {}, domains = {};
   const realFetch = globalThis.fetch;
   const ok = (result) => new Response(JSON.stringify({ success: true, result }), { headers: { 'Content-Type': 'application/json' } });
@@ -538,6 +538,7 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
     const p = url.slice('https://api.cloudflare.com/client/v4'.length), auth = (init.headers || {}).Authorization;
     calls.push((init.method || 'GET') + ' ' + p);
     let mm;
+    if ((mm = p.match(/^\/accounts\/acc1\/pages\/projects\/([^/]+)$/)) && init.method === 'PATCH') { patches.push(JSON.parse(init.body)); return ok(projects[mm[1]]); }
     if ((mm = p.match(/^\/accounts\/acc1\/pages\/projects\/([^/]+)$/)) && (init.method || 'GET') === 'GET')
       return projects[mm[1]] ? ok(projects[mm[1]]) : new Response(JSON.stringify({ success: false, errors: [{ code: 8000007, message: 'Project not found' }] }), { status: 404 });
     if (p === '/accounts/acc1/pages/projects' && init.method === 'POST') { const b = JSON.parse(init.body); assert.equal(auth, 'Bearer cf-test'); projects[b.name] = { name: b.name, subdomain: b.name + '.pages.dev' }; return ok(projects[b.name]); }
@@ -552,7 +553,7 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
       return new Response(JSON.stringify({ data: { viewer: { accounts: [{ total: [row(12, 5)], days: [row(12, 5, { date: '2026-12-01' })], pages: [row(8, 4, { requestPath: '/' }), row(4, 1, { requestPath: '/faq/' })], refs: [], countries: [row(12, 5, { countryName: 'GB' })], devices: [] }] } } }), { headers: { 'Content-Type': 'application/json' } });
     }
     if ((mm = p.match(/\/projects\/([^/]+)\/deployments$/))) { const man = JSON.parse(init.body.get('manifest'));
-      if (init.body.get('_redirects')) { assert.equal(await init.body.get('_redirects').text(), '/old /faq/ 301'); assert.ok(!man['/_redirects']); deployedRedirects = true; } assert.equal(init.body.get('branch'), 'main'); Object.values(man).forEach((hh) => assert.ok(stored.has(hh))); return ok({ id: 'dep1', url: 'https://abc.' + mm[1] + '.pages.dev', manifest: man }); }
+      if (init.body.get('_redirects')) { assert.equal(await init.body.get('_redirects').text(), '/old /faq/ 301'); assert.ok(!man['/_redirects']); deployedRedirects = true; } branches.push(init.body.get('branch')); if (init.body.get('_worker.js')) workers.push(await init.body.get('_worker.js').text()); assert.ok(!man['/_worker.js']); Object.values(man).forEach((hh) => assert.ok(stored.has(hh))); return ok({ id: 'dep1', url: 'https://abc.' + mm[1] + '.pages.dev', manifest: man }); }
     if ((mm = p.match(/\/projects\/([^/]+)\/domains$/))) {
       if (init.method === 'POST') { (domains[mm[1]] = domains[mm[1]] || []).push({ name: JSON.parse(init.body).name, status: 'pending' }); return ok({}); }
       return ok(domains[mm[1]] || []);
@@ -591,6 +592,43 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
     assert.equal((await bob('/projects/publish/other/stats')).status, 404);
     // the token never comes back in an answer
     assert.ok(!JSON.stringify(j).includes('cf-test'));
+    assert.deepEqual(branches, ['main']);
+
+    // a preview for the client, with the comments store bound and the little script deployed with it
+    const wjs = { path: '_worker.js', type: 'application/javascript', b64: b64('export default { fetch() {} }') };
+    assert.equal((await post(bob, '/projects/publish/riverside/preview', { files })).status, 403);
+    j = await (await post(boss, '/projects/publish/riverside/preview', { name: 'Riverside', files: files.concat([wjs]) })).json();
+    assert.equal(j.url, 'https://preview.allto-riverside.pages.dev');
+    assert.deepEqual(branches, ['main', 'preview']);
+    assert.equal(workers[0], 'export default { fetch() {} }');
+    assert.deepEqual(patches[0].deployment_configs.preview.r2_buckets.COMMENTS, { name: 'allto-projects' });
+    // comments left there: anyone on the team reads and resolves them
+    await env.PROJECTS.put('comments/riverside/1764930000000-abcd.json', JSON.stringify({ at: '2026-12-05T10:00:00Z', name: 'Client', text: 'Bigger map please', page: '/', block: 'ld-lb1' }));
+    j = await (await bob('/projects/publish/riverside/comments')).json();
+    assert.deepEqual(j.comments.map((c) => [c.id, c.text]), [['1764930000000-abcd', 'Bigger map please']]);
+    assert.equal((await bob('/projects/publish/riverside/comments/..%2Fpub%2Friverside', { method: 'DELETE' })).status, 404);
+    assert.equal((await bob('/projects/publish/riverside/comments/1764930000000-abcd', { method: 'DELETE' })).status, 200);
+    assert.equal((await (await bob('/projects/publish/riverside/comments')).json()).comments.length, 0);
+
+    // publish later: kept until it's due, then the cron publishes it
+    const { runSchedules } = await import('./src/publish.js');
+    assert.equal((await post(boss, '/projects/publish/riverside/schedule', { at: new Date(Date.now() + 1000).toISOString(), files })).status, 400);
+    assert.equal((await post(bob, '/projects/publish/riverside/schedule', { at: new Date(Date.now() + 3600e3).toISOString(), files })).status, 403);
+    const at = new Date(Date.now() + 3600e3).toISOString();
+    j = await (await post(boss, '/projects/publish/riverside/schedule', { at, name: 'Riverside v2', files })).json();
+    assert.equal(j.schedule.at, at);
+    j = await (await bob('/projects/publish/riverside')).json();
+    assert.deepEqual([j.schedule.at, j.schedule.by], [at, 'boss@turley.co.uk']);
+    assert.deepEqual(await runSchedules(env), [], 'not due yet');
+    const done = await runSchedules(env, Date.now() + 3601e3);
+    assert.deepEqual(done, [{ site: 'riverside', ok: true }]);
+    assert.deepEqual(branches, ['main', 'preview', 'main']);
+    j = await (await bob('/projects/publish/riverside')).json();
+    assert.deepEqual([j.schedule, j.record.name, j.record.scheduled], [null, 'Riverside v2', at]);
+    // cancelled
+    await post(boss, '/projects/publish/riverside/schedule', { at, files });
+    assert.equal((await boss('/projects/publish/riverside/schedule', { method: 'DELETE' })).status, 200);
+    assert.equal((await (await bob('/projects/publish/riverside')).json()).schedule, null);
   } finally { globalThis.fetch = realFetch; }
 });
 

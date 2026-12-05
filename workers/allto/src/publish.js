@@ -9,6 +9,18 @@
  *   POST   /projects/publish/<site>/domain         → { name }: add a domain (the CNAME to set comes back)
  *   DELETE /projects/publish/<site>/domain/<name>  → take a domain off
  *   GET    /projects/publish/<site>/stats          → visits from Cloudflare Web Analytics (last 30 days, or ?days=)
+ *   POST   /projects/publish/<site>/preview        → { name, files }: deploy to the preview address (preview.<project>.pages.dev)
+ *   GET    /projects/publish/<site>/comments       → comments left on the preview: { comments: [...] }
+ *   DELETE /projects/publish/<site>/comments/<id>  → resolve (remove) one
+ *   POST   /projects/publish/<site>/schedule       → { at, name, files }: publish these files at that time
+ *   DELETE /projects/publish/<site>/schedule       → cancel it
+ *
+ * Scheduled publishing: the files wait in R2 at pubsched/<site>.json; the Worker's cron (every 10 minutes,
+ * wrangler.toml) publishes any that are due (runSchedules). The site's GET says what's scheduled, and any failure.
+ *
+ * Password pages and preview comments: the editor adds a small _worker.js (and _routes.json, so it only runs for those
+ * addresses) to the files. Comments are written by that script to R2 at comments/<site>/, through a binding (COMMENTS)
+ * this Worker sets on the Pages project's preview deployments; the bucket's name is the PROJECTS_BUCKET variable.
  *
  * Analytics: making the project also makes (once) a Cloudflare Web Analytics site for it and returns its token, which
  * the editor puts in the published pages (cookie-free, so no consent banner is needed for it). Kept in R2 at
@@ -31,8 +43,9 @@ import { bytesToHex } from '@noble/hashes/utils';
 const API = 'https://api.cloudflare.com/client/v4';
 const SITE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const DOMAIN = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
-const PATH = /^(?:(?:[a-z0-9][a-z0-9._-]{0,80}\/){0,3}[a-z0-9][a-z0-9._-]{0,80}|_redirects|_headers)$/;
-const SPECIAL = { _redirects: 1, _headers: 1 };
+const PATH = /^(?:(?:[a-z0-9][a-z0-9._-]{0,80}\/){0,3}[a-z0-9][a-z0-9._-]{0,80}|_redirects|_headers|_worker\.js|_routes\.json)$/;
+const SPECIAL = { _redirects: 1, _headers: 1, '_worker.js': 1, '_routes.json': 1 };
+const SPECIAL_TYPE = { '_worker.js': 'application/javascript+module', '_routes.json': 'application/json' };
 const TYPES = { 'text/html': 1, 'text/plain': 1, 'text/css': 1, 'application/javascript': 1, 'application/json': 1, 'application/xml': 1, 'image/jpeg': 1, 'image/png': 1, 'image/webp': 1, 'image/gif': 1, 'image/svg+xml': 1, 'image/x-icon': 1, 'application/pdf': 1, 'font/woff2': 1 };
 const MAX_FILE = 25 * 1024 * 1024; // Pages' limit for one file
 const BUCKET = 30 * 1024 * 1024; // base64 bytes per upload request
@@ -107,11 +120,65 @@ async function statsFor(env, tag, days) {
   return { days, views: t.count || 0, visits: (t.sum || {}).visits || 0, byDay: rows('days', 'date'), pages: rows('pages', 'requestPath'), refs: rows('refs', 'refererHost'), countries: rows('countries', 'countryName'), devices: rows('devices', 'deviceType') };
 }
 
+/** The files sent to publish: null when they're fine, or the reply saying what's wrong. */
+function badFiles(body, json, h) {
+  if (!body || !Array.isArray(body.files) || !body.files.length) return json({ error: 'Send { name, files: [{ path, type, b64 }] }.' }, 400, h);
+  const seen = new Set();
+  for (const f of body.files) {
+    if (!f || typeof f.b64 !== 'string' || !PATH.test(f.path || '') || seen.has(f.path)) return json({ error: `Not a file that can be published: ${String(f && f.path).slice(0, 80)}` }, 400, h);
+    if (!TYPES[f.type]) return json({ error: `Files of type ${String(f.type).slice(0, 40)} can’t be published.` }, 400, h);
+    if (f.b64.length * 0.75 > MAX_FILE) return json({ error: `${f.path} is over 25 MB: use smaller images.` }, 413, h);
+    seen.add(f.path);
+  }
+  if (!seen.has('index.html')) return json({ error: 'The site needs an index.html.' }, 400, h);
+  return null;
+}
+/** Give the project's preview deployments the comments store (R2, under comments/<site>/). */
+async function previewBindings(env, name) {
+  const bucket = env.PROJECTS_BUCKET || 'allto-projects';
+  await cf(env, `/accounts/${acct(env)}/pages/projects/${name}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deployment_configs: { preview: { r2_buckets: { COMMENTS: { name: bucket } } } } }) });
+}
+const COMMENT_ID = /^[0-9]{13}-[a-z0-9]{4,12}$/;
+async function commentsOf(env, site) {
+  const objs = await env.PROJECTS.list({ prefix: `comments/${site}/`, limit: 500 });
+  const out = await Promise.all((objs.objects || []).map(async (o) => { const b = await env.PROJECTS.get(o.key); const c = b ? await b.json().catch(() => null) : null; return c ? { ...c, id: o.key.slice(`comments/${site}/`.length, -5) } : null; }));
+  return out.filter(Boolean).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+async function schedOf(env, site) {
+  const o = await env.PROJECTS.head(`pubsched/${site}.json`);
+  const f = await env.PROJECTS.get(`pubschedfail/${site}.json`);
+  return { schedule: o ? { at: o.customMetadata.at, by: o.customMetadata.by, name: o.customMetadata.name } : null, scheduleFailed: f ? await f.json().catch(() => null) : null };
+}
+/** The cron: publish every scheduled site whose time has come. */
+export async function runSchedules(env, now = Date.now()) {
+  if (!env.PROJECTS || !env.CF_PAGES_TOKEN) return [];
+  const objs = await env.PROJECTS.list({ prefix: 'pubsched/', include: ['customMetadata'] });
+  const done = [];
+  for (const o of objs.objects || []) {
+    const m = o.customMetadata || {}, site = o.key.slice(9, -5);
+    if (!SITE.test(site) || !(Date.parse(m.at) <= now)) continue;
+    const name = projectName(site);
+    try {
+      const body = await (await env.PROJECTS.get(o.key)).json();
+      const p = await ensureProject(env, name);
+      const d = await deploy(env, name, body.files);
+      await writeRec(env, { site, name: String(body.name || site).slice(0, 120), project: name, subdomain: p.subdomain, by: m.by || '', at: new Date(now).toISOString(), deployment: d && d.id, files: body.files.length, scheduled: m.at });
+      await env.PROJECTS.delete(`pubschedfail/${site}.json`);
+      done.push({ site, ok: true });
+    } catch (e) {
+      await env.PROJECTS.put(`pubschedfail/${site}.json`, JSON.stringify({ at: m.at, tried: new Date(now).toISOString(), error: e.message || 'Publishing failed.' }), { httpMetadata: { contentType: 'application/json' } });
+      done.push({ site, ok: false, error: e.message });
+    }
+    await env.PROJECTS.delete(o.key);
+  }
+  return done;
+}
+
 async function readRec(env, site) { const o = await env.PROJECTS.get(`pub/${site}.json`); return o ? o.json().catch(() => null) : null; }
 async function writeRec(env, rec) { await env.PROJECTS.put(`pub/${rec.site}.json`, JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' }, customMetadata: { name: rec.name || '', by: rec.by || '', at: rec.at || '' } }); }
 
 /** Upload the files and deploy them as the project's production site. files: [{ path, type, b64 }]. */
-export async function deploy(env, name, files) {
+export async function deploy(env, name, files, branch = 'main') {
   const special = files.filter((f) => SPECIAL[f.path]);
   const list = files.filter((f) => !SPECIAL[f.path]).map((f) => ({ ...f, hash: pagesHash(f.b64, f.path) }));
   let jwt = (await cf(env, `/accounts/${acct(env)}/pages/projects/${name}/upload-token`)).jwt;
@@ -131,8 +198,8 @@ export async function deploy(env, name, files) {
   await asJwt('/pages/assets/upsert-hashes', { hashes: list.map((f) => f.hash) }).catch(() => {});
   const form = new FormData();
   form.append('manifest', JSON.stringify(Object.fromEntries(list.map((f) => ['/' + f.path, f.hash]))));
-  form.append('branch', 'main');
-  for (const f of special) form.append(f.path, new Blob([Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0))], { type: 'text/plain' }), f.path);
+  form.append('branch', branch);
+  for (const f of special) form.append(f.path, new Blob([Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0))], { type: SPECIAL_TYPE[f.path] || 'text/plain' }), f.path);
   return cf(env, `/accounts/${acct(env)}/pages/projects/${name}/deployments`, { method: 'POST', body: form });
 }
 
@@ -150,16 +217,16 @@ export async function publishRoutes(request, env, { path, email, role, json, h }
     const sites = (objs.objects || []).map((o) => ({ site: o.key.slice(4, -5), ...(o.customMetadata || {}) }));
     return json({ ready, canPublish, sites }, 200, h);
   }
-  const m = path.match(/^\/projects\/publish\/([^/]+)(?:\/(project|domain|stats)(?:\/([^/]+))?)?$/);
+  const m = path.match(/^\/projects\/publish\/([^/]+)(?:\/(project|domain|stats|preview|comments|schedule)(?:\/([^/]+))?)?$/);
   if (!m || !SITE.test(m[1])) return json({ error: 'Not found' }, 404, h);
   const site = m[1], name = projectName(site);
 
   if (!m[2] && method === 'GET') {
-    const rec = await readRec(env, site);
-    if (!ready) return json({ ready, canPublish, site, project: rec, domains: [] }, 200, h);
+    const rec = await readRec(env, site), sch = await schedOf(env, site);
+    if (!ready) return json({ ready, canPublish, site, project: rec, domains: [], ...sch }, 200, h);
     try {
       const p = await getProject(env, name);
-      return json({ ready, canPublish, site, record: rec, project: p ? { name: p.name, subdomain: p.subdomain } : null, domains: p ? await domainsOf(env, name) : [] }, 200, h);
+      return json({ ready, canPublish, site, record: rec, project: p ? { name: p.name, subdomain: p.subdomain } : null, domains: p ? await domainsOf(env, name) : [], ...sch }, 200, h);
     } catch (e) { return fail(e); }
   }
   if (!ready) return notReady();
@@ -169,6 +236,12 @@ export async function publishRoutes(request, env, { path, email, role, json, h }
     const days = Math.max(1, Math.min(90, parseInt(new URL(request.url).searchParams.get('days'), 10) || 30));
     try { return json(await statsFor(env, r.tag, days), 200, h); } catch (e) { return fail(e); }
   }
+  // Comments from the preview: anyone on the team can read and resolve them.
+  if (m[2] === 'comments') {
+    if (method === 'GET' && !m[3]) return json({ comments: await commentsOf(env, site) }, 200, h);
+    if (method === 'DELETE' && m[3] && COMMENT_ID.test(m[3])) { await env.PROJECTS.delete(`comments/${site}/${m[3]}.json`); return json({ ok: true }, 200, h); }
+    return json({ error: 'Not found' }, 404, h);
+  }
   if (!canPublish) return cannot();
 
   try {
@@ -177,17 +250,32 @@ export async function publishRoutes(request, env, { path, email, role, json, h }
       const want = new URL(request.url).searchParams.get('analytics') !== '0';
       return json({ project: { name: p.name, subdomain: p.subdomain }, domains: await domainsOf(env, name), analytics: want ? await analyticsFor(env, site, p.subdomain) : null }, 200, h);
     }
+    if (m[2] === 'preview' && method === 'POST' && !m[3]) {
+      const body = await request.json().catch(() => null), bad = badFiles(body, json, h);
+      if (bad) return bad;
+      const p = await ensureProject(env, name);
+      let note = '';
+      try { await previewBindings(env, name); } catch (e) { note = `Comments may not save: ${e.message}`; }
+      const d = await deploy(env, name, body.files, 'preview');
+      const rec = { at: new Date().toISOString(), by: email, url: `https://preview.${p.subdomain}`, deployment: d && d.id };
+      await env.PROJECTS.put(`pubprev/${site}.json`, JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' } });
+      return json({ ok: true, url: rec.url, deployment: d && d.url, note, record: rec }, 200, h);
+    }
+    if (m[2] === 'schedule' && !m[3]) {
+      if (method === 'DELETE') { await env.PROJECTS.delete(`pubsched/${site}.json`); await env.PROJECTS.delete(`pubschedfail/${site}.json`); return json({ ok: true, schedule: null }, 200, h); }
+      if (method !== 'POST') return json({ error: 'Use POST or DELETE' }, 405, h);
+      const body = await request.json().catch(() => null), bad = badFiles(body, json, h);
+      if (bad) return bad;
+      const at = Date.parse(body.at || '');
+      if (!(at > Date.now() + 60_000) || at > Date.now() + 366 * 864e5) return json({ error: 'Choose a time from a few minutes from now up to a year ahead.' }, 400, h);
+      const iso = new Date(at).toISOString(), nm = String(body.name || site).slice(0, 120);
+      await env.PROJECTS.put(`pubsched/${site}.json`, JSON.stringify({ name: nm, files: body.files }), { httpMetadata: { contentType: 'application/json' }, customMetadata: { at: iso, by: email || '', name: nm } });
+      await env.PROJECTS.delete(`pubschedfail/${site}.json`);
+      return json({ ok: true, schedule: { at: iso, by: email || '', name: nm } }, 200, h);
+    }
     if (!m[2] && method === 'POST') {
-      const body = await request.json().catch(() => null);
-      if (!body || !Array.isArray(body.files) || !body.files.length) return json({ error: 'Send { name, files: [{ path, type, b64 }] }.' }, 400, h);
-      const seen = new Set();
-      for (const f of body.files) {
-        if (!f || typeof f.b64 !== 'string' || !PATH.test(f.path || '') || seen.has(f.path)) return json({ error: `Not a file that can be published: ${String(f && f.path).slice(0, 80)}` }, 400, h);
-        if (!TYPES[f.type]) return json({ error: `Files of type ${String(f.type).slice(0, 40)} can’t be published.` }, 400, h);
-        if (f.b64.length * 0.75 > MAX_FILE) return json({ error: `${f.path} is over 25 MB: use smaller images.` }, 413, h);
-        seen.add(f.path);
-      }
-      if (!seen.has('index.html')) return json({ error: 'The site needs an index.html.' }, 400, h);
+      const body = await request.json().catch(() => null), bad = badFiles(body, json, h);
+      if (bad) return bad;
       const p = await ensureProject(env, name);
       const d = await deploy(env, name, body.files);
       const rec = { site, name: String(body.name || site).slice(0, 120), project: name, subdomain: p.subdomain, by: email, at: new Date().toISOString(), deployment: d && d.id, files: body.files.length };

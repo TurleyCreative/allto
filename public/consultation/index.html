@@ -9509,9 +9509,11 @@ function buildLanding(preview) {
             + '<main>' + ldBlocksHTML(pg.blocks) + '</main>'
             + '<div class="ld-post-back"><div class="ld-in"><a href="#/' + (back ? h(ldPagePath(back)) : '') + '">' + lucideSVG('arrow-left', 16, 'currentColor') + h(back ? back.title : 'Home') + '</a></div></div></div>';
         }
-        return '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden><section class="ld-ptop"><div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
+        // A page with a password: marked, so the published site can leave its content out of every other page's file.
+        var lk = pg.password ? h(pg.id) : '';
+        return ldLockWrap(lk, '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden><section class="ld-ptop"><div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
           + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.intro ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|intro', 1) + '>' + ldFmt(pg.intro) + '</div>' : '') + '</div></section>'
-          + '<main>' + ldBlocksHTML(pg.blocks) + '</main></div>';
+          + '<main>' + ldBlocksHTML(pg.blocks) + '</main></div>');
       }).join('')
     // Page not found: shown for an address the site doesn't have (404.html when published).
     + '<div class="ld-page" id="pg-404" data-title="' + h((L.nfTitle || 'Page not found') + ' · ' + (P.seoTitle || P.name || 'Consultation')) + '" hidden><section class="ld-ptop ld-nf"><div class="ld-in">'
@@ -9771,6 +9773,8 @@ function buildLanding(preview) {
     var curPage = null, se0 = document.scrollingElement || document.documentElement;
     var home0 = window.__ldHome || { t: document.title, d: (document.querySelector('meta[name="description"]') || {}).content || '' };
     var showPage = function(id, keep) {
+      // A password page shows a stand-in in other pages' files: load its own address, which asks for the password.
+      if (CLEAN && id) { var lockEl = document.getElementById('pg-' + id); if (lockEl && lockEl.querySelector('.ld-lock-stub')) { location.reload(); return; } }
       curPage = id || null;
       document.querySelectorAll('.ld-page').forEach(function(pg) { pg.hidden = pg.id !== 'pg-' + (id || 'home'); });
       // The page's own title and description while it's open (the tab, bookmarks and history).
@@ -10446,8 +10450,48 @@ function ldAnimRuntime(A) {
  * Site check (Pages tab, Site): things to fix before publishing, and tips. Each finding points at the part of
  * the site it is about: { lvl: 'fix' | 'tip', msg, page: 'home' | page id, sel: block id | hero | head | foot | story | settings }.
  */
+/** Contrast between two colours (1 to 21), as WCAG measures it; 21 when either isn't a #rrggbb colour. */
+function ldContrast(a, b) {
+  var hx = /^#[0-9a-f]{6}$/i; if (!hx.test(a || '') || !hx.test(b || '')) return 21;
+  var lum = function(c) { var v = [1, 3, 5].map(function(i) { var x = parseInt(c.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+var LD_VAGUE = /^(click here|here|read more|more|find out more|learn more|link|this)$/i;
+/** Accessibility checks for a block: headings in order, button and link wording, readable backgrounds, labels. */
+function ldA11yBlock(b, w, pid, add) {
+  // Headings in the text: the block's heading is level 2 (under the page title); text headings (#…####) are 2 to 5.
+  var prev = b.heading ? 2 : 1, jumped = false;
+  String(b.body || '').split(/\n\s*\n/).forEach(function(p) { var m = /^\s*(#{1,4})\s+\S/.exec(p); if (!m) return; var lv = m[1].length + 1; if (lv > prev + 1) jumped = true; prev = lv; });
+  if (jumped) add('tip', w + ': a heading in the text skips a level (screen readers use headings to move around the page). Use # or ## for the first one.', pid, b.id, 1);
+  if (!b.heading && /^(cards|timeline|plans|people|events)$/.test(b.type) && (b.items || []).length) add('tip', w + ': give it a heading, so the headings go in order from the page title to the ' + (LD_ITEM_NAMES[b.type] || 'item').toLowerCase() + ' titles.', pid, b.id, 1);
+  if (b.button && LD_VAGUE.test(String(b.button).trim())) add('tip', w + ': the button says only “' + b.button + '”. Say where it goes, e.g. “Read the plans”.', pid, b.id, 1);
+  if (b.type === 'buttons' && (b.items || []).some(function(x) { return LD_VAGUE.test(String(x.title || '').trim()); })) add('tip', w + ': a button says only “Read more” or similar. Say where each goes.', pid, b.id, 1);
+  if (b.type === 'form' && (b.items || []).some(function(x) { return !String(x.label || '').trim() && x.kind !== 'heading'; })) add('fix', w + ': a question has no wording, so nobody (and no screen reader) can tell what to put.', pid, b.id, 1);
+  if (b.type === 'embed' && String(b.code || '').trim() && !b.heading && !b.caption) add('tip', w + ': add a heading or caption, which also names the embedded content for screen readers.', pid, b.id, 1);
+  if (b.tone === 'image' && b.bgImage && b.bgInk !== 'dark' && (b.bgOv != null ? +b.bgOv : 50) < 35) add('tip', w + ': the picture behind the words is only lightly darkened. Check the text is easy to read, or darken it more.', pid, b.id, 1);
+  if (b.tone === 'gradient' && /^#[0-9a-f]{6}$/i.test(b.g1 || '') && /^#[0-9a-f]{6}$/i.test(b.g2 || '')) {
+    var bg = ldBgOf(b), ink = /color:(#[0-9a-f]{6})/i.exec(bg ? bg.st : '');
+    var c = ink ? Math.min(ldContrast(ink[1], b.g1), ldContrast(ink[1], b.g2)) : 21;
+    if (c < 4.5) add('tip', w + ': the text is hard to read at one end of the gradient (contrast ' + c.toFixed(1) + ':1; aim for 4.5:1). Bring the two colours closer, or both lighter or darker.', pid, b.id, 1);
+  }
+}
+/** Accessibility checks for the whole site: colour contrast, pictures without descriptions. */
+function ldA11ySite(L, add) {
+  var S = styleEnsure(), paper = P.paperColor || '#f8f6f1', acc = P.accentColor || '#c0392b';
+  var c = ldContrast(S.ink, paper);
+  if (c < 4.5) add('fix', 'Text on the background colour has a contrast of ' + c.toFixed(1) + ':1, below the 4.5:1 that people with low vision need (Style, Colours).', 'home', 'style', 1);
+  c = ldContrast('#ffffff', acc);
+  if (c < 4.5) add(c < 3 ? 'fix' : 'tip', 'White text on the accent colour (buttons, accent sections) has a contrast of ' + c.toFixed(1) + ':1; 4.5:1 is the minimum for normal text. A darker accent would read more easily (Style, Colours).', 'home', 'style', 1);
+  var A = L.announce || {};
+  if (A.on && A.tone === 'accent' && c < 4.5) add('tip', 'Announcement bar: on the accent colour its text is hard to read. Choose Dark, White or a darker colour.', 'home', 'announce', 1);
+  var Pp = L.popup || {};
+  if (Pp.on && Pp.image && !Pp.imageAlt) add('tip', 'Pop-up: its picture has no description for screen readers.', 'home', 'popup', 1);
+  if (Pp.on && (Pp.trigger || 'time') === 'time' && (Pp.delay != null ? +Pp.delay : 8) < 5) add('tip', 'Pop-up: it covers the page within ' + (+Pp.delay || 0) + ' seconds, before people can start reading. Ten seconds or more, or on scrolling, is kinder.', 'home', 'popup', 1);
+  if (L.hero && L.hero.bg === 'image' && L.hero.image && (L.hero.overlay != null ? +L.hero.overlay : 0.45) < 0.3) add('tip', 'Hero: the picture is only lightly darkened behind the title. Check it’s easy to read.', 'home', 'hero', 1);
+  L.pages.forEach(function(pg) { if (pg.post && pg.image && !pg.imageAlt && !pg.draft) add('tip', pg.title + ': the post’s picture has no description for screen readers.', pg.id, 'page', 1); });
+}
 function ldSiteCheck(quick) {
-  var L = ldEnsure(), out = [], add = function(lvl, msg, page, sel) { out.push({ lvl: lvl, msg: msg, page: page || 'home', sel: sel || null }); };
+  var L = ldEnsure(), out = [], add = function(lvl, msg, page, sel, a11y) { out.push({ lvl: lvl, msg: msg, page: page || 'home', sel: sel || null, a11y: !!a11y }); };
   var today = new Date().toISOString().slice(0, 10), slugs = {}, size = 0;
   var pagesOk = {}; L.pages.forEach(function(pg) { pagesOk[ldPagePath(pg)] = 1; });
   var nm = function(b) { return '“' + (b.heading || (LD_TYPES[b.type] || {}).label || 'Block') + '”'; };
@@ -10476,8 +10520,8 @@ function ldSiteCheck(quick) {
     (pg.blocks || []).forEach(function(b) {
       var w = where0 + nm(b), it = b.items || [];
       if ((b.type === 'imageText' || b.type === 'split') && !b.image) add('fix', w + ': no image uploaded.', pid, b.id);
-      if ((b.type === 'imageText' || b.type === 'split') && b.image && !b.alt) add('tip', w + ': the image has no description for screen readers.', pid, b.id);
-      if (b.type === 'logoText' && b.logo && !b.alt) add('tip', w + ': the logo has no description for screen readers.', pid, b.id);
+      if ((b.type === 'imageText' || b.type === 'split') && b.image && !b.alt) add('tip', w + ': the image has no description for screen readers.', pid, b.id, 1);
+      if (b.type === 'logoText' && b.logo && !b.alt) add('tip', w + ': the logo has no description for screen readers.', pid, b.id, 1);
       if (b.type === 'compare' && (!b.image || !b.image2)) add('fix', w + ': needs both a before and an after picture.', pid, b.id);
       if (b.type === 'gallery' && !it.some(function(x) { return x.image; })) add('fix', w + ': no images yet.', pid, b.id);
       if (b.type === 'gallery' && it.some(function(x) { return x.image && !x.title; })) add('tip', w + ': some images have no caption, which screen readers use as their description.', pid, b.id);
@@ -10489,7 +10533,8 @@ function ldSiteCheck(quick) {
       if (b.type === 'form' && !((P.responses || {}).submitUrl || P.sheetdbUrl)) add('fix', w + ': answers have nowhere to go. Add the submit flow (Settings, Responses to SharePoint).', pid, b.id);
       if (b.type === 'form' && !(b.items || []).some(function(x) { return String(x.label || '').trim(); })) add('fix', w + ': the form has no questions.', pid, b.id);
       if (b.type === 'form') it.forEach(function(x) { if (/^(select|radio|checkboxes)$/.test(x.kind || '') && !String(x.options || '').trim()) add('fix', w + ': “' + (x.label || 'a question') + '” needs choices.', pid, b.id); });
-      if (b.type === 'logos' && it.some(function(x) { return x.image && !x.title; })) add('tip', w + ': some logos have no name for screen readers.', pid, b.id);
+      if (b.type === 'logos' && it.some(function(x) { return x.image && !x.title; })) add('tip', w + ': some logos have no name for screen readers.', pid, b.id, 1);
+      ldA11yBlock(b, w, pid, add);
       if (b.type === 'embed' && !String(b.code || '').trim()) add('fix', w + ': nothing to embed yet.', pid, b.id);
       if (b.type === 'posts' && !ldPosts(false).length) add('tip', w + ': there are no news posts to list yet (News, Write a post).', pid, b.id);
       if (b.type === 'register' && !b.privacyUrl) add('tip', w + ': link to the privacy notice, so people know how their details are used.', pid, b.id);
@@ -10503,6 +10548,8 @@ function ldSiteCheck(quick) {
       if (b.tone === 'custom' && b.btnSt && b.btnSt.color && String(b.btnSt.color).toLowerCase() === String(b.toneColor || '').toLowerCase()) add('fix', w + ': the button is the same colour as the background.', pid, b.id);
     });
   });
+  ldA11ySite(L, add);
+  L.pages.forEach(function(pg) { if (pg.password != null && pg.password !== false && !pg.post && String(pg.password || '').length < 8) add('fix', pg.title + ': its password is ' + (pg.password ? 'shorter than 8 characters' : 'blank') + '.', pg.id, 'page'); });
   if (!quick) try { size = JSON.stringify(L).length + JSON.stringify(P.scenes || []).length; } catch (e) {}
   if (size > 15e6) add('fix', 'The site is about ' + Math.round(size / 1e6) + ' MB, mostly pictures: it will be slow to open on phones. Use smaller images.', 'home', null);
   else if (size > 6e6) add('tip', 'The site is about ' + Math.round(size / 1e6) + ' MB, mostly pictures. Smaller images would open faster on phones.', 'home', null);
@@ -10607,8 +10654,165 @@ function ldRedirects(text) {
  * page); pictures as files (img/…); sitemap.xml, robots.txt, _redirects and _headers. Analytics: Cloudflare's
  * cookie-free Web Analytics, where the Worker set it up (rum.token).
  */
-function ldBuildSite(base, rum, onStep) {
-  var L = ldEnsure(), pub = P.publish || {}, files = [], html = buildOutputHTML(), title0 = P.seoTitle || (P.name + ' · Consultation'), noindex = !!pub.noindex;
+/** Password pages: their content between markers, so each published file but their own can leave it out. */
+function ldLockWrap(id, s) { return id ? s.replace(' hidden>', ' hidden><!--ldlock:' + id + '-->').replace(/<\/div>$/, '<!--/ldlock:' + id + '--></div>') : s; }
+/** A published file's page: every password page's content swapped for a stand-in, except keep's own. */
+function ldUnlockFor(html, keep) {
+  var L = ldEnsure();
+  return html.replace(/<!--ldlock:([\w-]+)-->([\s\S]*?)<!--\/ldlock:\1-->/g, function(m, id, inner) {
+    if (id === keep) return inner;
+    var pg = L.pages.filter(function(x) { return x.id === id; })[0] || {};
+    return '<section class="ld-ptop ld-lock-stub"><div class="ld-in"><h1>' + h(pg.title || 'Page') + '</h1><div class="ld-ptop-text"><p>This page needs a password.</p></div></div></section>';
+  });
+}
+function ldSha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function(d) { return Array.prototype.map.call(new Uint8Array(d), function(x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+/** Pages with a password that will be published: [{ pg, slug }]. */
+function ldLocked() { return P.layout !== 'landing' ? [] : ldEnsure().pages.filter(function(pg) { return pg.password && !pg.post && !pg.draft && pg.title; }).map(function(pg) { return { pg: pg, slug: ldPagePath(pg) }; }); }
+/**
+ * The script published with the site (Cloudflare Pages' _worker.js) when it has password pages or is a preview for
+ * comments. It asks for the password before serving a password page (only a salted SHA-256 of the password is in it;
+ * the visitor gets a cookie for 30 days), and saves and lists comments on a preview. _routes.json keeps it to those
+ * addresses, so everything else is served as plain files.
+ */
+function ldPagesWorker(cfg) {
+  return 'const CFG = ' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ';\n' + [
+    "const hex = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join('');",
+    "const esc = (t) => String(t).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);",
+    "const cookie = (req, k) => { const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\\\s*)' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };",
+    "const form = (lock, msg) => new Response('<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>' + esc(lock.title) + ' · ' + esc(CFG.name) + '</title><style>' + CFG.css + '</style></head><body><main><p class=\"s\">' + esc(CFG.name) + '</p><h1>' + esc(lock.title) + '</h1><p>This page needs a password.</p><form method=\"post\"><label for=\"pw\">Password</label><input id=\"pw\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required autofocus>' + (msg ? '<p class=\"e\" role=\"alert\">' + esc(msg) + '</p>' : '') + '<button type=\"submit\">Open the page</button></form><p class=\"b\"><a href=\"/\">Back to the home page</a></p></main></body></html>', { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });",
+    "async function locked(req, env, lock) {",
+    "  const name = 'allto_pw_' + lock.id, want = await hex(lock.hash + ':ok');",
+    "  if (cookie(req, name) === want) { const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); h.set('Cache-Control', 'private, no-store'); h.set('X-Robots-Tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }",
+    "  if (req.method === 'POST') {",
+    "    const f = await req.formData().catch(() => null), pw = f ? String(f.get('password') || '') : '';",
+    "    if (pw && (await hex(lock.salt + pw)) === lock.hash) return new Response(null, { status: 303, headers: { Location: new URL(req.url).pathname, 'Set-Cookie': name + '=' + want + '; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax', 'Cache-Control': 'no-store' } });",
+    "    await new Promise((r) => setTimeout(r, 700));",
+    "    return form(lock, 'That password isn’t right.');",
+    "  }",
+    "  return form(lock, '');",
+    "}",
+    "async function comments(req, env) {",
+    "  const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });",
+    "  if (!env.COMMENTS) return J({ error: 'Comments aren’t switched on for this preview yet.' }, 503);",
+    "  const pre = 'comments/' + CFG.site + '/';",
+    "  if (req.method === 'GET') {",
+    "    const l = await env.COMMENTS.list({ prefix: pre, limit: 500 });",
+    "    const out = (await Promise.all(l.objects.map(async (o) => { const b = await env.COMMENTS.get(o.key); return b ? b.json().catch(() => null) : null; }))).filter(Boolean);",
+    "    return J({ comments: out.map((c) => ({ at: c.at, name: c.name, text: c.text, page: c.page, block: c.block, label: c.label })).sort((a, b) => String(a.at).localeCompare(String(b.at))) });",
+    "  }",
+    "  if (req.method === 'POST') {",
+    "    const b = await req.json().catch(() => null);",
+    "    if (!b || b.website) return J({ ok: true });",
+    "    const text = String(b.text || '').trim().slice(0, 2000), name = String(b.name || '').trim().slice(0, 80) || 'Someone';",
+    "    if (!text) return J({ error: 'Write a comment first.' }, 400);",
+    "    const l = await env.COMMENTS.list({ prefix: pre, limit: 1000 });",
+    "    if (l.objects.length >= 1000) return J({ error: 'This preview has as many comments as it can take.' }, 429);",
+    "    const c = { at: new Date().toISOString(), name, text, page: String(b.page || '/').slice(0, 200), block: String(b.block || '').slice(0, 60), label: String(b.label || '').slice(0, 120) };",
+    "    await env.COMMENTS.put(pre + Date.now() + '-' + (Math.random().toString(36).slice(2) + '000000').slice(0, 6) + '.json', JSON.stringify(c), { httpMetadata: { contentType: 'application/json' } });",
+    "    return J({ ok: true, comment: c });",
+    "  }",
+    "  return J({ error: 'Use GET or POST' }, 405);",
+    "}",
+    "export default {",
+    "  async fetch(req, env) {",
+    "    const p = new URL(req.url).pathname;",
+    "    if (CFG.comments && p === '/__allto/comments') return comments(req, env);",
+    "    for (const l of CFG.locks) if (p === '/' + l.slug || p.startsWith('/' + l.slug + '/')) return locked(req, env, l);",
+    "    return env.ASSETS.fetch(req);",
+    "  },",
+    "};"].join('\n') + '\n';
+}
+/** The comment tool on a preview site: pick a part of the page, write a comment; numbered pins show where. */
+function ldCommentWidget() {
+  var E = function(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.innerHTML = x; return e; };
+  var esc = function(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var all = [], picking = false, target = null, name0 = '', API = '/__allto/comments';
+  try { name0 = localStorage.getItem('lc-name') || ''; } catch (e) {}
+  document.head.appendChild(E('style', '', '.lc-btn{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:flex;align-items:center;gap:8px;padding:11px 16px;border:0;border-radius:24px;background:#1d4ed8;color:#fff;font:600 14px/1 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}.lc-btn b{background:#fff;color:#1d4ed8;border-radius:10px;padding:2px 7px;font-size:12px}'
+    + '.lc-pane{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);z-index:2147483001;background:#fff;color:#111;font:14px/1.5 system-ui,sans-serif;box-shadow:-10px 0 30px rgba(0,0,0,.18);overflow:auto;padding:18px}.lc-pane[hidden]{display:none}'
+    + '.lc-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}.lc-h b{flex:1;font-size:16px}.lc-x{border:0;background:none;font-size:22px;cursor:pointer;color:#444}.lc-note{font-size:12px;color:#666;margin:0 0 14px}'
+    + '.lc-go{border:0;border-radius:6px;background:#1d4ed8;color:#fff;font:600 14px system-ui,sans-serif;padding:10px 14px;cursor:pointer}.lc-link{border:0;background:none;color:#1d4ed8;text-decoration:underline;cursor:pointer;font:inherit;padding:4px 0;margin-right:10px}'
+    + '.lc-f label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px}.lc-f input,.lc-f textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:6px;padding:8px;font:inherit}.lc-hp{position:absolute;left:-9999px}.lc-row{display:flex;align-items:center;gap:12px;margin-top:12px}.lc-st{font-size:12px;color:#b91c1c;min-height:16px}'
+    + '.lc-l{list-style:none;margin:18px 0 0;padding:0}.lc-l li{border-top:1px solid #eee}.lc-l button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 0;cursor:pointer;font:inherit;color:inherit}.lc-l small{color:#666}.lc-t{display:block;margin-top:4px;white-space:pre-wrap}'
+    + '.lc-n,.lc-pin{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:#1d4ed8;color:#fff;font:700 12px system-ui,sans-serif;margin-right:8px;padding:0 6px}'
+    + '.lc-pin{position:absolute;top:10px;left:10px;z-index:40;margin:0;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;border:0}.lc-tip{font-size:13px;color:#444;margin:6px 0}'
+    + 'body.lc-picking section.ld-block:hover,body.lc-picking .ld-hero:hover,body.lc-picking .ld-ptop:hover,body.lc-picking footer:hover{outline:3px solid #1d4ed8;outline-offset:-3px;cursor:crosshair}'));
+  var btn = E('button', 'lc-btn'), pane = E('aside', 'lc-pane');
+  btn.type = 'button'; pane.hidden = true; pane.setAttribute('aria-label', 'Comments');
+  document.body.appendChild(btn); document.body.appendChild(pane);
+  var path = function() { return location.pathname; };
+  var here = function() { return all.filter(function(c) { return c.page === path(); }); };
+  var where = function(sec) {
+    if (!sec) return { id: '', label: 'The page in general' };
+    var hd = sec.querySelector('h1,h2,h3,blockquote'), id = sec.id || (sec.classList.contains('ld-hero') ? 'hero' : sec.classList.contains('ld-ptop') ? 'top' : sec.tagName === 'FOOTER' ? 'footer' : '');
+    return { id: id, label: (hd ? hd.textContent.trim().slice(0, 80) : '') || (id === 'footer' ? 'The footer' : 'A section') };
+  };
+  var secOf = function(id) { var pg = document.querySelector('.ld-page:not([hidden])') || document; return id === 'hero' ? pg.querySelector('.ld-hero') : id === 'top' ? pg.querySelector('.ld-ptop') : id === 'footer' ? document.querySelector('footer') : id ? document.getElementById(id) : null; };
+  var pins = function() {
+    document.querySelectorAll('.lc-pin').forEach(function(x) { x.remove(); });
+    var by = {};
+    here().forEach(function(c, i) { if (c.block) (by[c.block] = by[c.block] || []).push(i + 1); });
+    Object.keys(by).forEach(function(id) {
+      var s = secOf(id); if (!s) return;
+      if (getComputedStyle(s).position === 'static') s.style.position = 'relative';
+      var p = E('button', 'lc-pin', by[id].join(', ')); p.type = 'button'; p.title = 'Comments here'; p.onclick = function(e) { e.stopPropagation(); pane.hidden = false; render(); };
+      s.appendChild(p);
+    });
+  };
+  var render = function() {
+    var list = here();
+    btn.innerHTML = 'Comments' + (list.length ? ' <b>' + list.length + '</b>' : '');
+    var form = '<form class="lc-f"><p class="lc-tip">On: <b>' + esc(target && target.label) + '</b> <button type="button" class="lc-link" data-x="re">Change</button></p>'
+      + '<label for="lc-nm">Your name</label><input id="lc-nm" name="name" value="' + esc(name0) + '" maxlength="80" required/>'
+      + '<label for="lc-tx">Comment</label><textarea id="lc-tx" name="text" rows="4" maxlength="2000" required></textarea><input name="website" class="lc-hp" tabindex="-1" autocomplete="off" aria-hidden="true"/>'
+      + '<div class="lc-row"><button type="submit" class="lc-go">Send</button><button type="button" class="lc-link" data-x="cancel">Cancel</button></div><p class="lc-st" role="status"></p></form>';
+    pane.innerHTML = '<div class="lc-h"><b>Comments on this page</b><button type="button" class="lc-x" data-x="close" aria-label="Close">×</button></div><p class="lc-note">A preview for comments: not the live site.</p>'
+      + (picking ? '<p class="lc-tip"><b>Click the part of the page your comment is about.</b></p><button type="button" class="lc-link" data-x="general">Or the page in general</button><button type="button" class="lc-link" data-x="cancel">Cancel</button>'
+        : target ? form : '<button type="button" class="lc-go" data-x="add">Add a comment</button>')
+      + '<ol class="lc-l">' + list.map(function(c, i) {
+        var t = new Date(c.at);
+        return '<li><button type="button" data-goto="' + esc(c.block) + '"><span class="lc-n">' + (i + 1) + '</span><b>' + esc(c.name) + '</b> <small>' + esc(isNaN(t) ? '' : t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + (c.label ? ' · ' + esc(c.label) : '') + '</small><span class="lc-t">' + esc(c.text) + '</span></button></li>';
+      }).join('') + '</ol>' + (list.length ? '' : '<p class="lc-tip">No comments on this page yet.</p>');
+    pins();
+    var tx = pane.querySelector('#lc-tx'); if (tx) tx.focus();
+  };
+  var pick = function(on) { picking = on; document.body.classList.toggle('lc-picking', on); };
+  btn.onclick = function() { pane.hidden = !pane.hidden; render(); };
+  pane.addEventListener('click', function(e) {
+    var x = e.target.closest('[data-x]'), g = e.target.closest('[data-goto]');
+    if (g) { var s = secOf(g.getAttribute('data-goto')); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (!x) return;
+    var a = x.getAttribute('data-x');
+    if (a === 'close') { pane.hidden = true; pick(false); return; }
+    if (a === 'add' || a === 're') { target = null; pick(true); }
+    if (a === 'general') { target = where(null); pick(false); }
+    if (a === 'cancel') { target = null; pick(false); }
+    render();
+  });
+  pane.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var f = e.target, st = f.querySelector('.lc-st'), go = f.querySelector('.lc-go');
+    name0 = f.name.value.trim(); try { localStorage.setItem('lc-name', name0); } catch (er) {}
+    go.disabled = true; st.textContent = '';
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name0, text: f.text.value, website: f.website.value, page: path(), block: target.id, label: target.label }) })
+      .then(function(r) { return r.json().then(function(j) { if (!r.ok) throw new Error(j.error || 'It couldn’t be sent.'); return j; }); })
+      .then(function(j) { if (j.comment) all.push(j.comment); target = null; render(); }, function(er) { go.disabled = false; st.textContent = er.message; });
+  });
+  document.addEventListener('click', function(e) {
+    if (!picking || pane.contains(e.target) || btn.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    target = where(e.target.closest('section.ld-block, .ld-hero, .ld-ptop, footer')); pick(false); pane.hidden = false; render();
+  }, true);
+  var ps = history.pushState; history.pushState = function() { var r = ps.apply(history, arguments); setTimeout(render, 80); return r; };
+  window.addEventListener('popstate', function() { setTimeout(render, 80); });
+  render();
+  fetch(API, { cache: 'no-store' }).then(function(r) { return r.json(); }).then(function(j) { all = j.comments || []; render(); }, function() {});
+}
+var LD_LOCK_CSS = '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8f6f1;color:#0f0e0d;font:16px/1.6 system-ui,-apple-system,sans-serif;padding:24px}main{width:min(420px,100%)}.s{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6b6660;margin:0}h1{font-size:32px;line-height:1.15;margin:6px 0 10px}label{display:block;font-weight:600;font-size:14px;margin:22px 0 6px}input{width:100%;font:inherit;padding:12px;border:1.5px solid #9a9590;border-radius:4px;background:#fff}input:focus{outline:3px solid #c0392b;outline-offset:1px}button{margin-top:14px;font:600 15px system-ui,sans-serif;padding:13px 20px;border:0;border-radius:4px;background:#0f0e0d;color:#fff;cursor:pointer}.e{color:#b91c1c;font-weight:600;margin:10px 0 0}.b{margin-top:28px;font-size:14px}a{color:inherit}';
+function ldBuildSite(base, rum, onStep, opt) {
+  opt = opt || {};
+  var L = ldEnsure(), pub = P.publish || {}, files = [], html = buildOutputHTML(), title0 = P.seoTitle || (P.name + ' · Consultation'), noindex = !!pub.noindex || !!opt.preview;
+  var locks = ldLocked();
   var shareOf = function(img, name) {
     if (!img) return '';
     if (/^https?:\/\//i.test(img)) return img;
@@ -10628,14 +10832,16 @@ function ldBuildSite(base, rum, onStep) {
     L.pages.forEach(function(pg) {
       var slug = ldPagePath(pg); if (!pg.title || pg.draft || !slug || /^(share|img|index\.html|404\.html|sitemap\.xml|robots\.txt|rss\.xml)$/.test(slug) || !/^([a-z0-9][a-z0-9._-]{0,80}\/)?[a-z0-9][a-z0-9._-]{0,80}$/.test(slug)) return;
       var url = base + '/' + slug + '/', img = pg.seoImage || (pg.post ? pg.image : '');
-      docs.push({ path: slug + '/index.html', o: { home: home, title: pg.seoTitle || ((pg.title || 'Page') + ' · ' + title0), desc: pg.seoDesc || (pg.post ? pg.summary : '') || '', img: shareOf(img, slug.replace(/\//g, '-')) || siteImg, url: url, noindex: noindex || pg.noindex } });
-      if (!pg.noindex && !(pg.post && pg.date && pg.date > new Date().toISOString().slice(0, 10))) urls.push(url);
+      var lockd = !!pg.password && !pg.post;
+      docs.push({ path: slug + '/index.html', lock: lockd ? pg.id : '', o: { home: home, title: pg.seoTitle || ((pg.title || 'Page') + ' · ' + title0), desc: pg.seoDesc || (pg.post ? pg.summary : '') || '', img: shareOf(img, slug.replace(/\//g, '-')) || siteImg, url: url, noindex: noindex || pg.noindex || lockd } });
+      if (!pg.noindex && !lockd && !(pg.post && pg.date && pg.date > new Date().toISOString().slice(0, 10))) urls.push(url);
     });
     docs.push({ path: '404.html', o: { noindex: true, nf: true } });
   }
   // News: an RSS feed of the posts (newest 30), linked from every page.
   var feed = P.layout === 'landing' ? ldPosts(false).slice(0, 30) : [];
   if (feed.length && !noindex) html = html.replace('<meta charset="UTF-8"/>\n', '<meta charset="UTF-8"/>\n<link rel="alternate" type="application/rss+xml" title="' + h(P.siteTitle || P.name || 'News') + '" href="' + h(base + '/rss.xml') + '"/>\n');
+  if (opt.preview) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script>(' + ldCommentWidget.toString() + ')();<' + '/script>\n</body>');
   return ldImagesToFiles([html], files, onStep).then(function(out) {
     var page = out[0];
     if (feed.length && !noindex) {
@@ -10646,16 +10852,56 @@ function ldBuildSite(base, rum, onStep) {
         + feed.filter(function(pg) { return !pg.date || pg.date <= today; }).map(function(pg) { var u = base + '/' + ldPagePath(pg) + '/'; return '<item><title>' + x(pg.title) + '</title><link>' + x(u) + '</link><guid>' + x(u) + '</guid><pubDate>' + rfc(pg.date) + '</pubDate>' + (pg.summary ? '<description>' + x(pg.summary) + '</description>' : '') + '</item>'; }).join('\n')
         + '\n</channel></rss>\n') });
     }
-    docs.forEach(function(d) { files.push({ path: d.path, type: 'text/html', b64: ldB64Text(ldPageDoc(page, d.o)) }); });
+    docs.forEach(function(d) { files.push({ path: d.path, type: 'text/html', b64: ldB64Text(ldPageDoc(locks.length ? ldUnlockFor(page, d.lock || '') : page, d.o)) }); });
     var day = new Date().toISOString().slice(0, 10);
     if (!noindex) files.push({ path: 'sitemap.xml', type: 'application/xml', b64: ldB64Text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(function(u) { return '  <url><loc>' + h(u) + '</loc><lastmod>' + day + '</lastmod></url>'; }).join('\n') + '\n</urlset>\n') });
     files.push({ path: 'robots.txt', type: 'text/plain', b64: ldB64Text(noindex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n\nSitemap: ' + base + '/sitemap.xml\n') });
     var rd = ldRedirects(pub.redirects); if (rd.length) files.push({ path: '_redirects', type: 'text/plain', b64: ldB64Text(rd.join('\n') + '\n') });
     files.push({ path: '_headers', type: 'text/plain', b64: ldB64Text('/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n') });
-    return files;
+    if (!locks.length && !opt.preview) return files;
+    // Password pages and preview comments: the small script, and the addresses it runs for.
+    return Promise.all(locks.map(function(x) {
+      if (!x.pg.pwSalt) { x.pg.pwSalt = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function(v) { return ('0' + v.toString(16)).slice(-2); }).join(''); markDirty(); }
+      return ldSha(x.pg.pwSalt + x.pg.password).then(function(hash) { return { id: x.pg.id.replace(/[^\w-]/g, ''), slug: x.slug, title: x.pg.title, salt: x.pg.pwSalt, hash: hash }; });
+    })).then(function(lk) {
+      files.push({ path: '_worker.js', type: 'application/javascript', b64: ldB64Text(ldPagesWorker({ site: ldPubSite(), name: P.siteTitle || P.name || 'Website', comments: !!opt.preview, locks: lk, css: LD_LOCK_CSS })) });
+      var inc = [].concat.apply(opt.preview ? ['/__allto/*'] : [], lk.map(function(x) { return ['/' + x.slug, '/' + x.slug + '/*']; }));
+      files.push({ path: '_routes.json', type: 'application/json', b64: ldB64Text(JSON.stringify({ version: 1, include: inc, exclude: [] })) });
+      return files;
+    });
   });
 }
 var _ldPubBusy = false;
+function ldTomorrow9() { var d = new Date(Date.now() + 864e5), p = function(n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T09:00'; }
+/** Client comments from the preview (Site, Client comments): where each is, who said it; show it, or resolve it. */
+function ldCommentsPanel() {
+  var C = window.Allto && Allto.cloud && Allto.cloud.publish, site = ldPubSite(), pv = (P.publish || {}).preview, L = ldEnsure();
+  setHTML('rpc', '<div class="rh"><div class="re">The website</div><div class="rt">Client comments</div></div>'
+    + '<div class="rs"><p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">Left on the preview' + (pv && pv.url ? ' (<a href="' + h(pv.url) + '" target="_blank" rel="noopener">' + h(pv.url.replace(/^https:\/\//, '')) + '</a>)' : '') + '. Resolve one once it’s dealt with: it goes from the preview too.</p><div id="ld-cm-l" style="font-size:11.5px;color:var(--ghost)">Loading…</div></div>');
+  var box = el('ld-cm-l');
+  if (!C) { box.textContent = 'Comments are read from allto on Cloudflare, signed in.'; return; }
+  var where = function(c) {
+    var path = String(c.page || '/').replace(/^\/+|\/+$/g, ''), pg = path ? L.pages.filter(function(x) { return ldPagePath(x) === path; })[0] : null;
+    var bid = /^ld-/.test(c.block || '') ? c.block.slice(3) : '', b = bid ? ldFindBlock(bid) : null;
+    return { page: pg ? pg.id : 'home', pageName: pg ? pg.title : path ? '/' + path + '/' : 'Home', sel: b ? b.id : c.block === 'hero' ? 'hero' : c.block === 'top' ? 'page' : c.block === 'footer' ? 'foot' : pg ? 'page' : 'hero' };
+  };
+  C.comments(site).then(function(list) {
+    if (!document.body.contains(box)) return;
+    if (!list.length) { box.innerHTML = '<p style="margin:0;line-height:1.55">No comments yet.' + (pv ? '' : ' Publish a preview first (Site, Publish, Preview for the client).') + '</p>'; return; }
+    box.innerHTML = list.map(function(c, i) {
+      var w = where(c), t = new Date(c.at);
+      return '<div style="border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:8px;color:var(--ink)"><div style="font-size:11px;color:var(--ghost);margin-bottom:4px"><b style="color:var(--ink)">' + h(c.name) + '</b> · ' + h(isNaN(t) ? '' : t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '<br/>' + h(w.pageName) + (c.label ? ', ' + h(c.label) : '') + '</div>'
+        + '<div style="font-size:12.5px;line-height:1.5;white-space:pre-wrap">' + h(c.text) + '</div>'
+        + '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-g" data-cm-go="' + i + '" style="flex:1;font-size:11px">Show</button><button class="btn btn-g" data-cm-ok="' + h(c.id) + '" style="flex:1;font-size:11px">Resolve</button></div></div>';
+    }).join('');
+    box.querySelectorAll('[data-cm-go]').forEach(function(b) {
+      b.onclick = function() { var w = where(list[+b.dataset.cmGo]); LDPAGE = w.page; LDSEL = w.sel; renderLandingList(); renderLandingEditor(); ldRefresh(true); };
+    });
+    box.querySelectorAll('[data-cm-ok]').forEach(function(b) {
+      b.onclick = function() { b.disabled = true; C.resolve(site, b.dataset.cmOk).then(function() { ldCommentsPanel(); }, function(e) { b.disabled = false; mtToast(e.message); }); };
+    });
+  }, function(e) { box.textContent = e.message; });
+}
 function ldPublishPanel() {
   var C = window.Allto && Allto.cloud && Allto.cloud.publish, site = ldPubSite(), pub = P.publish;
   var fx = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length;
@@ -10666,6 +10912,14 @@ function ldPublishPanel() {
     + '<div class="rs">' + (fx ? '<button type="button" class="ld-chk fix" id="ld-pub-chk">' + lucideSVG('alert-triangle', 13, 'currentColor') + '<span>Site check: ' + fx + ' to fix before publishing. Click to see.</span></button>' : '')
     + '<button class="btn btn-ic" id="ld-pub-go" style="width:100%;justify-content:center;background:var(--ink);color:var(--bg)" disabled>' + lucideSVG('upload', 13, 'currentColor') + (pub && pub.at ? 'Publish changes' : 'Publish the site') + '</button>'
     + '<div id="ld-pub-msg" role="status" style="font-size:11.5px;line-height:1.55;margin-top:8px"></div></div>'
+    + '<div class="rs"><div class="st">Publish later' + infoBtn('The site as it is now goes live at the time you choose (checked every 10 minutes), for a launch day or the morning after an embargo. Changes you make afterwards wait for the next publish: schedule again to include them.') + '</div>'
+    + '<div id="ld-sch-st" style="font-size:11.5px;line-height:1.55;color:var(--ghost);margin-bottom:8px"></div>'
+    + '<div style="display:flex;gap:6px"><input type="datetime-local" id="ld-sch-at" value="' + ldTomorrow9() + '" style="flex:1;min-width:0"/><button class="btn btn-g" id="ld-sch-go" disabled>Schedule</button></div>'
+    + '<div id="ld-sch-msg" role="status" style="font-size:11.5px;line-height:1.55;margin-top:8px"></div></div>'
+    + '<div class="rs"><div class="st">Preview for the client' + infoBtn('Publishes the site as it is now to a separate preview address, without changing the live site. Send the link to the client: they click Comments, pick a part of the page and say what they think. Their comments appear under Client comments here. Search engines are asked to leave the preview alone.') + '</div>'
+    + '<div id="ld-prev-st" style="font-size:11.5px;line-height:1.55;color:var(--ghost);margin-bottom:8px"></div>'
+    + '<button class="btn btn-g btn-ic" id="ld-prev-go" style="width:100%;justify-content:center" disabled>' + lucideSVG('message-square', 13, 'currentColor') + ((P.publish || {}).preview ? 'Update the preview' : 'Publish a preview for comments') + '</button>'
+    + '<div id="ld-prev-msg" role="status" style="font-size:11.5px;line-height:1.55;margin-top:8px"></div></div>'
     + '<div class="rs"><div class="st">Your own domain' + infoBtn('Use a subdomain such as consult.example.co.uk (a bare domain only works where the DNS provider allows a CNAME at the root). After adding it, whoever manages the domain’s DNS adds the CNAME record shown. Cloudflare then issues the certificate and the domain goes live, usually within an hour.') + '</div>'
     + '<div style="display:flex;gap:6px"><input type="text" id="ld-pub-dom" placeholder="consult.example.co.uk" style="flex:1;min-width:0"/><button class="btn btn-g" id="ld-pub-dom-add" disabled>Add</button></div>'
     + '<div id="ld-pub-doms" style="margin-top:8px"></div></div>');
@@ -10686,6 +10940,22 @@ function ldPublishPanel() {
         + (j.canPublish ? '' : '<br/><span style="color:#b45309">Only an allto admin can publish.</span>');
     var go = el('ld-pub-go'); if (go) { go.disabled = !j.ready || !j.canPublish || _ldPubBusy; var tn = go.lastChild; if (tn && tn.nodeType === 3) tn.nodeValue = rec ? 'Publish changes' : 'Publish the site'; }
     var add = el('ld-pub-dom-add'); if (add) add.disabled = !j.ready || !j.canPublish;
+    ['ld-sch-go', 'ld-prev-go'].forEach(function(id) { var b = el(id); if (b) b.disabled = !j.ready || !j.canPublish || _ldPubBusy; });
+    // A scheduled publish that has happened: the site as it was then is now the live one.
+    var sc = P.publish.sched;
+    if (sc && !j.schedule) {
+      if (rec && rec.scheduled === sc.at) { P.publish.at = rec.at; P.publish.snap = sc.snap; if (sc.url) P.publish.url = sc.url; }
+      delete P.publish.sched; markDirty(); renderLandingList();
+    }
+    var sst = el('ld-sch-st');
+    if (sst) {
+      var when = function(t) { var d = new Date(t); return isNaN(d) ? t : d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+      sst.innerHTML = (j.schedule ? '<b style="color:var(--ink)">Goes live ' + h(when(j.schedule.at)) + '</b>' + (j.schedule.by ? ', scheduled by ' + h(String(j.schedule.by).split('@')[0]) : '') + '. <a href="#" id="ld-sch-x">Cancel</a>' : 'Nothing scheduled.')
+        + (j.scheduleFailed ? '<div style="color:#c0392b;margin-top:4px">The publish set for ' + h(when(j.scheduleFailed.at)) + ' didn’t work: ' + h(j.scheduleFailed.error) + '</div>' : '');
+      var sx = el('ld-sch-x');
+      if (sx) sx.onclick = function(e) { e.preventDefault(); if (!confirm('Cancel the scheduled publish?')) return; C.unschedule(site).then(function() { delete P.publish.sched; markDirty(); refresh(); }, function(er) { smsg(er.message, true); }); };
+    }
+    ldPrevPaint();
     var ds = el('ld-pub-doms'); if (!ds) return;
     var lbl = { active: 'Live', pending: 'Waiting for the DNS record', initializing: 'Setting up', deactivated: 'Switched off', blocked: 'Blocked', error: 'Problem' };
     ds.innerHTML = (j.domains || []).map(function(d) {
@@ -10699,6 +10969,24 @@ function ldPublishPanel() {
       b.onclick = function() { if (!confirm('Take ' + b.dataset.pubRm + ' off this site? It stops working straight away.')) return; C.removeDomain(site, b.dataset.pubRm).then(function(r) { paint(Object.assign({}, state, { domains: r.domains })); }, function(e) { msg(e.message, true); }); };
     });
   };
+  var smsg = function(t, bad) { var m = el('ld-sch-msg'); if (m) { m.textContent = t; m.style.color = bad ? '#c0392b' : 'var(--ink)'; } };
+  var pmsg = function(t, bad) { var m = el('ld-prev-msg'); if (m) { m.textContent = t; m.style.color = bad ? '#c0392b' : 'var(--ink)'; } };
+  var ldPrevPaint = function() {
+    var ps = el('ld-prev-st'), pv = P.publish.preview; if (!ps) return;
+    ps.innerHTML = pv && pv.url ? '<b style="color:var(--ink)">Preview:</b> <a href="' + h(pv.url) + '" target="_blank" rel="noopener">' + h(pv.url.replace(/^https:\/\//, '')) + '</a> <a href="#" id="ld-prev-copy">Copy link</a><br/>Updated ' + h(String(pv.at || '').slice(0, 16).replace('T', ' ')) + '. <a href="#" data-ld-go="comments">Client comments</a>' : 'No preview yet.';
+    var cp = el('ld-prev-copy'); if (cp) cp.onclick = function(e) { e.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(pv.url) : Promise.reject()).then(function() { mtToast('Link copied'); }, function() { prompt('Copy the link:', pv.url); }); };
+    ldGoLinks(ps);
+  };
+  // Build the site for its live address (or the preview's), ready to send.
+  var build = function(preview, say) {
+    return C.ensure(site, { analytics: !preview && P.publish.analytics !== false }).then(function(r) {
+      var act = (r.domains || []).filter(function(d) { return d.status === 'active'; })[0];
+      var base = preview ? 'https://preview.' + r.project.subdomain : act ? 'https://' + act.name : 'https://' + r.project.subdomain, rm = preview ? null : r.analytics || null;
+      say('Building the site…');
+      return ldBuildSite(base, rm, function(n, of) { say('Preparing pictures (' + n + ' of ' + of + ')…'); }, { preview: preview }).then(function(files) { return { files: files, base: base, rum: rm }; });
+    });
+  };
+  var done = function() { _ldPubBusy = false; ['ld-pub-go', 'ld-sch-go', 'ld-prev-go'].forEach(function(id) { var g = el(id); if (g && state) g.disabled = !state.ready || !state.canPublish; }); };
   var away = 'Publishing works in allto on Cloudflare, signed in. Here, use Export to download the site.';
   var refresh = function() {
     return C.status(site).then(function(j) { if (!j || typeof j.ready !== 'boolean') throw Object.assign(new Error(away), { status: 404 }); paint(j); }, function(e) { throw e; })
@@ -10709,6 +10997,32 @@ function ldPublishPanel() {
     var v = el('ld-pub-dom').value.trim(); if (!v) return;
     msg('Adding ' + v + '…');
     C.addDomain(site, v).then(function(r) { el('ld-pub-dom').value = ''; msg('Added. Now add the CNAME record below at the domain’s DNS provider.'); paint(Object.assign({}, state, { domains: r.domains, project: state && state.project ? state.project : { subdomain: r.cname.target } })); }, function(e) { msg(e.message, true); });
+  };
+  el('ld-sch-go').onclick = function() {
+    if (_ldPubBusy) return;
+    var v = el('ld-sch-at').value, t = v ? new Date(v) : null;
+    if (!t || isNaN(t) || t.getTime() < Date.now() + 5 * 60e3) { smsg('Choose a time at least five minutes from now.', true); return; }
+    if (fx && !confirm('The site check found ' + fx + ' thing' + (fx > 1 ? 's' : '') + ' to fix. Schedule anyway?')) return;
+    _ldPubBusy = true; el('ld-sch-go').disabled = true;
+    var snap = ldSnap();
+    build(false, smsg).then(function(o) {
+      smsg('Uploading ' + o.files.length + ' files…');
+      return C.schedule(site, { at: t.toISOString(), name: P.siteTitle || P.name || site, files: o.files }).then(function(j) {
+        P.publish.sched = { at: j.schedule.at, snap: snap, url: o.base }; markDirty();
+        smsg('Scheduled. The site as it is now goes live then.'); return refresh();
+      });
+    }).catch(function(e) { smsg(e.message || 'Scheduling failed.', true); }).then(done);
+  };
+  el('ld-prev-go').onclick = function() {
+    if (_ldPubBusy) return;
+    _ldPubBusy = true; el('ld-prev-go').disabled = true;
+    build(true, pmsg).then(function(o) {
+      pmsg('Uploading ' + o.files.length + ' files…');
+      return C.preview(site, { name: P.siteTitle || P.name || site, files: o.files }).then(function(j) {
+        P.publish.preview = { url: j.url, at: j.record.at }; markDirty();
+        pmsg(j.note || 'Done. Send the link to the client; it can take a minute to show.', !!j.note); ldPrevPaint(); renderLandingList();
+      });
+    }).catch(function(e) { pmsg(e.message || 'The preview couldn’t be published.', true); }).then(done);
   };
   el('ld-pub-go').onclick = function() {
     if (_ldPubBusy) return;
@@ -10729,7 +11043,7 @@ function ldPublishPanel() {
         mtToast('Published to ' + base.replace(/^https:\/\//, ''));
         renderLandingList(); return refresh();
       });
-    }).catch(function(e) { msg(e.message || 'Publishing failed.', true); }).then(function() { _ldPubBusy = false; var g = el('ld-pub-go'); if (g && state) g.disabled = !state.ready || !state.canPublish; });
+    }).catch(function(e) { msg(e.message || 'Publishing failed.', true); }).then(done);
   };
 }
 /**
@@ -10764,6 +11078,136 @@ function ldLibSave(kind) {
     try { localStorage.setItem(LD_LIB_LOCAL, JSON.stringify(all)); } catch (e) { throw new Error('This browser’s storage is full: the pictures in it are too big to keep here.'); }
     return 'this browser’s library';
   }).then(function(where) { mtToast('Saved “' + name + '” to ' + where + '.'); _ldLib = null; }, function(e) { mtToast('Couldn’t save it: ' + e.message); });
+}
+/** Whole-site templates: a starting point for every page, the header and footer. Built in, plus any the team saves. */
+function ldTplPage(title, blocks, extra) { return Object.assign({ id: 'pg', title: title, slug: ldSlug(title), nav: true, eyebrow: '', intro: '', blocks: blocks }, extra || {}); }
+function ldTplBase(story) {
+  var keep = P.landing; P.landing = undefined;
+  var L = ldEnsure(); P.landing = keep;
+  L.story = story; L.blocks = []; L.pages = []; L.hero.title = ''; return L;
+}
+var LD_SITE_TEMPLATES = [
+  { k: 'consult', name: 'Consultation', sub: 'A hero over the site map, the proposals, key facts, a timeline and the map story; pages for the proposals, questions and getting involved', make: function() {
+    var L = ldTplBase(true), c = ldNewBlock('cta'); c.target = 'feedback'; c.button = 'Have your say';
+    L.blocks = [ldNewBlock('text'), ldNewBlock('facts'), ldNewBlock('timeline'), c];
+    ['about', 'faq', 'involved'].forEach(function(k) { var t = LD_PAGE_TEMPLATES.filter(function(x) { return x.k === k; })[0]; L.pages.push(ldTplPage(t.title, t.make())); });
+    return L; } },
+  { k: 'business', name: 'Company website', sub: 'For a practice or business: what you do, work, testimonials, news and a contact form; no map story', make: function() {
+    var L = ldTplBase(false), H = L.hero;
+    Object.assign(H, { eyebrow: '', bg: 'plain', text: 'What you do, for whom, in a sentence or two.', cta: 'Get in touch', ctaTarget: 'page:contact', hysBtn: false });
+    L.hysNav = false;
+    var a = ldNewBlock('split'); a.heading = 'About us'; a.body = 'Who you are and what makes you different.\n\nA second paragraph can go here.';
+    var w = ldNewBlock('cards'); w.heading = 'What we do'; w.items = [{ title: 'Planning', body: 'A line about this service.' }, { title: 'Design', body: 'A line about this service.' }, { title: 'Engagement', body: 'A line about this service.' }];
+    var q = ldNewBlock('quotes'), lg = ldNewBlock('logos'), c = ldNewBlock('cta'); c.heading = 'Let’s talk'; c.body = 'Tell us about your project.'; c.button = 'Get in touch'; c.target = 'page:contact';
+    L.blocks = [a, w, q, lg, c];
+    var sv = ldNewBlock('plans'), fq = ldNewBlock('faq'), nw = ldNewBlock('posts'); nw.heading = ''; nw.count = 0;
+    var cf = ldNewBlock('form'), pp = ldNewBlock('people');
+    L.pages = [ldTplPage('About', [ldNewBlock('logoText'), ldNewBlock('people')]), ldTplPage('Services', [sv, fq]), ldTplPage('News', [nw]), ldTplPage('Contact', [cf, pp])];
+    L.footLinks = 'Privacy notice | https://\n# Follow us\nLinkedIn | https://www.linkedin.com/';
+    return L; } },
+  { k: 'event', name: 'Event or exhibition', sub: 'When and where, what to expect, sign up for updates and questions; no map story', make: function() {
+    var L = ldTplBase(false), H = L.hero;
+    Object.assign(H, { eyebrow: 'Exhibition', bg: 'plain', title: 'Come and see the plans', text: 'Drop in any time to see the proposals and talk to the team.', cta: 'Questions', ctaTarget: 'page:questions', hysBtn: false });
+    L.hysNav = false;
+    var f = ldNewBlock('facts'); f.heading = 'When and where'; f.items = [{ value: 'Thu 12 Mar', label: '4pm to 7pm' }, { value: 'Village Hall', label: 'Main Street' }, { value: 'Free', label: 'no need to book' }];
+    var t = ldNewBlock('text'); t.eyebrow = ''; t.heading = 'What to expect'; t.body = 'Boards showing the proposals, and the team on hand to answer questions.\n\nCan’t make it? Sign up below for updates.';
+    L.blocks = [f, ldNewBlock('events'), t, ldNewBlock('register')];
+    L.pages = [ldTplPage('Questions', [ldNewBlock('faq'), ldNewBlock('people')])];
+    L.announce = { on: true, text: 'Exhibition on Thursday 12 March, 4pm to 7pm', tone: 'accent' };
+    return L; } },
+  { k: 'blank', name: 'Blank', sub: 'A home page with one text block, to build from scratch', make: function() { var L = ldTplBase(false); L.hero.bg = 'plain'; L.hero.hysBtn = false; L.hysNav = false; L.blocks = [ldNewBlock('text')]; return L; } }
+];
+/** Fresh ids for a site's pages and blocks (templates make many at once), keeping links between them. */
+function ldAdoptSite(L) {
+  var n = 0, stamp = Date.now().toString(36), sync = {};
+  L.pages = L.pages || []; L.blocks = L.blocks || [];
+  var fix = function(b) {
+    b.id = 'lb' + stamp + (n++).toString(36);
+    if (b.syncId) b.syncId = sync[b.syncId] || (sync[b.syncId] = 'sy' + stamp + (n++).toString(36));
+    if (b.mapSteps) b.mapSteps = b.mapSteps.filter(function(id) { return P.scenes.some(function(sc) { return sc.id === id; }); });
+    if (b.mapScene && !P.scenes.some(function(sc) { return sc.id === b.mapScene; })) b.mapScene = '';
+  };
+  L.blocks.forEach(fix);
+  var ids = {};
+  L.pages.forEach(function(pg) { var old = pg.id; pg.id = 'pg' + stamp + (n++).toString(36); ids[old] = pg.id; (pg.blocks || []).forEach(fix); delete pg.pwSalt; });
+  L.pages.forEach(function(pg) { if (pg.parent) pg.parent = ids[pg.parent] || ''; });
+  if (L.storyPage) L.storyPage = ids[L.storyPage] || null;
+  delete L.storyScenes;
+  return L;
+}
+function ldApplySite(L2, style) {
+  if (!confirm('Start from this template? It replaces this site’s pages, news posts, header, footer and blocks. The map story’s scenes and the settings stay. Save first if you want to keep what’s here.')) return;
+  P.landing = ldAdoptSite(L2); P.layout = 'landing';
+  if (style) {
+    if (style.style) P.style = JSON.parse(JSON.stringify(style.style));
+    ['accentColor', 'paperColor', 'progressColor', 'fontFamily', 'typekitId'].forEach(function(k) { if (style[k]) P[k] = style[k]; });
+  }
+  LDPAGE = 'home'; LDSEL = 'hero'; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+  mtToast('Template applied');
+}
+function ldSiteTplSave() {
+  var name = prompt('Name this site template (its pages, blocks, header, footer and style)', P.siteTitle || P.name || 'Site'); if (!name) return;
+  var land = JSON.parse(JSON.stringify(ldEnsure())); delete land.storyScenes;
+  (land.pages || []).forEach(function(pg) { delete pg.password; delete pg.pwSalt; });
+  var data = { type: 'site', landing: land, style: { style: P.style ? JSON.parse(JSON.stringify(P.style)) : null, accentColor: P.accentColor, paperColor: P.paperColor, progressColor: P.progressColor, fontFamily: P.fontFamily, typekitId: P.typekitId } };
+  var id = 'site-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  ldLibCloud().then(function(c) {
+    if (c) return c.put(id, { name: name, kind: 'site', data: data }).then(function() { return 'the team library'; });
+    var all = ldLibLocal(); all.unshift({ id: id, name: name, kind: 'site', at: new Date().toISOString(), data: data });
+    try { localStorage.setItem(LD_LIB_LOCAL, JSON.stringify(all)); } catch (e) { throw new Error('This browser’s storage is full: the pictures in it are too big to keep here.'); }
+    return 'this browser’s library';
+  }).then(function(where) { mtToast('Saved “' + name + '” to ' + where + '.'); if (LDSEL === 'sitetpl') ldSiteTplPanel(); }, function(e) { mtToast('Couldn’t save it: ' + e.message); });
+}
+function ldSiteTplPanel() {
+  setHTML('rpc', '<div class="rh"><div class="re">The website</div><div class="rt">Site templates</div></div>'
+    + '<div class="rs"><div class="st">Start from</div>' + LD_SITE_TEMPLATES.map(function(t) {
+      return '<button type="button" class="ld-lib-i" data-stpl="' + t.k + '">' + lucideSVG('layout-grid', 14, 'currentColor') + '<span><b>' + h(t.name) + '</b><small>' + h(t.sub) + '</small></span></button>';
+    }).join('') + '</div>'
+    + '<div class="rs"><div class="st">Saved site templates</div><div id="ld-stpl-l" style="font-size:11px;color:var(--ghost)">Loading…</div>'
+    + '<button class="btn btn-g btn-ic" id="ld-stpl-save" style="width:100%;margin-top:8px;justify-content:center">' + lucideSVG('bookmark', 12, 'currentColor') + 'Save this site as a template</button></div>');
+  var rp = el('rpc');
+  rp.querySelectorAll('[data-stpl]').forEach(function(b) { b.onclick = function() { var t = LD_SITE_TEMPLATES.filter(function(x) { return x.k === b.dataset.stpl; })[0]; ldApplySite(t.make()); }; });
+  el('ld-stpl-save').onclick = ldSiteTplSave;
+  ldLibList().then(function(r) {
+    var box = el('ld-stpl-l'); if (!box || !document.body.contains(box)) return;
+    var items = r.items.filter(function(x) { return x.kind === 'site'; });
+    box.innerHTML = (items.length ? items.map(function(x) {
+      var mine = r.where !== 'team' || !x.by || (r.me && (r.me.role === 'admin' || r.me.email === x.by));
+      return '<div class="ld-lib-i"><button type="button" class="ld-lib-add" data-stpl-lib="' + h(x.id) + '">' + lucideSVG('layout-grid', 14, 'currentColor') + '<span><b>' + h(x.name) + '</b><small>' + h('Saved site' + (x.by ? ' · ' + String(x.by).split('@')[0] : '')) + '</small></span></button>'
+        + (mine ? '<button type="button" class="ib d" data-stpl-del="' + h(x.id) + '" title="Remove from the library">' + lucideSVG('trash-2', 12, 'currentColor') + '</button>' : '') + '</div>';
+    }).join('') : '<p style="margin:0;line-height:1.55">None yet: a finished site saved as a template (pages, blocks, header, footer and style) can start the next one.</p>')
+      + '<p style="margin:10px 0 0;line-height:1.5">' + (r.where === 'team' ? 'The team library: everyone at allto sees these.' : 'Kept in this browser.') + '</p>';
+    box.querySelectorAll('[data-stpl-lib]').forEach(function(b) {
+      b.onclick = function() { b.disabled = true; ldLibGet(b.dataset.stplLib, r.where).then(function(x) { b.disabled = false; var d = x.data || {}; if (d.landing) ldApplySite(JSON.parse(JSON.stringify(d.landing)), d.style); }, function(e) { b.disabled = false; mtToast('Couldn’t open it: ' + e.message); }); };
+    });
+    box.querySelectorAll('[data-stpl-del]').forEach(function(b) {
+      b.onclick = function() {
+        if (!confirm('Remove this site template?' + (r.where === 'team' ? ' Everyone in the team will lose it.' : ''))) return;
+        var id = b.dataset.stplDel;
+        (r.where === 'team' ? Allto.cloud.library.remove(id) : Promise.resolve(localStorage.setItem(LD_LIB_LOCAL, JSON.stringify(ldLibLocal().filter(function(y) { return y.id !== id; })))))
+          .then(function() { ldSiteTplPanel(); }, function(e) { mtToast(e.message); });
+      };
+    });
+  });
+}
+/** Duplicate site: this project becomes a copy with its own name and its own (unpublished) address. */
+function ldDuplicateSite() {
+  var nm = prompt('A copy of this site opens here, with its own name and web address, not yet published. The original stays as it was last saved.\n\nName for the copy:', (P.name || 'Site') + ' (copy)');
+  if (!nm || !nm.trim()) return;
+  nm = nm.trim();
+  var old = (P.publish || {}).site, site = ldSlug(nm).slice(0, 36).replace(/-+$/, '') || 'site';
+  if (site === old) site = (site + '-copy').slice(0, 40);
+  P.name = nm; P.publish = { site: site };
+  ldEnsure().pages.forEach(function(pg) { delete pg.pwSalt; });
+  markDirty(); renderLandingList(); renderLandingEditor();
+  var C = window.Allto && Allto.cloud;
+  var later = function() { mtToast('Copy made: “' + nm + '”. Save it to keep it.'); };
+  if (!C || !C.status) { later(); return; }
+  C.status().then(function(st) {
+    if (!(st && st.storage && st.me && st.me.role === 'admin')) { later(); return; }
+    // After the autosave has the copy, add it to team projects as a new project.
+    setTimeout(function() { (window.alltoStore && alltoStore.flush ? alltoStore.flush() : Promise.resolve()).then(function() { C.save({ asNew: true, name: nm }); }); }, 1800);
+  }, later);
 }
 var LD_PAGE_TEMPLATES = [
   { k: 'blank', name: 'Blank page', sub: 'A title and one text block', make: function() { return [ldNewBlock('text')]; } },
@@ -10807,7 +11251,7 @@ function ldLibPanel(pagesOnly) {
   });
   ldLibList().then(function(r) {
     var box = el('ld-lib-l'); if (!box || !document.body.contains(box)) return;
-    var items = r.items.filter(function(x) { return pagesOnly ? x.kind === 'page' : x.kind !== 'page' && x.kind !== 'image'; });
+    var items = r.items.filter(function(x) { return pagesOnly ? x.kind === 'page' : x.kind !== 'page' && x.kind !== 'image' && x.kind !== 'site'; });
     box.innerHTML = (items.length ? items.map(function(x) {
         var t = LD_TYPES[x.type] || null, mine = r.where !== 'team' || !x.by || (r.me && (r.me.role === 'admin' || r.me.email === x.by));
         return '<div class="ld-lib-i"><button type="button" class="ld-lib-add" data-lib="' + h(x.id) + '">' + lucideSVG(pagesOnly ? 'file-text' : (t ? t.icon : 'bookmark'), 14, 'currentColor') + '<span><b>' + h(x.name) + '</b><small>' + h((t ? t.label : pagesOnly ? 'Page' : 'Section') + (x.by ? ' · ' + x.by.split('@')[0] : '') + (x.at ? ' · ' + String(x.at).slice(0, 10) : '')) + '</small></span></button>'
@@ -11697,14 +12141,15 @@ function renderLandingList() {
   };
   var html = '<div class="ps"><div class="st">Website</div>'
     + '<div class="lr"><span class="ll">Use pages</span><button class="tg' + (on ? ' on' : '') + '" id="ld-on"></button></div>'
-    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:8px 0 0">' + (on ? 'The site opens on the home page below, with its other pages in the menu.' : 'Off: the site opens straight on the narrative. Turn on to build a website of pages around it.') + '</p></div>';
+    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:8px 0 0">' + (on ? 'The site opens on the home page below, with its other pages in the menu.' : 'Off: the site opens straight on the narrative. Turn on to build a website of pages around it.') + '</p>'
+    + (TEXT_ONLY ? '' : '<div style="display:flex;gap:5px;margin-top:10px"><button class="btn btn-g btn-ic" id="ld-tpl-open" style="flex:1;font-size:11px;justify-content:center">' + lucideSVG('layout-grid', 11, 'currentColor') + 'Site templates</button><button class="btn btn-g btn-ic" id="ld-dup" style="flex:1;font-size:11px;justify-content:center">' + lucideSVG('copy', 11, 'currentColor') + 'Duplicate site</button></div>') + '</div>';
   // Pages: the home page, then any others (each with its own blocks).
   html += '<div class="ps"><div class="st">Pages</div>'
     + '<div class="si' + (LDPAGE === 'home' ? ' on' : '') + '" data-ld-page="home"><span class="in">' + lucideSVG('home', 12, 'currentColor') + '</span><span class="nm">Home</span></div>'
     + L.pages.map(function(pg, i) {
         if (pg.post) return '';
         var kid = pg.parent && L.pages.some(function(x) { return x.id === pg.parent && !x.parent && x !== pg; });
-        return '<div class="si' + (LDPAGE === pg.id ? ' on' : '') + '" data-ld-page="' + h(pg.id) + '"' + (kid ? ' style="padding-left:22px"' : '') + '><span class="in">' + lucideSVG(kid ? 'corner-down-right' : 'file-text', 12, 'currentColor') + '</span><span class="nm">' + h(pg.title || 'Untitled page') + (pg.nav === false ? ' <span style="color:var(--ghost)">· not in the menu</span>' : '') + '</span>'
+        return '<div class="si' + (LDPAGE === pg.id ? ' on' : '') + '" data-ld-page="' + h(pg.id) + '"' + (kid ? ' style="padding-left:22px"' : '') + '><span class="in">' + lucideSVG(kid ? 'corner-down-right' : 'file-text', 12, 'currentColor') + '</span><span class="nm">' + h(pg.title || 'Untitled page') + (pg.nav === false ? ' <span style="color:var(--ghost)">· not in the menu</span>' : '') + (pg.password != null && pg.password !== false ? ' <span title="Needs a password" style="color:var(--ghost)">' + lucideSVG('lock', 10, 'currentColor').replace('display:block', 'display:inline-block;vertical-align:-1px') + '</span>' : '') + '</span>'
           + '<div class="ia"><button class="ib" data-pg-a="up" data-i="' + i + '" title="Move up">' + lucideSVG('arrow-up', 12, 'currentColor') + '</button><button class="ib" data-pg-a="dn" data-i="' + i + '" title="Move down">' + lucideSVG('arrow-down', 12, 'currentColor') + '</button>'
           + '<button class="ib d" data-pg-a="del" data-i="' + i + '" title="Delete the page">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div></div>';
       }).join('')
@@ -11725,8 +12170,9 @@ function renderLandingList() {
     + (L.story !== false ? item('story', lucideSVG('map', 12, 'currentColor'), 'Map story') : '')
     + item('nf', lucideSVG('file-x', 12, 'currentColor'), 'Page not found')
     + item('links', lucideSVG('search', 12, 'currentColor'), 'Search and links')
-    + item('publish', lucideSVG('upload', 12, 'currentColor'), 'Publish' + (P.publish && P.publish.at ? ' <span style="color:var(--ghost);font-size:10.5px">· live' + (P.publish.snap && ldChanges().length ? ', changed' : '') + '</span>' : ''))
+    + item('publish', lucideSVG('upload', 12, 'currentColor'), 'Publish' + (P.publish && P.publish.at ? ' <span style="color:var(--ghost);font-size:10.5px">· live' + (P.publish.snap && ldChanges().length ? ', changed' : '') + '</span>' : '') + (P.publish && P.publish.sched ? ' <span style="color:var(--ghost);font-size:10.5px">· scheduled</span>' : ''))
     + (P.publish && P.publish.at ? item('stats', lucideSVG('bar-chart-3', 12, 'currentColor'), 'Visitors') : '')
+    + (P.publish && P.publish.preview ? item('comments', lucideSVG('message-square', 12, 'currentColor'), 'Client comments') : '')
     + item('history', lucideSVG('history', 12, 'currentColor'), 'History')
     + (function() { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return item('check', lucideSVG('check-circle', 12, 'currentColor'), 'Site check' + (n ? ' <span class="ld-chk-n">' + n + '</span>' : '')); })()
     + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, at the end of the home page or of a page you choose under Map story, which also picks its scenes. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
@@ -11760,6 +12206,8 @@ function renderLandingList() {
   if (L.story !== false && (pgEd ? pgEd.id : null) === ldStoryPage()) html += '<div class="si' + (LDSEL === 'story' ? ' on' : '') + '" data-ld-sel="story" style="margin-top:10px"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the map story (' + ldStoryScenes().length + ' of ' + P.scenes.length + ' scenes)</span></span></div>';
   html += '</div>';
   box.innerHTML = html;
+  var tplO = el('ld-tpl-open'); if (tplO) tplO.onclick = function() { LDSEL = 'sitetpl'; renderLandingList(); renderLandingEditor(); };
+  var dupB = el('ld-dup'); if (dupB) dupB.onclick = ldDuplicateSite;
   var tgl = el('ld-on');
   if (tgl) tgl.onclick = function() { P.layout = P.layout === 'landing' ? 'narrative' : 'landing'; markDirty(); renderLandingList(); ldRefresh(); };
   box.querySelectorAll('[data-ld-sel]').forEach(function(d) {
@@ -11886,17 +12334,19 @@ function renderLandingEditor() {
       + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
       + (L.madeWith !== false ? ldField('Links to', 'land', 'madeWithUrl', L.madeWithUrl, 'Optional: an allto page') : '') + '</div>';
   } else if (LDSEL === 'check') {
-    var fnd = ldSiteCheck(), fx = fnd.filter(function(x) { return x.lvl === 'fix'; }), tp = fnd.filter(function(x) { return x.lvl === 'tip'; });
+    var fnd = ldSiteCheck(), fx = fnd.filter(function(x) { return x.lvl === 'fix' && !x.a11y; }), tp = fnd.filter(function(x) { return x.lvl === 'tip' && !x.a11y; }), ax = fnd.filter(function(x) { return x.a11y; });
     var row = function(x) { var i = fnd.indexOf(x); return '<button type="button" class="ld-chk ' + x.lvl + '" data-chk="' + i + '">' + lucideSVG(x.lvl === 'fix' ? 'alert-triangle' : 'info', 13, 'currentColor') + '<span>' + h(x.msg) + '</span></button>'; };
     html = '<div class="rh"><div class="re">Before publishing</div><div class="rt">Site check</div></div>'
-      + '<div class="rs">' + (fnd.length ? '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">' + (fx.length ? fx.length + ' to fix' : 'Nothing to fix') + (tp.length ? ', ' + tp.length + ' suggestion' + (tp.length > 1 ? 's' : '') : '') + '. Click one to go to it.</p>' : '<p style="font-size:12px;line-height:1.6;margin:0">' + lucideSVG('check-circle', 14, '#2a7c6b') + ' Nothing to fix. The site is ready to publish.</p>')
+      + '<div class="rs">' + (fnd.length ? '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">' + (fx.length ? fx.length + ' to fix' : 'Nothing to fix') + (tp.length ? ', ' + tp.length + ' suggestion' + (tp.length > 1 ? 's' : '') : '') + (ax.length ? ', ' + ax.length + ' for accessibility' : '') + '. Click one to go to it.</p>' : '<p style="font-size:12px;line-height:1.6;margin:0">' + lucideSVG('check-circle', 14, '#2a7c6b') + ' Nothing to fix. The site is ready to publish.</p>')
       + (fx.length ? '<div class="st">To fix</div>' + fx.map(row).join('') : '') + (tp.length ? '<div class="st" style="margin-top:12px">Suggestions</div>' + tp.map(row).join('') : '')
+      + (ax.length ? '<div class="st" style="margin-top:12px">Accessibility' + infoBtn('So everyone can use the site, including people using screen readers, keyboards or magnifiers, and those with low vision: colour contrast, descriptions of pictures, headings in order and clear wording. Public sector sites must meet WCAG 2.2 AA.') + '</div>' + ax.map(row).join('') : '')
       + '<button class="btn btn-g btn-ic" id="ld-chk-again" style="width:100%;margin-top:12px;font-size:11px">' + lucideSVG('rotate-ccw', 11, 'currentColor') + 'Check again</button></div>';
     setHTML('rpc', html);
     el('rpc').querySelectorAll('[data-chk]').forEach(function(b) {
       b.onclick = function() {
         var x = fnd[+b.dataset.chk]; if (!x) return;
         if (x.sel === 'settings') { switchMain('settings'); return; }
+        if (x.sel === 'style') { switchMain('style'); return; }
         LDPAGE = x.page; LDSEL = x.sel || (x.page === 'home' ? 'hero' : 'page');
         renderLandingList(); renderLandingEditor(); ldRefresh(true); setTimeout(ldScrollPreview, 400);
       };
@@ -11908,6 +12358,12 @@ function renderLandingEditor() {
     return;
   } else if (LDSEL === 'stats') {
     ldStatsPanel();
+    return;
+  } else if (LDSEL === 'comments') {
+    ldCommentsPanel();
+    return;
+  } else if (LDSEL === 'sitetpl') {
+    ldSiteTplPanel();
     return;
   } else if (LDSEL === 'history') {
     ldHistoryPanel();
@@ -12008,6 +12464,10 @@ function renderLandingEditor() {
       + ldImage('Share image', 'page', 'seoImage', pgE.seoImage, 'Shown when this page’s own address is shared, once the site is published (Site, Publish). Otherwise the site’s share image.')
       + '<div class="f"><label class="fl">When shared</label>' + ldShareCard(pgE.seoTitle || ((pgE.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation')), pgE.seoDesc || P.seoDescription || '', pgE.seoImage || P.seoImage, ldHost()) + '</div>'
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Hide from search engines' + infoBtn('Leaves this page out of the sitemap and asks search engines not to list it. People with the link can still open it.') + '</span><button class="tg' + (pgE.noindex ? ' on' : '') + '" data-flag-s="page" data-flag-k="noindex" data-flag-on="1"></button></div>'
+      + '</div><div class="rs"><div class="st">Password' + infoBtn('For pages only some people should see: a client’s area, a members’ update, a draft for sign-off. Visitors are asked for the password before the page opens, then aren’t asked again on that device for 30 days. Its content is left out of the site’s other pages and of search engines. This works on the published site (and its preview); an exported file can’t protect a page.') + '</div>'
+      + '<div class="lr" style="margin-bottom:8px"><span class="ll">Needs a password</span><button class="tg' + (pgE.password != null && pgE.password !== false ? ' on' : '') + '" data-ld-pw="1"></button></div>'
+      + (pgE.password != null && pgE.password !== false ? '<div class="f"><label class="fl">Password</label><input type="text" data-s="page" data-k="password" value="' + ldEsc(pgE.password || '') + '" autocomplete="off" spellcheck="false" placeholder="At least 8 characters"/></div>'
+        + '<div style="font-size:10.5px;line-height:1.5;color:var(--ghost)">Share it with the people who need it. Changing it asks everyone again. Only a scrambled (hashed) copy goes on the site.</div>' : '')
       + (P.publish && P.publish.url ? '<div style="font-size:11px;line-height:1.5;color:var(--ghost)">This page’s address: <a href="' + h(P.publish.url + '/' + (pgE.slug || ldSlug(pgE.title)) + '/') + '" target="_blank" rel="noopener">' + h(P.publish.url.replace(/^https:\/\//, '') + '/' + (pgE.slug || ldSlug(pgE.title)) + '/') + '</a></div>' : '') + '</div>'
       + (TEXT_ONLY ? '' : '<div class="rs"><button class="btn btn-g btn-ic" data-lib-save="page" style="width:100%;justify-content:center">' + lucideSVG('bookmark', 12, 'currentColor') + 'Save this page as a template</button></div>');
   } else {
@@ -12152,6 +12612,9 @@ function renderLandingEditor() {
   }
   setHTML('rpc', html);
   var rp = el('rpc');
+  rp.querySelectorAll('[data-ld-pw]').forEach(function(bt) {
+    bt.onclick = function() { var pg = ldPage(); if (!pg) return; if (pg.password != null && pg.password !== false) { delete pg.password; delete pg.pwSalt; } else pg.password = ''; markDirty(); renderLandingEditor(); renderLandingList(); };
+  });
   rp.querySelectorAll('[data-ld-share]').forEach(function(bt) {
     bt.onclick = function() { var bb = ldBlock(); if (!bb) return; if (bt.dataset.ldShare === 'on') bb.syncId = 'sy' + Date.now().toString(36); else delete bb.syncId; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
   });
@@ -12160,6 +12623,7 @@ function renderLandingEditor() {
     inp.addEventListener(ev, function() {
       var s = inp.dataset.s, k = inp.dataset.k, v = inp.type === 'number' || inp.dataset.num ? parseFloat(inp.value) : inp.value;
       if (s === 'hero' && k === 'cta') delete ldEnsure().hero.ctaOff;
+      if (s === 'page' && k === 'password') { var pgp = ldPage(); if (pgp) delete pgp.pwSalt; }
       if (s === 'land' && k === 'storyPage') { LDPAGE = v || 'home'; setTimeout(function() { renderLandingList(); ldRefresh(true); }, 0); }
       if (s === 'item') { var bb = ldBlock(); if (bb && bb.items[+inp.dataset.i]) bb.items[+inp.dataset.i][k] = v; if (k === 'kind') setTimeout(renderLandingEditor, 0); }
       else { var o = ldScope(s); if (o) o[k] = v; }

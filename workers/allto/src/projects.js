@@ -36,7 +36,7 @@
 
 import { publishRoutes } from './publish.js';
 const VERSIONS = 20;
-const KINDS = { block: 1, page: 1, image: 1 };
+const KINDS = { block: 1, page: 1, image: 1, site: 1 };
 const MAX_BYTES = 95 * 1024 * 1024;
 const ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
 const VER = /^[0-9TZ:.-]{10,40}$/;

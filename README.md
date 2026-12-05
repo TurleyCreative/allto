@@ -178,6 +178,35 @@ changes them all; each keeps its own width and menu label. Stop sharing turns a 
 **Text sizes (Style tab).** Heading size and Text size scale every heading and paragraph together, from 80% to 130%,
 keeping their proportions and how they shrink on phones.
 
+**Site templates (Pages tab, Site, Website).** Start a whole site from a template: Consultation, Company website (About,
+Services, News, Contact), Event, or Blank. It replaces the pages, news posts, header, footer and blocks; the map story's
+scenes and the settings stay. Save the current site as a template for the team (shared like the library, or kept in the
+browser); its pages, sections and settings come with it, with fresh ids each time it's used.
+
+**Duplicate site (Pages tab, Site, Website).** Copies the whole project under a new name with its own site address, so
+publishing the copy never touches the original. Signed in with team projects on, the copy is saved as a new project.
+
+**Password pages.** A page's settings have Needs a password. The published site asks for it before showing that page
+The page's words are only sent once the password is right: a
+small Cloudflare script on the site checks it against a scrambled (salted SHA-256) copy and remembers the visitor for
+30 days. Changing the password asks everyone again. Locked pages stay out of the sitemap and search engines. It's a
+light gate for a members' area or a draft for a client, not a vault: anyone with the password can share it.
+
+**Preview for comments (Pages tab, Site, Publish).** Publish a preview to `preview.allto-<site>.pages.dev` without
+touching the live site. A Comments button on the preview lets a client click any section and leave a comment with their
+name; a numbered pin marks the section. Client comments (Pages tab, Site) lists them: Show goes to the section in the
+editor, Resolve removes it from the preview too. The preview isn't listed by search engines.
+
+**Publish later (Pages tab, Site, Publish).** Choose a date and time: the site as it is now is built and kept, and the
+allto Worker publishes it then (it checks every 10 minutes). Keep editing meanwhile; changes made after scheduling wait
+for the next publish. Cancel any time. If it fails the panel says why.
+
+**Accessibility (Site check).** Adds checks marked as accessibility: text and white-on-accent colour contrast against
+the 4.5:1 minimum (also for gradients, lightly darkened pictures behind words and an accent announcement bar), buttons
+that only say "Read more" or "Click here", headings in the text that skip a level, lists of cards without a heading,
+form questions without wording, embeds without a heading or caption, and pictures (pop-up, news posts) without a
+description. Click one to go to it.
+
 **Images.** Every image button opens a chooser: upload from your computer, reuse a picture already in the site, or
 pick from the team's images (bookmark a picture to add it).
 

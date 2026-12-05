@@ -132,6 +132,21 @@ domain's DNS adds the CNAME record the panel shows (the name, pointing to `allto
 checks it and issues the certificate, usually within an hour; the panel shows the status. A bare domain
 (`example.co.uk`) only works where the DNS provider allows a CNAME at the root, so a subdomain is simpler.
 
+**Password pages:** a site with a password page also gets `_worker.js` (Pages Functions in advanced mode) and
+`_routes.json`, so the script only runs for those pages' addresses. It holds a salted SHA-256 of the password, never the
+password, and serves the page only with the right cookie. Nothing to set up.
+
+**Previews and client comments:** Publish a preview goes to the Pages project's `preview` branch
+(`preview.allto-<site name>.pages.dev`). The first time, the Worker gives the project's preview deployments an R2
+binding `COMMENTS` to the bucket named by `PROJECTS_BUCKET` in `wrangler.toml` (the same bucket as project storage);
+comments go to `comments/<site name>/`. If the token can't change that setting, the preview still publishes and the
+panel says comments may not save; adding **Account → Workers R2 Storage → Edit** to the `allto publishing` token fixes it.
+
+**Publish later:** the Worker has a cron trigger (`[triggers]` in `wrangler.toml`, every 10 minutes) that publishes any
+scheduled site whose time has come. The built site waits in project storage at `pubsched/<site name>.json`; a failure
+is kept at `pubschedfail/<site name>.json` and shown in the panel. Redeploy the Worker after updating so the cron and
+the new routes are live (`npx wrangler deploy` from `workers/allto`, or the usual deploy).
+
 **Taking a site down:** remove its domains in the Publish panel; to delete the site itself, delete the
 `allto-<site name>` project under Workers & Pages in the dashboard. Each site's record (who published it, when) is in
 the project storage at `pub/<site name>.json`.

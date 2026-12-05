@@ -30,6 +30,7 @@ import { draftMasterplan, MODEL as DRAFT_MODEL } from './draft.js';
 import { landstackSite } from './landstack.js';
 import { landstackAuthRoutes } from './landstack-auth.js';
 import { projectRoutes } from './projects.js';
+import { runSchedules } from './publish.js';
 
 const INSPIRE_WMS = 'https://inspire.landregistry.gov.uk/inspire/ows';
 const KEY_COOKIE = 'allto_key';
@@ -206,6 +207,10 @@ async function token(env) {
 
 
 export default {
+  // Scheduled publishing (Pages tab, Publish later): see runSchedules in publish.js.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runSchedules(env).catch(() => {}));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;

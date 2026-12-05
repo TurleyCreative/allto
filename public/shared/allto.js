@@ -470,7 +470,7 @@
         });
       },
       team: function () { return api('projects/team'); },
-      /** Publishing a site to Cloudflare Pages: list(), status(site), ensure(site, { analytics }), send(site, { name, files }), stats(site, days), addDomain(site, name), removeDomain(site, name). */
+      /** Publishing a site to Cloudflare Pages: list(), status(site), ensure(site, { analytics }), send(site, { name, files }), stats(site, days), addDomain(site, name), removeDomain(site, name), preview, comments, resolve, schedule, unschedule. */
       publish: {
         list: function () { return api('projects/publish'); },
         status: function (site) { return api('projects/publish/' + site); },
@@ -479,6 +479,13 @@
         send: function (site, body) { return api('projects/publish/' + site, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); },
         addDomain: function (site, name) { return api('projects/publish/' + site + '/domain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) }); },
         removeDomain: function (site, name) { return api('projects/publish/' + site + '/domain/' + encodeURIComponent(name), { method: 'DELETE' }); },
+        /** A preview for the client, with comments: { url }. */
+        preview: function (site, body) { return api('projects/publish/' + site + '/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); },
+        comments: function (site) { return api('projects/publish/' + site + '/comments').then(function (j) { return j.comments || []; }); },
+        resolve: function (site, id) { return api('projects/publish/' + site + '/comments/' + encodeURIComponent(id), { method: 'DELETE' }); },
+        /** Publish later: schedule(site, { at, name, files }), unschedule(site). */
+        schedule: function (site, body) { return api('projects/publish/' + site + '/schedule', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); },
+        unschedule: function (site) { return api('projects/publish/' + site + '/schedule', { method: 'DELETE' }); },
       },
       /** The team library of website sections and pages: list() → { items }, get(id) → { name, kind, data }, put(id, { name, kind, data }), remove(id). */
       library: {
