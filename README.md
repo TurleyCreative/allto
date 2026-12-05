@@ -245,6 +245,36 @@ on Own phone layout to arrange a separate 390-wide phone artboard. You can also 
 target each layer, or play them one by one. Site check flags an empty canvas, a picture layer without a picture, a
 picture without a description, and text that would shrink below 12px on phones.
 
+**Labs (Pages tab, Labs).** Ten experimental extras, each off until switched on there. With a lab off its options
+are hidden and anything already set with it is left out of the published site. People who ask their device for less
+motion get a still version, and so do browsers without the feature.
+- **Scroll timelines.** Motion, When: While scrolling. Play an interaction as the part comes in, while it passes or as
+  it leaves, or pin the section in place for 1 to 6 screens while scrolling plays it, with optional smoothing.
+- **Shape morph.** Artwork block (SVG): Labs, import a second SVG, then Motion, Do: Morph. Shapes flow into the
+  matching shape of the second SVG in order, with their colours; spare shapes fade in or out. Shapes with holes are
+  morphed as their outline.
+- **Text effects.** Motion, Do: Split (letters, words or lines arrive one by one), Scramble or Typewriter. A block's
+  Labs settings fill its heading with a gradient or a picture. Canvas text layers can run along a curve (one line).
+  Add a **Marquee** block for scrolling words, with a pause button.
+- **Variable font motion.** Weight and Width tracks on timelines, and Google fonts load their full weight and width
+  ranges. Width needs a font with a width axis (Roboto Flex, Anybody, Bricolage Grotesque and others are listed under
+  Variable).
+- **Spotlight reveal.** Before and after block, Style: Spotlight. A circle follows the pointer or finger and shows the
+  after picture, with a Show all button.
+- **Depth and tilt.** Canvas layers get a Depth, so they shift with the pointer (or a phone's tilt, on Android) like
+  a pop-up book. Motion, When: Hover, Do: Tilt turns cards and pictures in 3D with a glare.
+- **Magnetic buttons and cursor.** Motion, Do: Magnetic pulls a part towards the pointer. A custom cursor (ring, dot,
+  inverting or your own picture) grows over links. Mouse and trackpad only; touch screens keep the normal behaviour.
+- **Blend modes and masks.** Canvas layers take a blend mode (multiply, screen, overlay and others, mixing with the
+  layers beneath on that canvas), an opacity, and a shape mask or your own SVG as the mask.
+- **Shader backgrounds.** Background: Moving gradient (a WebGL mesh or waves in the brand colours, paused when off
+  screen), film grain on any block, and duotone or halftone for pictures. Without WebGL it is a still gradient.
+- **Glass and blur.** A frosted or fading header, frosted canvas shapes, and a blur that grows towards a section's
+  edge.
+
+Site check flags a marquee with no words, a picture fill without a picture, and settings left from a lab that has been
+switched off; accessibility tips cover filled headings and a hidden cursor.
+
 **Accessibility (Site check).** Adds checks marked as accessibility: text and white-on-accent colour contrast against
 the 4.5:1 minimum (also for gradients, lightly darkened pictures behind words and an accent announcement bar), buttons
 that only say "Read more" or "Click here", headings in the text that skip a level, lists of cards without a heading,

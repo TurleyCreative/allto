@@ -596,6 +596,8 @@ var LUCIDE_PATHS = {
   'trash-2': '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   'check': '<path d="M20 6 9 17l-5-5"/>',
+  'flask-conical': '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+  'move-horizontal': '<path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/>',
   'arrow-up': '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   'arrow-down': '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
@@ -9267,7 +9269,8 @@ var LD_TYPES = {
   plans:     { label: 'Services or prices', icon: 'tag' },
   embed:     { label: 'Embed',           icon: 'code' },
   artwork:   { label: 'Artwork (SVG or Lottie)', icon: 'pen-tool' },
-  canvas:    { label: 'Canvas (free layout)', icon: 'move' }
+  canvas:    { label: 'Canvas (free layout)', icon: 'move' },
+  marquee:   { label: 'Marquee (scrolling words)', icon: 'move-horizontal', lab: 'text' }
 };
 var LD_FORM_KINDS = [['text', 'Short answer'], ['textarea', 'Long answer'], ['email', 'Email address'], ['tel', 'Phone number'], ['postcode', 'Postcode'], ['number', 'Number'], ['date', 'Date'], ['select', 'Drop-down'], ['radio', 'One of several choices'], ['checkboxes', 'Tick boxes']];
 var LD_ITEM_FIELDS = {
@@ -9325,6 +9328,7 @@ function ldNewBlock(type) {
       { id: cid(3), kind: 'text', text: 'Drag the layers in the preview, pull their corners to resize, and double-click words to change them.', fs: 22, fw: 400, font: 'body', al: 'left', lh: 1.3, x: 40, y: 290, w: 520, rot: 0 },
       { id: cid(4), kind: 'button', label: 'Find out more', link: '', bst: 'fill', x: 40, y: 420, w: 220, h: 54, rot: 0 }];
   }
+  if (type === 'marquee') { b.heading = ''; b.mq = 'Have your say\nPublic consultation\nDrop-in events this spring'; b.mqSpeed = 30; b.mqDir = 'l'; b.mqSize = 72; b.mqSep = '✦'; b.mqFont = 'head'; b.mqStyle = 'alt'; b.spaceTop = 48; b.spaceBottom = 48; }
   if (type === 'artwork') { b.heading = ''; b.art = ''; b.artW = 100; b.align = 'center'; b.play = 'view'; b.caption = ''; }
   if (type === 'compare') { b.heading = 'Before and after'; b.body = 'Drag the handle to compare the site today with the proposals.'; b.image = ''; b.image2 = ''; b.beforeLabel = 'Today'; b.afterLabel = 'Proposed'; b.cmpStart = 50; b.cmpRatio = '16/9'; }
   return b;
@@ -9492,7 +9496,7 @@ function buildLanding(preview) {
       + (Pp.image ? '<img class="ld-pop-img" src="' + h(Pp.image) + '" alt="' + h(Pp.imageAlt || '') + '"/>' : '')
       + '<div class="ld-pop-in">' + (Pp.heading ? '<h2 id="ld-pop-h"' + ldEd('pop|heading') + '>' + h(Pp.heading) + '</h2>' : '') + (Pp.text ? '<div class="ld-body"' + ldEd('pop|text', 1) + '>' + ldFmt(Pp.text) + '</div>' : '') + pBtn + '</div></div></div>';
   }
-  var html = '<div id="landing" class="' + (dark ? 'ld-dark-hero' : '') + (L.headStyle === 'solid' ? ' ld-head-solid' : '') + '" style="' + headVars + '">'
+  var html = '<div id="landing" class="' + (dark ? 'ld-dark-hero' : '') + (L.headStyle === 'solid' ? ' ld-head-solid' : '') + ldLabsRootCls() + '" style="' + headVars + '">'
     + ann + '<header class="ld-head' + (top ? ' lp-top' : '') + (top && L.logoShrink === false ? ' ns' : '') + (L.headMove === 'hide' || L.headMove === 'static' ? ' mv-' + L.headMove : '') + '" id="ld-head"><a class="ld-logo" href="#/">' + logo + '</a>'
     + '<button class="ld-burger" id="ld-burger" aria-label="Menu" aria-expanded="false" aria-controls="ld-nav"><span></span><span></span><span></span></button>'
     + '<nav class="ld-nav" id="ld-nav" aria-label="Main">' + nav.join('') + '</nav></header>'
@@ -10299,8 +10303,9 @@ function buildLanding(preview) {
   };
   var slugs = {};
   pages.forEach(function(pg) { slugs[ldPagePath(pg)] = pg.id; });
-  return { css: css + LD_MOTION_CSS + LD_CANVAS_CSS, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
+  return { css: css + LD_MOTION_CSS + LD_CANVAS_CSS + LD_LABS_CSS + ldLabsDynCSS(), html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
     + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');'
+    + '(' + ldLabsRuntime.toString() + ')(' + JSON.stringify(ldLabsCfg(preview)).replace(/</g, '\\u003c') + ');'
     + '(' + ldMotionRuntime.toString() + ')(' + JSON.stringify(ldMotionCfg(preview)).replace(/</g, '\\u003c') + ');' };
 }
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
@@ -10482,6 +10487,7 @@ function ldContrast(a, b) {
 var LD_VAGUE = /^(click here|here|read more|more|find out more|learn more|link|this)$/i;
 /** Accessibility checks for a block: headings in order, button and link wording, readable backgrounds, labels. */
 function ldA11yBlock(b, w, pid, add) {
+  if (ldLab('text') && b.hfK && b.heading && b.type !== 'canvas') add('tip', w + ': the heading is filled with a ' + (b.hfK === 'img' ? 'picture' : 'gradient') + '. Check every part of it stands out from the background.', pid, b.id, 1);
   if (b.type === 'canvas' && (b.cv || []).some(function(l) { return l.kind === 'image' && l.src && !String(l.alt || '').trim(); })) add('tip', w + ': a picture on the canvas has no description for screen readers.', pid, b.id, 1);
   if (b.type === 'artwork' && !b.artDeco && (b.svg || b.lottie) && !String(b.alt || '').trim()) add('tip', w + ': the artwork has no description for screen readers. Describe it, or switch on Decorative only.', pid, b.id, 1);
   (b.ix || []).forEach(function(x) { if (x.act === 'loop' && x.lf !== 'spin' && (+x.dur || 800) < 340) add('fix', w + ': a loop faster than three times a second can trigger seizures. Make each loop at least 0.35 seconds.', pid, b.id, 1); });
@@ -10527,6 +10533,7 @@ function ldSiteCheck(quick) {
     if (t.indexOf('page:') === 0 && !pagesOk[t.slice(5)]) add('fix', where + ': the button goes to a page that no longer exists.', page, sel);
     if ((t === 'story' || t === 'feedback') && L.story === false) add('fix', where + ': the button goes to the map story, which is switched off.', page, sel);
   };
+  if (ldLab('magnet') && (L.labs || {}).curHide && /^(ring|dot|blend)$/.test((L.labs || {}).cur || '')) add('tip', 'Labs: the normal pointer is hidden behind the custom cursor. Some people rely on it; consider showing it (Site, Labs, Cursor).', 'home', 'labs', 1);
   if (!P.seoDescription) add('tip', 'No description for search results and link previews (Settings, Search and sharing).', 'home', 'settings');
   if (!P.seoImage) add('tip', 'No share image: links shared on social media and messaging apps will show no picture (Settings, Search and sharing).', 'home', 'settings');
   if (!L.logo) add('tip', 'No logo: the header shows the site title instead.', 'home', 'head');
@@ -10547,6 +10554,10 @@ function ldSiteCheck(quick) {
     (pg.blocks || []).forEach(function(b) {
       var w = where0 + nm(b), it = b.items || [];
       if (b.type === 'canvas' && !(b.cv || []).length) add('fix', w + ': the canvas has no layers yet.', pid, b.id);
+      if (b.type === 'marquee' && !String(b.mq || '').trim()) add('fix', w + ': the marquee has no words.', pid, b.id);
+      if (b.type === 'marquee' && !ldLab('text')) add('tip', w + ': the Text effects lab is off, so this marquee isn’t shown moving. Switch it on in Site, Labs.', pid, b.id);
+      if (ldLab('text') && b.hfK === 'img' && !b.hfImg) add('fix', w + ': the heading is set to be filled with a picture, but has none.', pid, b.id);
+      if (b.type === 'compare' && b.cmpMode === 'spot' && !ldLab('spot')) add('tip', w + ': set to Spotlight, but the Spotlight lab is off, so it shows the slider.', pid, b.id);
       if (b.type === 'canvas' && (b.cv || []).some(function(l) { return l.kind === 'image' && !l.src; })) add('fix', w + ': a picture layer has no picture.', pid, b.id);
       if (b.type === 'canvas' && !b.cvMob && (b.cv || []).some(function(l) { return l.kind === 'text' && !l.hideM && (+l.fs || 24) * LD_CV_WM / LD_CV_W < 12; })) add('tip', w + ': on phones some words on the canvas shrink below 12px. Give it its own phone layout (Canvas, Own phone layout).', pid, b.id);
       if (b.type === 'artwork' && !(b.art === 'svg' && b.svg) && !(b.art === 'lottie' && b.lottie)) add('fix', w + ': nothing imported yet (an SVG or a Lottie animation).', pid, b.id);
@@ -11381,6 +11392,7 @@ function ldBlocksHTML(list) {
 }
 /** A section background: a picture, a video (the picture shows while it loads) or a gradient. */
 function ldBgOf(b) {
+  if (b.tone === 'shader') return ldShaderBg(b);
   var hx = /^#[0-9a-f]{6}$/i;
   if (b.tone === 'gradient' && hx.test(b.g1 || '') && hx.test(b.g2 || '')) {
     var mix = '#' + [1, 3, 5].map(function(i) { return ('0' + Math.round((parseInt(b.g1.substr(i, 2), 16) + parseInt(b.g2.substr(i, 2), 16)) / 2).toString(16)).slice(-2); }).join('');
@@ -11598,7 +11610,6 @@ function ldIxTargets(b) {
   if (b.type === 'canvas' && (b.cv || []).length) { t.push(['layers', 'Each layer in turn']); b.cv.forEach(function(l) { t.push(['layer:' + l.id, 'Layer: ' + (l.name || (l.kind === 'text' ? String(l.text || 'Text').split('\n')[0].slice(0, 24) : l.kind === 'button' ? l.label || 'Button' : l.kind))]); }); }
   return t;
 }
-function ldIxActs(on, b) { return ldIxActs0(on, b).concat([['tl', 'Timeline (keyframes)']]); }
 function ldIxActs0(on, b) {
   var svg = b.type === 'artwork' && b.art === 'svg';
   if (on === 'hover' || on === 'click') return [['to', 'Animate to']];
@@ -11612,9 +11623,11 @@ function ldMotionCfg(preview) {
   var num = function(v, d) { v = parseFloat(v); return isNaN(v) ? d : v; };
   ldAllBlocks().forEach(function(b) {
     var list = (b.ix || []).map(function(x) {
+      var off = LD_LAB_ACTS[x.act] && !ldLab(LD_LAB_ACTS[x.act]);
       var e = ldEase(x.ease || 'out', x.bez, Math.max(50, Math.min(10000, num(x.dur, 800))));
-      return { on: x.on || 'view', t: x.tgt || 'block', a: x.act || 'enter', src: x.src || 'self', d: e.d, e: e.e, fb: e.fb, dl: Math.max(0, num(x.delay, 0)), st: Math.max(0, num(x.stag, 0)),
-        k: { x: num(x.x, 0), y: num(x.y, 0), s: num(x.s, 100), r: num(x.r, 0), o: num(x.o, 100), bl: Math.max(0, num(x.bl, 0)) }, lf: x.lf || 'float', rep: x.rep === 'inf' ? 'inf' : Math.max(1, Math.min(20, num(x.rep, x.act === 'tl' ? 1 : 3))), tl: x.act === 'tl' ? ldTlCompile(x.tl || ldTlNew()) : null, alt: !!x.alt };
+      return { on: x.on || 'view', t: x.tgt || 'block', a: off ? 'off' : x.act || 'enter', src: x.src || 'self', d: e.d, e: e.e, fb: e.fb, dl: Math.max(0, num(x.delay, 0)), st: Math.max(0, num(x.stag, 0)),
+        k: { x: num(x.x, 0), y: num(x.y, 0), s: num(x.s, 100), r: num(x.r, 0), o: num(x.o, 100), bl: Math.max(0, num(x.bl, 0)) }, lf: x.lf || 'float', rep: x.rep === 'inf' ? 'inf' : Math.max(1, Math.min(20, num(x.rep, x.act === 'loop' ? 3 : 1))), tl: x.act === 'tl' ? ldTlCompile(x.tl || ldTlNew()) : null, alt: !!x.alt,
+        su: x.su || 'words', gl: !!x.gl, mg: num(x.mg, 40), rg: ldLab('scroll') ? (x.rg || '') : '', pin: Math.max(1, Math.min(6, num(x.pin, 2))), sm: ldLab('scroll') ? Math.max(0, Math.min(95, num(x.sm, 0))) : 0 };
     });
     if (list.length) out.b.push({ id: b.id, ix: list });
     if (b.vt && ldSlugVT(b.vt)) out.vt.push({ id: b.id, t: b.vtT || 'image', n: ldSlugVT(b.vt) });
@@ -11631,7 +11644,7 @@ function ldArtHTML(b) {
     return '<div class="ld-art ld-lottie" data-play="' + h(b.play || 'view') + '" data-speed="' + (Math.max(25, Math.min(300, +b.lotSpeed || 100)) / 100) + '" style="--ar:' + ar + '"' + label + '>'
       + '<script type="application/json" class="ld-lottie-json">' + String(b.lottie).replace(/</g, '\\u003c') + '<' + '/script></div>';
   }
-  if (b.art === 'svg' && b.svg) return '<div class="ld-art ld-svg"' + label + '>' + ldSvgRecolour(b.svg, b.recol) + '</div>';
+  if (b.art === 'svg' && b.svg) return '<div class="ld-art ld-svg"' + label + '>' + ldSvgRecolour(b.svg, b.recol) + (ldLab('morph') && b.morph && (b.ix || []).some(function(x) { return x.act === 'morph'; }) ? '<template class="ld-morph">' + b.morph + '</template>' : '') + '</div>';
   return _LD_PREVIEW ? '<div class="ld-it-ph" style="min-height:220px">Import an SVG or a Lottie animation on the right</div>' : '';
 }
 /** Runs in the published page (and the preview): artwork playback, interactions and page transitions. */
@@ -11676,23 +11689,45 @@ function ldMotionRuntime(M) {
     b.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); var p = !host.__ldPaused; host.__ldPaused = p; list.forEach(function(x) { x(p); }); ic(p); b.setAttribute('aria-label', p ? 'Play animation' : 'Pause animation'); });
     host.appendChild(b);
   };
-  var scrubs = [], tick = false, REG = {};
+  var scrubs = [], tick = false, REG = {}, TICK = {}, FX = window.__ldFX || {};
   // The editor's timeline scrubs the preview (t < 0 plays from the start).
-  if (M.pv) window.__ldScrub = function(id, i, t) { var l = REG[id + ':' + i] || []; l.forEach(function(a) { if (t < 0) { a.playbackRate = 1; a.currentTime = 0; a.play(); } else { a.pause(); a.currentTime = Math.max(0, t) + (a.effect.getTiming().delay || 0); } }); return l.length; };
-  var onScroll = function() {
-    if (tick) return; tick = true;
-    requestAnimationFrame(function() {
-      tick = false;
-      var vh = window.innerHeight || 800;
-      scrubs.forEach(function(s) {
-        if (s.el.offsetParent === null && !(s.el instanceof SVGElement)) return;
-        var r = s.el.getBoundingClientRect(), p = s.mode === 'enter' ? (vh - r.top) / (vh * 0.65) : (vh - r.top) / (vh + r.height);
-        p = Math.max(0, Math.min(1, p));
-        s.a.forEach(function(a) { if (a) { var end = a.effect.getComputedTiming().endTime; a.currentTime = p * end; } });
-        if (s.lot && s.lot.totalFrames) s.lot.goToAndStop(p * (s.lot.totalFrames - 1), true);
-      });
-    });
+  if (M.pv) window.__ldScrub = function(id, i, t) { var l = REG[id + ':' + i] || []; l.forEach(function(a) { if (t < 0) { a.playbackRate = 1; a.currentTime = 0; a.play(); } else { a.pause(); a.currentTime = Math.max(0, t) + (a.effect.getTiming().delay || 0); } }); if (TICK[id + ':' + i]) TICK[id + ':' + i](); return l.length; };
+  // Pinned scrolling (Labs: Scroll timelines): the section stays put while the next screens of scrolling play it.
+  var pinWrap = function(sec, n) {
+    var w = sec.__ldPin;
+    var size = function() { w.style.height = (sec.offsetHeight + w.__n * (window.innerHeight || 800)) + 'px'; };
+    if (!w) {
+      w = document.createElement('div'); w.className = 'ld-pin'; if (sec.style.gridColumn) w.style.gridColumn = sec.style.gridColumn;
+      sec.parentNode.insertBefore(w, sec); w.appendChild(sec); sec.classList.add('ld-pinned'); sec.__ldPin = w; w.__n = 0;
+      window.addEventListener('resize', size);
+    }
+    w.__n = Math.max(w.__n, n); size();
+    return w;
   };
+  var addScrub = function(sec, x, def, as, fn) {
+    var m = x.rg || def, s = { el: sec, mode: m, a: as, fn: fn, sm: x.sm > 0 ? 1 - Math.min(95, x.sm) / 100 : 0 };
+    if (m === 'pin') s.wrap = pinWrap(sec, x.pin || 2);
+    scrubs.push(s);
+  };
+  var step = function() {
+    tick = false;
+    var vh = window.innerHeight || 800, more = false;
+    scrubs.forEach(function(s) {
+      if (s.el.offsetParent === null && !(s.el instanceof SVGElement)) return;
+      var r = s.el.getBoundingClientRect(), p;
+      if (s.wrap) { var wr = s.wrap.getBoundingClientRect(); p = -wr.top / Math.max(1, wr.height - s.el.offsetHeight); }
+      else if (s.mode === 'enter' || s.mode === 'in') p = (vh - r.top) / (vh * 0.65);
+      else if (s.mode === 'out') p = -r.top / Math.max(1, r.height);
+      else p = (vh - r.top) / (vh + r.height);
+      p = Math.max(0, Math.min(1, p));
+      if (s.sm) { if (s.cur == null) s.cur = p; else { s.cur += (p - s.cur) * s.sm; if (Math.abs(p - s.cur) > 0.0008) more = true; else s.cur = p; } p = s.cur; }
+      s.a.forEach(function(a) { if (a) { var end = a.effect.getComputedTiming().endTime; a.currentTime = p * end; } });
+      if (s.fn) s.fn();
+      if (s.lot && s.lot.totalFrames) s.lot.goToAndStop(p * (s.lot.totalFrames - 1), true);
+    });
+    if (more) { tick = true; requestAnimationFrame(step); }
+  };
+  var onScroll = function() { if (tick) return; tick = true; requestAnimationFrame(step); };
   var watch = function(el, once, fn, thr) {
     if (!('IntersectionObserver' in window)) { fn(true); return; }
     var io = new IntersectionObserver(function(es) { es.forEach(function(e) { if (e.isIntersecting) { fn(true); if (once) io.disconnect(); } else if (!once) fn(false); }); }, { threshold: thr == null ? 0.15 : thr, rootMargin: thr === 0 ? '0px' : '0px 0px -8% 0px' });
@@ -11720,10 +11755,39 @@ function ldMotionRuntime(M) {
     sway: function(k) { var r = k.r || 4; return [{ transform: 'rotate(' + -r + 'deg)' }, { transform: 'rotate(' + r + 'deg)' }, { transform: 'rotate(' + -r + 'deg)' }]; },
     spin: function() { return [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }]; }
   };
+  // Labs actions (window.__ldFX): animations driven like the others, plus a tick that redraws each frame.
+  var drive = function(sec, B, x, xi, fx) {
+    var as = fx.as.filter(Boolean), tk = fx.tick || function() {}, live = false, key = B.id + ':' + xi;
+    var loop = function() { tk(); if (as.some(function(a) { return a.playState === 'running'; })) requestAnimationFrame(loop); else { live = false; tk(); } };
+    var go = function() { if (!live) { live = true; requestAnimationFrame(loop); } };
+    as.forEach(function(a) { a.pause(); });
+    REG[key] = (REG[key] || []).concat(as); TICK[key] = tk; tk();
+    // In the editor, editing the words puts them back as they were.
+    if (M.pv && fx.els && fx.done) fx.els.forEach(function(el) { el.addEventListener('focusin', function() { as.forEach(function(a) { a.cancel(); }); fx.done(); }, { once: true }); });
+    if (x.on === 'scroll') { addScrub(sec, x, 'to', as, tk); return; }
+    if (x.on === 'hover' || x.on === 'click') {
+      if (x.on === 'hover' && !HOVER) return;
+      var on = false, set = function(v) { if (v === on) return; on = v; as.forEach(function(a) { a.playbackRate = v ? 1 : -1; a.play(); }); go(); };
+      (x.src === 'block' ? [sec] : fx.els || [sec]).forEach(function(t) {
+        if (x.on === 'hover') { t.addEventListener('mouseenter', function() { set(true); }); t.addEventListener('mouseleave', function() { set(false); }); t.addEventListener('focusin', function() { set(true); }); t.addEventListener('focusout', function() { set(false); }); }
+        else { t.style.cursor = 'pointer'; t.addEventListener('click', function() { set(!on); }); }
+      });
+      return;
+    }
+    var inf = x.rep === 'inf' && x.a === 'morph';
+    watch(sec, !inf, function(v) {
+      if (sec.__ldPaused) return;
+      as.forEach(function(a) { if (v) a.play(); else if (inf) a.pause(); }); go();
+      if (v && !inf && fx.done && !M.pv) Promise.all(as.map(function(a) { return a.finished; })).then(function() { fx.done(); }, function() {});
+    }, x.on === 'load' ? 0 : null);
+    if (inf) pauseBtn(sec, [function(p) { as.forEach(function(a) { if (p) a.pause(); else a.play(); }); go(); }]);
+  };
   if (!RM) (M.b || []).forEach(function(B) {
     var sec = document.getElementById('ld-' + B.id); if (!sec) return;
     B.ix.forEach(function(x, xi) {
+      if (x.a === 'off') return;
       var els = targets(sec, x.t); if (!els.length) return;
+      if (FX[x.a]) { var fx = FX[x.a](sec, els, x, { frame: frame, mk: mk }); if (fx) drive(sec, B, x, xi, fx); return; }
       if (x.a === 'tl' && x.tl) {
         var inter = x.on === 'hover' || x.on === 'click' || x.on === 'scroll', reps = inter ? 1 : x.rep === 'inf' ? Infinity : +x.rep || 1;
         var mkT = function(el, i) {
@@ -11738,7 +11802,7 @@ function ldMotionRuntime(M) {
         gs.forEach(function(g) {
           var as = [].concat.apply([], g.els.map(mkT)); as.forEach(function(a) { a.pause(); });
           REG[B.id + ':' + xi] = (REG[B.id + ':' + xi] || []).concat(as);
-          if (x.on === 'scroll') { scrubs.push({ el: sec, mode: 'to', a: as }); return; }
+          if (x.on === 'scroll') { addScrub(sec, x, 'to', as); return; }
           if (x.on === 'hover' || x.on === 'click') {
             var on = false, set = function(v) { if (v === on) return; on = v; as.forEach(function(a) { a.playbackRate = v ? 1 : -1; a.play(); }); };
             if (x.on === 'hover') { g.trig.addEventListener('mouseenter', function() { set(true); }); g.trig.addEventListener('mouseleave', function() { set(false); }); g.trig.addEventListener('focusin', function() { set(true); }); g.trig.addEventListener('focusout', function() { set(false); }); }
@@ -11754,7 +11818,7 @@ function ldMotionRuntime(M) {
       if (x.a === 'draw') {
         var roots = els.map(function(e) { return e.querySelector && e.querySelector('svg') || e; });
         var da = drawAnims(roots, x).filter(Boolean); da.forEach(function(a) { a.pause(); });
-        if (x.on === 'scroll') { scrubs.push({ el: sec, mode: 'enter', a: da }); return; }
+        if (x.on === 'scroll') { addScrub(sec, x, 'enter', da); return; }
         watch(sec, true, function() { da.forEach(run); }, x.on === 'load' ? 0 : null);
         return;
       }
@@ -11785,7 +11849,7 @@ function ldMotionRuntime(M) {
       // Animate in (on view, on load, or scrubbed by scrolling) and parallax.
       var to = x.a === 'to';
       var an = els.map(function(el, i) { var a = mk(el, [frame(el, x.k, !to), frame(el, x.k, to)], { duration: x.d, delay: x.dl + i * x.st, easing: x.e, fill: 'both' }, x.fb); if (a) a.pause(); return a; }).filter(Boolean);
-      if (x.on === 'scroll') { scrubs.push({ el: sec, mode: to ? 'to' : 'enter', a: an }); return; }
+      if (x.on === 'scroll') { addScrub(sec, x, to ? 'to' : 'enter', an); return; }
       watch(sec, true, function() { an.forEach(run); }, x.on === 'load' ? 0 : null);
     });
   });
@@ -11923,18 +11987,21 @@ function ldMotionHTML(b) {
   var num = function(i, k, v, label, unit) { return '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">' + label + '<span style="display:flex;align-items:center;gap:3px"><input type="number" data-ix="' + i + '" data-ixk="' + k + '" value="' + h(String(v == null ? '' : v)) + '" style="width:100%;min-width:0;padding:4px 5px"/>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>'; };
   var svg = b.type === 'artwork' && b.art === 'svg' && b.svg;
   var pre = LD_IX_PRESETS.filter(function(p) { return p[0] === 'layers' ? (svg || (b.type === 'canvas' && (b.cv || []).length)) : (p[0] !== 'draw' || svg); }).filter(function(p) { return p[0] !== 'items' && p[0] !== 'lift' || T.some(function(t) { return t[0] === 'items'; }); });
+  pre = pre.concat(ldIxLabPresets(b));
   var html = '</div><div class="rs"><div class="st">Motion' + infoBtn('Like prototyping in Figma: choose what sets it off (scrolling into view, the page opening, scrolling, hover or click), which part of the section moves, and how. Add as many as you like; they play in the preview. With any here, the block’s Animation setting is left aside. Nobody who has asked their device for less motion sees any of it, and looping motion gets a pause button.') + '</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">' + pre.map(function(p) { return '<button type="button" class="btn btn-g" data-ix-pre="' + p[0] + '" style="font-size:10.5px;padding:4px 8px">' + h(p[1]) + '</button>'; }).join('') + '</div>';
   (b.ix || []).forEach(function(x, i) {
     var on = x.on || 'view', acts = ldIxActs(on, b), act = acts.some(function(a) { return a[0] === x.act; }) ? x.act : acts[0][0];
-    var multi = /^(items|layers|button)$/.test(x.tgt || '') || act === 'draw';
+    var multi = /^(items|layers|button)$/.test(x.tgt || '') || act === 'draw' || act === 'split';
     html += '<div style="border:1px solid var(--border);border-radius:6px;padding:9px 9px 4px;margin-bottom:8px;position:relative">'
       + '<div style="display:flex;align-items:center;margin-bottom:6px"><span style="font-size:10.5px;font-weight:600;color:var(--ghost);flex:1">Interaction ' + (i + 1) + '</span>'
       + '<button class="ib" data-ix-play="' + i + '" title="Play it in the preview">' + lucideSVG('play', 11, 'currentColor') + '</button><button class="ib d" data-ix-del="' + i + '" title="Remove">' + lucideSVG('x', 12, 'currentColor') + '</button></div>'
       + sel(i, 'on', LD_IX_ON, on, 'When') + sel(i, 'tgt', T, x.tgt || 'block', 'What moves') + sel(i, 'act', acts, act, 'Do')
       + ((on === 'hover' || on === 'click') ? sel(i, 'src', [['self', 'The part itself'], ['block', 'Anywhere on the section']], x.src || 'self', on === 'hover' ? 'Hover over' : 'Click on') : '');
+    html += ldIxLabFields(b, x, i, act, on, num, sel);
+    if (act === 'tilt' || act === 'magnet') { html += '</div>'; return; }
     if (act === 'tl') { html += ldTlHTML(b, x, i) + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0">' + (on === 'hover' || on === 'click' || on === 'scroll' ? '' : num(i, 'delay', x.delay || 0, 'Delay', 'ms')) + (multi ? num(i, 'stag', x.stag || 0, 'Stagger', 'ms') : '') + '</div></div>'; return; }
-    if (act === 'enter' || act === 'to') html += '<div style="font-size:10.5px;color:var(--ghost);margin:2px 0 4px">' + (act === 'enter' ? 'Starts from (and ends as designed)' : on === 'scroll' ? 'Moves to, by the time it has passed' : 'Goes to') + '</div>'
+    if (act === 'enter' || act === 'to' || act === 'split') html += '<div style="font-size:10.5px;color:var(--ghost);margin:2px 0 4px">' + (act === 'split' ? 'Each piece starts from' : act === 'enter' ? 'Starts from (and ends as designed)' : on === 'scroll' ? 'Moves to, by the time it has passed' : 'Goes to') + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">' + num(i, 'x', x.x || 0, 'Move across', 'px') + num(i, 'y', x.y || 0, 'Move down', 'px') + num(i, 's', x.s != null ? x.s : 100, 'Scale', '%')
       + num(i, 'r', x.r || 0, 'Rotate', '°') + num(i, 'o', x.o != null ? x.o : 100, 'Opacity', '%') + num(i, 'bl', x.bl || 0, 'Blur', 'px') + '</div>';
     if (act === 'loop') html += sel(i, 'lf', LD_IX_LOOPS, x.lf || 'float', 'Loop')
@@ -11955,8 +12022,8 @@ function ldMotionBind(rp, b) {
   var re = function() { markDirty(); renderLandingEditor(); ldRefresh(true); };
   rp.querySelectorAll('[data-ix-pre]').forEach(function(x) {
     x.onclick = function() {
-      var p = LD_IX_PRESETS.filter(function(q) { return q[0] === x.dataset.ixPre; })[0]; if (!p) return;
-      var ix = JSON.parse(JSON.stringify(p[2]));
+      var p = LD_IX_PRESETS.concat(LD_IX_LAB_PRESETS).filter(function(q) { return q[0] === x.dataset.ixPre; })[0]; if (!p) return;
+      var ix = JSON.parse(JSON.stringify(p[2])); if (ix.act === 'tl' && !ix.tl) ix.tl = ldTlNew(1200);
       var T = ldIxTargets(b).map(function(t) { return t[0]; });
       if (T.indexOf(ix.tgt) < 0) ix.tgt = T.indexOf('image') >= 0 && /^(art|items)$/.test(ix.tgt) ? 'image' : 'block';
       (b.ix = b.ix || []).push(ix); re();
@@ -11969,11 +12036,12 @@ function ldMotionBind(rp, b) {
     var ev = inp.tagName === 'SELECT' ? 'change' : 'input';
     inp.addEventListener(ev, function() {
       var x = (b.ix || [])[+inp.dataset.ix]; if (!x) return;
-      var k = inp.dataset.ixk, v = inp.type === 'number' ? parseFloat(inp.value) : inp.value;
+      var k = inp.dataset.ixk, v = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? parseFloat(inp.value) : inp.value;
       if (inp.type === 'number' && isNaN(v)) return;
       x[k] = v;
       if (k === 'on') { var acts = ldIxActs(v, b); if (!acts.some(function(a) { return a[0] === x.act; })) x.act = acts[0][0]; if ((v === 'hover' || v === 'click') && x.o === 0) x.o = 100; }
       if (k === 'act' && v === 'tl') { if (!x.tl) x.tl = ldTlNew(1200); x.rep = '1'; }
+      if (k === 'act') ldIxLabDefaults(x, v);
       if (k === 'act' && v === 'loop' && !x.lf) { x.lf = 'float'; x.rep = '3'; x.dur = 3000; x.ease = 'in-out'; }
       if (k === 'lf') { x.s = v === 'pulse' ? 106 : 100; }
       markDirty();
@@ -12011,7 +12079,7 @@ function stPtBind(rp) {
 }
 // ── TIMELINE: keyframes per property for an interaction (act 'tl') ──────────────────────────────────────
 var LD_TL_TRACKS = [['move', 'Move'], ['scale', 'Scale'], ['rotate', 'Rotate'], ['opacity', 'Opacity'], ['blur', 'Blur']];
-var LD_TL_REST = { move: [0, 0], scale: 100, rotate: 0, opacity: 100, blur: 0 };
+var LD_TL_REST = { move: [0, 0], scale: 100, rotate: 0, opacity: 100, blur: 0, weight: 400, width: 100 };
 function ldTlNew(dur) {
   dur = dur || 1200;
   return { dur: dur, tracks: { move: [{ t: 0, v: [0, 60], e: 'out' }, { t: dur, v: [0, 0] }], opacity: [{ t: 0, v: 0, e: 'out' }, { t: Math.round(dur * 0.5), v: 100 }] } };
@@ -12035,9 +12103,12 @@ function ldTlCompile(tl) {
     if (tr === 'scale') return ['scale', String((+v || 0) / 100)];
     if (tr === 'rotate') return ['rotate', (+v || 0) + 'deg'];
     if (tr === 'opacity') return ['opacity', String(Math.max(0, Math.min(100, +v || 0)) / 100)];
+    if (tr === 'weight') return ['fontWeight', String(Math.max(1, Math.min(1000, +v || 400)))];
+    if (tr === 'width') return ['fontStretch', Math.max(25, Math.min(200, +v || 100)) + '%'];
     return ['filter', 'blur(' + Math.max(0, +v || 0) + 'px)'];
   };
   Object.keys(tl.tracks || {}).forEach(function(tr) {
+    if ((tr === 'weight' || tr === 'width') && !ldLab('vfont')) return;
     var keys = (tl.tracks[tr] || []).slice().sort(function(a, b) { return a.t - b.t; });
     if (!keys.length) return;
     var list = keys.map(function(k) { var c = css(tr, k.v), e = ldEase(k.e || 'out', k.bez, 0), f = { offset: Math.max(0, Math.min(1, k.t / dur)), easing: e.e, fb: e.fb }; f[c[0]] = c[1]; return f; });
@@ -12105,6 +12176,7 @@ function ldCanvasHTML(b) {
   var ls = (b.cv || []).map(function(l, z) { return { l: l, z: z }; });
   // Reading order (and keyboard order) follows the layout: top to bottom, then left to right.
   ls.sort(function(p, q) { return ((+p.l.y || 0) - (+q.l.y || 0)) || ((+p.l.x || 0) - (+q.l.x || 0)); });
+  var cvDefs = '', cvDepth = false;
   var body = ls.map(function(o) {
     var l = o.l, m = l.m || {}, k = l.kind, st = '--x:' + pc(l.x, W) + ';--y:' + pc(l.y, H) + ';--w:' + pc(l.w, W) + ';--h:' + (k === 'text' ? 'auto' : pc(l.h, H)) + ';z-index:' + (o.z + 1) + ';';
     if (own) st += '--mx:' + pc(m.x != null ? m.x : l.x * Wm / W, Wm) + ';--my:' + pc(m.y != null ? m.y : l.y * Hm / H, Hm) + ';--mw:' + pc(m.w != null ? m.w : l.w * Wm / W, Wm) + ';--mh:' + (k === 'text' ? 'auto' : pc(m.h != null ? m.h : (l.h || 0) * Hm / H, Hm)) + ';';
@@ -12126,10 +12198,17 @@ function ldCanvasHTML(b) {
     } else if (k === 'svg') {
       inner = '<div class="ld-cv-in"' + (l.alt ? ' role="img" aria-label="' + h(l.alt) + '"' : ' aria-hidden="true"') + '>' + (l.svg || (_LD_PREVIEW ? '<div class="ld-it-ph" style="height:100%;min-height:0">SVG</div>' : '')) + '</div>';
     }
+    var lx = ldCvLab(l), lxAt = '';
+    if (lx) {
+      if (lx.inner) inner = lx.inner;
+      if (lx.ist || lx.icls) inner = inner.replace(/^<div class="ld-cv-in"( style="([^"]*)")?/, function(m0, g1, g2) { return '<div class="ld-cv-in' + (lx.icls ? ' ' + lx.icls : '') + '" style="' + (g2 || '') + lx.ist + '"'; });
+      if (lx.img) inner = lx.img(inner);
+      st += lx.st; lxAt = lx.at; cvDefs += lx.defs; if (lx.at) cvDepth = true;
+    }
     if (l.link && k !== 'button') { var lk2 = ldLinkHref(l.link); if (lk2) inner = '<a class="ld-cv-a" href="' + h(lk2.href) + '"' + (lk2.ext ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>'; }
-    return '<div class="ld-cv-l k-' + k + (l.hideM ? ' m-hide' : '') + '" data-layer="' + h(l.id) + '" data-l="' + h(l.id) + '" style="' + st + '"' + a11y + '>' + inner + '</div>';
+    return '<div class="ld-cv-l k-' + k + (l.hideM ? ' m-hide' : '') + '" data-layer="' + h(l.id) + '" data-l="' + h(l.id) + '" style="' + st + '"' + a11y + lxAt + '>' + inner + '</div>';
   }).join('');
-  return '<div class="ld-cv' + (own ? ' has-m' : '') + '" data-cv="' + h(b.id) + '" data-h="' + H + '" data-hm="' + Hm + '" style="--cvar:' + W + '/' + H + ';--cvarm:' + Wm + '/' + Hm + '">' + body + '</div>';
+  return '<div class="ld-cv' + (own ? ' has-m' : '') + '" data-cv="' + h(b.id) + '"' + (cvDepth ? ' data-depth="1"' : '') + ' data-h="' + H + '" data-hm="' + Hm + '" style="--cvar:' + W + '/' + H + ';--cvarm:' + Wm + '/' + Hm + '">' + body + cvDefs + '</div>';
 }
 var LD_CANVAS_CSS = '.ld-cv{position:relative;width:100%;aspect-ratio:var(--cvar);container-type:inline-size}.ld-cv-full{padding:0}.ld-narrow+.ld-cv{margin-top:36px}'
   + '.ld-cv-l{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h)}.ld-cv-in{width:100%;height:100%;transform:rotate(var(--r,0deg))}.ld-cv-a{display:block;width:100%;height:100%;color:inherit;text-decoration:none}'
@@ -12217,7 +12296,7 @@ function ldCanvasEdit() {
     }, true);
     // Double-click words to change them in place.
     cv.addEventListener('dblclick', function(e) {
-      var el = e.target.closest('.ld-cv-l.k-text'); if (!el) return;
+      var el = e.target.closest('.ld-cv-l.k-text'); if (!el || el.querySelector('.ld-curve')) return;
       var t = el.querySelector('.ld-cv-in'); editing = t; t.setAttribute('contenteditable', 'plaintext-only'); if (t.contentEditable !== 'plaintext-only') t.setAttribute('contenteditable', 'true');
       t.focus(); try { document.execCommand('selectAll', false, null); } catch (er) {}
       t.addEventListener('blur', function once() { t.removeEventListener('blur', once); t.removeAttribute('contenteditable'); editing = null; E.__ldCvSet(bid, el.getAttribute('data-l'), { text: t.innerText.replace(/\n$/, '') }, 'd'); });
@@ -12288,6 +12367,7 @@ function ldCanvasPanelHTML(b) {
     if (l.kind === 'svg') html += '<button class="btn btn-g btn-ic" data-cvl-svg="1" style="width:100%;justify-content:center;margin-bottom:10px">' + lucideSVG('pen-tool', 12, 'currentColor') + (l.svg ? 'Replace the SVG' : 'Import an SVG') + '</button>'
       + ldField('Description (for screen readers)', 'cvl', 'alt', l.alt, 'Leave empty if decorative');
     if (l.kind !== 'button') html += ldField('Link (optional)', 'cvl', 'link', l.link, 'https://…, /about/ or #section');
+    html += ldLabsLayerHTML(b, l);
   }
   return html;
 }
@@ -12335,7 +12415,7 @@ function ldTlHTML(b, x, i) {
     + '<label style="font-size:11px;display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" data-tl-alt="' + i + '"' + (x.alt ? ' checked' : '') + '/> Back and forth (each repeat reverses)</label>'
     + '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="ib" data-tl-play="' + i + '" title="Play it in the preview">' + lucideSVG('play', 11, 'currentColor') + '</button>'
     + '<input type="range" min="0" max="' + dur + '" step="10" value="' + ph + '" data-tl-ph="' + i + '" title="Drag to scrub through the preview" style="flex:1;margin:0"/><span data-tl-pht="' + i + '" style="font:10px ui-monospace,monospace;width:56px;text-align:right">' + ph + ' ms</span></div>';
-  LD_TL_TRACKS.forEach(function(T) {
+  ldTlTracks().forEach(function(T) {
     var keys = tl.tracks[T[0]] || [];
     html += '<div style="display:flex;align-items:center;gap:6px;height:24px"><span style="width:50px;font-size:10.5px;color:' + (keys.length ? 'var(--ink)' : 'var(--ghost)') + '">' + T[1] + '</span>'
       + '<div data-tl-lane="' + i + ':' + T[0] + '" style="position:relative;flex:1;height:18px;border:1px solid var(--border);border-radius:3px;background:repeating-linear-gradient(90deg,var(--border) 0 1px,transparent 1px 10%)">'
@@ -12345,10 +12425,10 @@ function ldTlHTML(b, x, i) {
       + '</div><button class="ib" data-tl-add="' + i + ':' + T[0] + '" title="Add a ' + T[1].toLowerCase() + ' keyframe at the playhead">' + lucideSVG('plus', 11, 'currentColor') + '</button></div>';
   });
   if (S) {
-    var k = tl.tracks[S.tr][S.k], last = S.k === tl.tracks[S.tr].length - 1, lab = (LD_TL_TRACKS.filter(function(t) { return t[0] === S.tr; })[0] || [])[1];
+    var k = tl.tracks[S.tr][S.k], last = S.k === tl.tracks[S.tr].length - 1, lab = (ldTlTracks().filter(function(t) { return t[0] === S.tr; })[0] || [])[1];
     html += '<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px"><div style="display:flex;align-items:center;margin-bottom:6px"><span style="font-size:10.5px;font-weight:600;flex:1">' + h(lab) + ' keyframe</span><button class="ib d" data-tl-del="' + i + '" title="Delete this keyframe">' + lucideSVG('x', 11, 'currentColor') + '</button></div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px">' + numf('t', k.t, 'At', 'ms')
-      + (S.tr === 'move' ? numf('v0', k.v[0], 'Across', 'px') + numf('v1', k.v[1], 'Down', 'px') : numf('v', k.v, lab, { scale: '%', rotate: '°', opacity: '%', blur: 'px' }[S.tr])) + '</div>'
+      + (S.tr === 'move' ? numf('v0', k.v[0], 'Across', 'px') + numf('v1', k.v[1], 'Down', 'px') : numf('v', k.v, lab, { scale: '%', rotate: '°', opacity: '%', blur: 'px', weight: '', width: '%' }[S.tr])) + '</div>'
       + (last ? '' : '<div class="f" style="margin-bottom:4px"><label class="fl">Easing to the next keyframe</label><select data-tl-f="e" data-tl-i="' + i + '">' + LD_EASES.filter(function(e) { return e[0] !== 'custom'; }).map(function(o) { return '<option value="' + o[0] + '"' + ((k.e || 'out') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>') + '</div>';
   } else html += '<div style="font-size:10.5px;color:var(--ghost);margin:6px 0 2px;line-height:1.5">Click a keyframe to change it; drag it along to retime it. + adds one at the playhead.</div>';
   return html;
@@ -12410,13 +12490,699 @@ function ldTlBind(rp, b) {
     x.onclick = function() { var i = +x.dataset.tlDel, tl = tlOf(i); if (!tl || !LD_TLK) return; var keys = tl.tracks[LD_TLK.tr]; keys.splice(LD_TLK.k, 1); if (!keys.length) delete tl.tracks[LD_TLK.tr]; LD_TLK = null; re(i); };
   });
 }
+// ── LABS: experimental extras, each switched on in Site, Labs ───────────────────────────────────────────
+/**
+ * L.labs = { on: { scroll, morph, text, vfont, spot, depth, magnet, blend, shader, glass }, cur, curCol, curSz, curImg,
+ * curHot, curHide, glass }. A lab that is off hides its settings and leaves its effect off the site (its settings are
+ * kept). Everything here has a still version: for people who ask their device for less motion, and for browsers
+ * without the feature. Runtime pieces live in ldLabsRuntime (cursor, magnet, tilt, depth, spotlight, marquee, shaders,
+ * halftone) and in window.__ldFX, which the Motion runtime calls for the new actions (split, scramble, type, morph,
+ * tilt, magnet).
+ */
+var LD_LABS = [
+  ['scroll', 'Scroll timelines', 'Choose where in the scroll an interaction plays (as it comes in, while it passes, as it leaves), pin a section in place while scrolling plays it, and smooth the scrolling out.', 'Motion, When: While scrolling', 'All modern browsers'],
+  ['morph', 'Shape morph', 'An SVG artwork flows into a second SVG, shape by shape, on view, hover, click or scroll.', 'Artwork block (SVG): Labs, then Motion, Do: Morph', 'All modern browsers'],
+  ['text', 'Text effects', 'Letter, word or line reveals, scramble and typewriter, headings filled with a gradient or a picture, words along a curve on a canvas, and a scrolling Marquee block.', 'Motion; a block’s Labs settings; canvas text layers; Add a block: Marquee', 'All modern browsers'],
+  ['vfont', 'Variable font motion', 'Weight and width tracks on timelines; Google fonts load with their full range so they animate smoothly.', 'Motion, Timeline (Weight, Width)', 'All modern browsers. Width needs a font with a width axis: Archivo, IBM Plex Sans, Roboto Flex, Anybody or Bricolage Grotesque'],
+  ['spot', 'Spotlight reveal', 'A circle follows the pointer (or finger) and shows the after picture through it.', 'Before and after block: Labs, Style: Spotlight', 'All modern browsers'],
+  ['depth', 'Depth and tilt', 'Canvas layers shift with the pointer, or a phone’s tilt, by their depth, like a pop-up book. Cards and pictures tilt in 3D under the pointer.', 'Canvas layers: Depth; Motion, When: Hover, Do: Tilt', 'Pointer: all modern browsers. Phone tilt: Android'],
+  ['magnet', 'Magnetic buttons and cursors', 'Buttons and parts that pull towards the pointer, and a custom cursor for the whole site.', 'Motion, When: Hover, Do: Magnetic; the cursor below', 'Computers with a mouse or trackpad (phones keep the normal behaviour)'],
+  ['blend', 'Blend modes and masks', 'Photoshop-style blend modes, opacity and shape masks (or your own SVG as a mask) for canvas layers.', 'Canvas layers', 'All modern browsers'],
+  ['shader', 'Shader backgrounds', 'Moving mesh gradients and flowing waves, film grain, and duotone or halftone treatments for pictures.', 'A block’s Background; its Labs settings; canvas pictures', 'WebGL, in all modern browsers; a still gradient otherwise'],
+  ['glass', 'Glass and blur', 'A frosted or soft-edged header, frosted canvas shapes, and a blur that grows towards a section’s edge.', 'The header below; canvas shapes; a block’s Labs settings', 'Chrome, Edge, Safari and Firefox']
+];
+var LD_LAB_ACTS = { split: 'text', scramble: 'text', type: 'text', morph: 'morph', tilt: 'depth', magnet: 'magnet' };
+function ldLab(k) { var L = P.landing; return !!(L && L.labs && L.labs.on && L.labs.on[k]); }
+function ldLabs() { var L = ldEnsure(); if (!L.labs) L.labs = { on: {} }; if (!L.labs.on) L.labs.on = {}; return L.labs; }
+function ldLabHex(v, d) { return /^#[0-9a-f]{6}$/i.test(v || '') ? v : d; }
+function ldLabRGB(hx) { return [1, 3, 5].map(function(i) { return parseInt(hx.substr(i, 2), 16) / 255; }); }
+var LD_SHADER_DEF = ['#c0392b', '#f3a55c', '#2a7c6b', '#13233a'];
+function ldShaderCols(b) { return [1, 2, 3, 4].map(function(i) { return ldLabHex(b['fxC' + i], i === 1 ? ldLabHex(P.accentColor, LD_SHADER_DEF[0]) : LD_SHADER_DEF[i - 1]); }); }
+function ldHexAvg(cs) { var s = [0, 0, 0]; cs.forEach(function(c) { ldLabRGB(c).forEach(function(v, i) { s[i] += v / cs.length; }); }); return '#' + s.map(function(v) { return ('0' + Math.round(v * 255).toString(16)).slice(-2); }).join(''); }
+
+// ── Rendering: section extras, heading fills, canvas layer extras, spotlight, marquee ────────────────────
+/** The shader background (Background: Moving gradient): a still gradient in CSS, and a WebGL canvas over it. */
+function ldShaderBg(b) {
+  var c = ldShaderCols(b), ink = ldInkFor(ldHexAvg(c));
+  var st = 'background:radial-gradient(at 18% 28%,' + c[0] + ',transparent 58%),radial-gradient(at 82% 22%,' + c[1] + ',transparent 55%),radial-gradient(at 70% 82%,' + c[2] + ',transparent 60%),' + c[3] + ';color:' + ink + ';';
+  var cv = ldLab('shader') ? '<canvas class="ld-bg-media ld-fx" data-fx="' + (b.fxKind === 'waves' ? 'waves' : 'mesh') + '" data-c="' + c.join(',') + '" data-sp="' + Math.max(0, Math.min(300, b.fxSp != null ? +b.fxSp : 100)) / 100 + '" aria-hidden="true"></canvas>' : '';
+  return { cls: (ink === '#ffffff' ? ' t-dark' : ' t-white') + ' t-custom t-media', st: st, html: cv };
+}
+/** A duotone filter (shadows to highlights) as inline SVG, applied with filter:url(#id). */
+function ldDuoDefs(id, c1, c2) {
+  var a = ldLabRGB(ldLabHex(c1, '#13233a')), z = ldLabRGB(ldLabHex(c2, '#f3a55c'));
+  var f = function(i) { return '<feFunc' + 'RGB'[i] + ' type="table" tableValues="' + a[i].toFixed(3) + ' ' + z[i].toFixed(3) + '"/>'; };
+  return '<svg class="ld-defs" aria-hidden="true" width="0" height="0" focusable="false"><filter id="' + id + '" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 0 0 0 1 0"/><feComponentTransfer>' + f(0) + f(1) + f(2) + '</feComponentTransfer></filter></svg>';
+}
+/** Picture treatments for a section's background picture (duotone or halftone). */
+function ldLabBgImg(b, html) {
+  if (!ldLab('shader') || !/^(duo|ht)$/.test(b.bgFx || '')) return html;
+  if (b.bgFx === 'duo') { var id = 'ldduo-' + b.id; return ldDuoDefs(id, b.duo1, b.duo2) + html.replace('<img class="ld-bg-media"', '<img class="ld-bg-media" style="filter:url(#' + id + ')"'); }
+  return html.replace('<img class="ld-bg-media"', '<img class="ld-bg-media" data-ht="' + Math.max(3, Math.min(30, +b.htCell || 8)) + ',' + ldLabHex(b.duo1, '#0f0e0d') + ',' + ldLabHex(b.duo2, '#f8f6f1') + '"');
+}
+/** Film grain and edge blur: extra layers in the section. */
+function ldLabSec(b) {
+  var pre = '', cls = '';
+  if (ldLab('shader') && +b.grain > 0) pre += '<span class="ld-grain" aria-hidden="true" style="opacity:' + (Math.min(100, +b.grain) / 100 * 0.6).toFixed(3) + '"></span>';
+  if (ldLab('glass') && /^(top|bottom|both)$/.test(b.eBlur || '')) {
+    var eb = function(w) { return '<span class="ld-eb ' + w + '" aria-hidden="true" style="--ebh:' + Math.max(40, Math.min(400, +b.eBlurH || 140)) + 'px"><i></i><i></i><i></i><i></i></span>'; };
+    if (b.eBlur !== 'bottom') pre += eb('t'); if (b.eBlur !== 'top') pre += eb('b');
+  }
+  if (pre) cls = ' ld-lx';
+  return { pre: pre, cls: cls };
+}
+/** A heading (or canvas text) filled with a gradient or a picture. */
+function ldTFill(o, pfx) {
+  if (!ldLab('text')) return null;
+  var k = o[pfx + 'K'];
+  if (k === 'grad') return { cls: 'ld-tf' + (o[pfx + 'Drift'] ? ' dr' : ''), st: 'background-image:linear-gradient(' + (+o[pfx + 'Ang'] || 90) + 'deg,' + ldLabHex(o[pfx + 'G1'], '#c0392b') + ',' + ldLabHex(o[pfx + 'G2'], '#f3a55c') + ');' };
+  if (k === 'img' && o[pfx + 'Img']) return { cls: 'ld-tf' + (o[pfx + 'Drift'] ? ' dr' : ''), st: 'background-image:url(\'' + String(o[pfx + 'Img']).replace(/['\\\n]/g, '') + '\');' };
+  return null;
+}
+function ldHeadAttr(b) { var f = ldTFill(b, 'hf'); return f ? ' class="' + f.cls + '" style="' + f.st + '"' : ''; }
+/** A mask shape as a data URI (stretched to the layer). */
+var LD_MASKS = {
+  circle: '<ellipse cx="50" cy="50" rx="50" ry="50"/>', arch: '<path d="M0 100V50A50 50 0 0 1 100 50V100Z"/>',
+  blob: '<path d="M50 2C72 2 96 18 98 44S82 96 54 98 4 86 2 56 24 2 50 2Z"/>', hex: '<polygon points="25 2 75 2 100 50 75 98 25 98 0 50"/>',
+  star: '<polygon points="50 0 61 35 98 35 68 57 79 91 50 70 21 91 32 57 2 35 39 35"/>', diamond: '<polygon points="50 0 100 50 50 100 0 50"/>',
+  wave: '<path d="M0 12Q25 0 50 12T100 12V88Q75 100 50 88T0 88Z"/>', pill: '<rect x="0" y="0" width="100" height="100" rx="50" ry="50"/>'
+};
+var LD_MASK_OPTS = [['none', 'None'], ['circle', 'Circle or oval'], ['arch', 'Arch'], ['pill', 'Pill'], ['blob', 'Blob'], ['hex', 'Hexagon'], ['diamond', 'Diamond'], ['star', 'Star'], ['wave', 'Wave'], ['svg', 'Your own SVG']];
+function ldMaskURI(l) {
+  var svg = l.mask === 'svg' ? l.maskSvg : LD_MASKS[l.mask] ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">' + LD_MASKS[l.mask] + '</svg>' : '';
+  if (!svg) return '';
+  if (l.mask === 'svg' && !/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  return 'url(\'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27') + '\')';
+}
+/** Words along an arc (canvas text layers, Labs: Text effects). */
+function ldCurveHTML(l, inSt) {
+  var w = Math.max(40, +l.w || 400), fs = Math.max(6, +l.fs || 24), c = Math.max(-100, Math.min(100, +l.curve || 0)), s = c / 100 * w / 2, as = Math.max(0.5, Math.abs(s));
+  var r = (as * as + w * w / 4) / (2 * as), hh = as + fs * 1.45, y0 = c > 0 ? as + fs * 1.05 : fs * 1.05, pid = 'ldcv-' + String(l.id).replace(/[^\w-]/g, '');
+  var txt = String(l.text || '').replace(/\s*\n\s*/g, ' ').replace(/\*+/g, '');
+  return '<div class="ld-cv-in" style="' + inSt + '"><svg class="ld-curve" viewBox="0 0 ' + w + ' ' + hh.toFixed(1) + '" width="100%" role="img" aria-label="' + h(txt) + '"><path id="' + pid + '" d="M0 ' + y0.toFixed(1) + 'A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 ' + (c > 0 ? 1 : 0) + ' ' + w + ' ' + y0.toFixed(1) + '" fill="none"/>'
+    + '<text font-size="' + fs + '" fill="currentColor" text-anchor="middle" aria-hidden="true"><textPath href="#' + pid + '" startOffset="50%">' + h(txt) + '</textPath></text></svg></div>';
+}
+/** A canvas layer's Labs extras: blend, opacity, mask, depth, glass, picture treatments, text fill and curve. */
+function ldCvLab(l) {
+  var o = { st: '', at: '', ist: '', defs: '', inner: '', img: null }, k = l.kind;
+  if (ldLab('blend')) {
+    if (l.blend && l.blend !== 'normal' && /^[a-z-]+$/.test(l.blend)) o.st += 'mix-blend-mode:' + l.blend + ';';
+    if (l.op != null && l.op !== '' && +l.op < 100) o.st += 'opacity:' + (Math.max(0, +l.op) / 100) + ';';
+    if (l.mask && l.mask !== 'none' && /^(image|shape|svg)$/.test(k)) { var mu = ldMaskURI(l); if (mu) o.ist += '-webkit-mask:' + mu + ' center/100% 100% no-repeat;mask:' + mu + ' center/100% 100% no-repeat;'; }
+  }
+  if (ldLab('depth') && +l.depth) o.at += ' data-d="' + Math.max(-100, Math.min(100, +l.depth)) + '"';
+  if (ldLab('glass') && k === 'shape' && l.glass) {
+    var gb = Math.max(2, Math.min(40, +l.gBlur || 16)), tint = Math.max(0, Math.min(100, l.tint != null && l.tint !== '' ? +l.tint : 30));
+    o.ist += 'background:color-mix(in srgb,' + ldCvColour(l.fill, 'var(--paper)') + ' ' + tint + '%,transparent);-webkit-backdrop-filter:blur(' + gb + 'px) saturate(1.5);backdrop-filter:blur(' + gb + 'px) saturate(1.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);';
+  }
+  if (ldLab('shader') && k === 'image' && l.src && /^(duo|ht)$/.test(l.fx || '')) {
+    if (l.fx === 'duo') { var id = 'ldduo-' + String(l.id).replace(/[^\w-]/g, ''); o.defs += ldDuoDefs(id, l.duo1, l.duo2); o.img = function(s) { return s.replace('<img ', '<img data-duo="1" ').replace(' style="object-fit', ' style="filter:url(#' + id + ');object-fit'); }; }
+    else { var ht = Math.max(3, Math.min(30, +l.htCell || 8)) + ',' + ldLabHex(l.duo1, '#0f0e0d') + ',' + ldLabHex(l.duo2, '#f8f6f1'); o.img = function(s) { return s.replace('<img ', '<img data-ht="' + ht + '" '); }; }
+  }
+  if (k === 'text' && ldLab('text')) {
+    var f = ldTFill(l, 'tf');
+    if (+l.curve) {
+      var fw = +l.fw || 400, inSt = 'font-weight:' + fw + ';' + (l.font === 'head' ? 'font-family:var(--f-head,inherit);' : '') + (ldCvColour(l.col) ? 'color:' + ldCvColour(l.col) + ';' : '');
+      o.inner = ldCurveHTML(l, inSt);
+    } else if (f) { o.ist += f.st; o.icls = f.cls; }
+  }
+  return o.st || o.at || o.ist || o.defs || o.inner || o.img ? o : null;
+}
+/** Before and after as a spotlight: the after picture seen through a circle that follows the pointer. */
+function ldSpotHTML(b, ar) {
+  var R = Math.max(5, Math.min(45, +b.spotR || 16)) / 100, S = Math.max(0, Math.min(100, b.spotSoft != null ? +b.spotSoft : 35));
+  return '<div class="ld-spot" tabindex="0" role="group" aria-label="' + h('Before and after: ' + (b.beforeLabel || 'before') + ', with ' + (b.afterLabel || 'after') + ' seen through a circle. Move the pointer, or use the arrow keys, to look around; the button shows it all.') + '" data-r="' + R + '" data-soft="' + S + '" style="aspect-ratio:' + ar + '">'
+    + '<img src="' + h(b.image) + '" alt="' + h(b.beforeLabel || 'Before') + '" loading="lazy"/><div class="ld-spot-a"><img src="' + h(b.image2) + '" alt="' + h(b.afterLabel || 'After') + '" loading="lazy"/></div>'
+    + (b.beforeLabel ? '<span class="ld-spot-l l">' + h(b.beforeLabel) + '</span>' : '') + (b.afterLabel ? '<span class="ld-spot-l r">' + h(b.afterLabel) + ' <i aria-hidden="true"></i></span>' : '')
+    + '<button type="button" class="ld-spot-all" aria-pressed="false">Show all</button></div>';
+}
+/** The Marquee block: words scrolling across, full width, with a pause button. */
+function ldMarqueeHTML(b, head) {
+  var items = String(b.mq || '').split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
+  if (!items.length) return _LD_PREVIEW ? '<div class="ld-in"><div class="ld-it-ph">Add the words for the marquee on the right</div></div>' : '';
+  var sep = b.mqSep === 'none' ? '' : '<span class="ld-mq-s">' + h(b.mqSep || '✦') + '</span>';
+  var one = items.map(function(t, i) { return '<span class="ld-mq-i' + (b.mqStyle === 'outline' || (b.mqStyle === 'alt' && i % 2) ? ' o' : '') + '">' + h(t) + '</span>' + sep; }).join('');
+  var reps = Math.max(2, Math.ceil(8 / items.length)), g = '<div class="ld-mq-g">' + new Array(reps + 1).join(one) + '</div>';
+  return (head ? '<div class="ld-in"><div class="ld-narrow">' + head + '</div></div>' : '')
+    + '<div class="ld-mq' + (b.mqDir === 'r' ? ' r' : '') + (b.mqFont === 'body' ? '' : ' hf') + '" style="--mqs:' + Math.max(16, Math.min(240, +b.mqSize || 72)) + 'px;--mqd:' + Math.max(6, Math.min(240, +b.mqSpeed || 30)) + 's">'
+    + '<div class="ld-mq-t" aria-hidden="true">' + g + g + '</div><p class="ld-vh">' + h(items.join(' · ')) + '</p>'
+    + '<button type="button" class="ld-mq-p" aria-label="Pause the moving words"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button></div>';
+}
+/** Extra classes on the page root (header glass). */
+function ldLabsRootCls() { var B = (P.landing || {}).labs || {}; return ldLab('glass') && /^(glass|fade)$/.test(B.glass || '') ? ' ld-' + B.glass : ''; }
+var LD_GRAIN = 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.9%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E")';
+var LD_LABS_CSS = '.ld-vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}'
+  // Text effects
+  + '.ld-pc{display:inline-block;white-space:pre}.ld-pcw{display:inline-block;white-space:nowrap}.ld-ch.k{position:relative}.ld-ch.k::after{content:"";position:absolute;right:-.08em;top:.1em;bottom:.06em;width:.07em;background:currentColor;animation:ldcar 1s steps(1) infinite}@keyframes ldcar{50%{opacity:0}}'
+  + '.ld-tf{-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;background-size:cover;background-position:center}.ld-tf.dr{background-size:220% 220%;animation:ldtf 10s ease-in-out infinite alternate}@keyframes ldtf{from{background-position:0% 40%}to{background-position:100% 60%}}'
+  + '.ld-curve{display:block;overflow:visible}.ld-curve text{font:inherit;font-size:inherit}'
+  + '.ld-b-marquee{overflow:hidden}.ld-mq{position:relative;overflow:hidden;padding:8px 0}.ld-mq-t{display:flex;width:max-content;animation:ldmq var(--mqd,30s) linear infinite}.ld-mq.r .ld-mq-t{animation-direction:reverse}.ld-mq:hover .ld-mq-t,.ld-mq.paused .ld-mq-t{animation-play-state:paused}'
+  + '.ld-mq-g{display:flex;flex-shrink:0;align-items:center}.ld-mq-i{font-size:min(var(--mqs),14vw);line-height:1.1;font-weight:600;white-space:nowrap;padding:0 .3em}.ld-mq.hf .ld-mq-i{font-family:var(--f-head,inherit)}.ld-mq-i.o{color:transparent;-webkit-text-stroke:max(1px,.02em) currentColor}'
+  + '.ld-mq-s{font-size:calc(min(var(--mqs),14vw) * .5);opacity:.55;padding:0 .4em}@keyframes ldmq{to{transform:translateX(-50%)}}'
+  + '.ld-mq-p{position:absolute;right:10px;bottom:10px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(15,14,13,.6);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.75;padding:0}.ld-mq-p:hover,.ld-mq-p:focus-visible{opacity:1}'
+  // Spotlight
+  + '.ld-spot{position:relative;margin-top:28px;border-radius:6px;overflow:hidden;background:var(--mid);touch-action:pan-y;user-select:none}.ld-spot>img,.ld-spot-a img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
+  + '.ld-spot-a{position:absolute;inset:0;-webkit-mask:radial-gradient(circle var(--rr,140px) at var(--sx,50%) var(--sy,50%),#000 calc(100% - var(--sf,40px)),transparent 100%);mask:radial-gradient(circle var(--rr,140px) at var(--sx,50%) var(--sy,50%),#000 calc(100% - var(--sf,40px)),transparent 100%)}'
+  + '.ld-spot:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.ld-spot-l{position:absolute;top:12px;padding:5px 10px;border-radius:999px;background:rgba(15,14,13,.68);color:#fff;font-size:12px;font-weight:600;z-index:2;pointer-events:none;display:flex;align-items:center;gap:6px}.ld-spot-l.l{left:12px}.ld-spot-l.r{right:12px}.ld-spot-l i{width:10px;height:10px;border:1.5px solid #fff;border-radius:50%}'
+  + '.ld-spot-all{position:absolute;right:12px;bottom:12px;z-index:2;border:0;border-radius:999px;background:rgba(15,14,13,.68);color:#fff;font:600 12px/1 inherit;padding:8px 12px;cursor:pointer}.ld-spot-all[aria-pressed=true]{background:var(--accent)}'
+  // Depth and tilt
+  + '.ld-cv[data-depth] .ld-cv-l[data-d]>.ld-cv-in,.ld-cv[data-depth] .ld-cv-l[data-d]>.ld-cv-a{will-change:translate}.ld-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.4),rgba(255,255,255,0) 58%);opacity:0;transition:opacity .35s;z-index:5}.ld-tilt-on>.ld-glare{opacity:1}'
+  // Cursor
+  + '.ld-cur{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;border-radius:50%;translate:-50% -50%;width:var(--cs);height:var(--cs);opacity:0;transition:width .25s,height .25s,background-color .25s,opacity .2s,border-color .25s}.ld-cur.on{opacity:1}'
+  + '.ld-cur.ring{border:1.5px solid var(--cc)}.ld-cur.ring.big{width:calc(var(--cs) * 1.9);height:calc(var(--cs) * 1.9);background:color-mix(in srgb,var(--cc) 14%,transparent)}.ld-cur-d{width:6px;height:6px;background:var(--cc);transition:opacity .2s}'
+  + '.ld-cur.dot{background:var(--cc)}.ld-cur.dot.big{width:calc(var(--cs) * 2.6);height:calc(var(--cs) * 2.6);opacity:.45}.ld-cur.blend{background:#fff;mix-blend-mode:difference}.ld-cur.blend.big{width:calc(var(--cs) * 2.6);height:calc(var(--cs) * 2.6)}'
+  + 'html.ld-cur-hide,html.ld-cur-hide a,html.ld-cur-hide button,html.ld-cur-hide [role=button],html.ld-cur-hide label,html.ld-cur-hide summary{cursor:none}html.ld-cur-hide input,html.ld-cur-hide textarea,html.ld-cur-hide select{cursor:auto}'
+  // Shaders, grain and edge blur
+  + '.ld-fx{display:block}.ld-ht{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}.ld-bg-media+.ld-ht,.ld-ht.bg{z-index:-2}.ld-cv-l.k-image .ld-cv-in{position:relative}'
+  + '.ld-lx{position:relative;isolation:isolate}.ld-grain{position:absolute;inset:0;pointer-events:none;z-index:3;background-image:' + LD_GRAIN + ';background-size:180px;mix-blend-mode:overlay;animation:ldgrain .8s steps(4) infinite}'
+  + '@keyframes ldgrain{0%{background-position:0 0}25%{background-position:-37px 61px}50%{background-position:83px -29px}75%{background-position:-58px -88px}100%{background-position:0 0}}'
+  + '.ld-eb{position:absolute;left:0;right:0;height:var(--ebh,140px);pointer-events:none;z-index:2;--d:to top}.ld-eb.t{top:0;--d:to bottom}.ld-eb.b{bottom:0}.ld-eb i{position:absolute;inset:0}'
+  + '.ld-eb i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask:linear-gradient(var(--d),#000,transparent);mask:linear-gradient(var(--d),#000,transparent)}'
+  + '.ld-eb i:nth-child(2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask:linear-gradient(var(--d),#000,transparent 75%);mask:linear-gradient(var(--d),#000,transparent 75%)}'
+  + '.ld-eb i:nth-child(3){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask:linear-gradient(var(--d),#000,transparent 50%);mask:linear-gradient(var(--d),#000,transparent 50%)}'
+  + '.ld-eb i:nth-child(4){-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask:linear-gradient(var(--d),#000,transparent 25%);mask:linear-gradient(var(--d),#000,transparent 25%)}'
+  + '.ld-defs{position:absolute;width:0;height:0;overflow:hidden}'
+  // Header glass
+  + '.ld-glass .ld-head.solid,.ld-glass.ld-head-solid .ld-head,html.ld-on-page .ld-glass .ld-head{background:color-mix(in srgb,var(--paper) 66%,transparent)!important;-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);box-shadow:0 1px 0 color-mix(in srgb,var(--mid) 60%,transparent)!important}'
+  + '.ld-fade .ld-head.solid,.ld-fade.ld-head-solid .ld-head,html.ld-on-page .ld-fade .ld-head{background:linear-gradient(color-mix(in srgb,var(--paper) 88%,transparent),color-mix(in srgb,var(--paper) 35%,transparent))!important;box-shadow:none!important}'
+  + '.ld-fade .ld-head::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 40px);z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 50%,transparent);mask:linear-gradient(#000 50%,transparent);opacity:0;transition:opacity .3s}'
+  + '.ld-fade .ld-head.solid::before,.ld-fade.ld-head-solid .ld-head::before,html.ld-on-page .ld-fade .ld-head::before{opacity:1}'
+  + '.ld-pin{position:relative}.ld-pin>.ld-pinned{position:sticky;top:0}'
+  + '@media(prefers-reduced-motion:reduce){.ld-mq-t{animation:none}.ld-mq-p{display:none}.ld-tf.dr{animation:none}.ld-grain{animation:none}.ld-ch.k::after{animation:none}}';
+/** The site's cursor picture, when there is one. */
+function ldLabsDynCSS() {
+  var B = (P.landing || {}).labs || {};
+  if (!ldLab('magnet') || B.cur !== 'image' || !B.curImg) return '';
+  var u = String(B.curImg).replace(/["\\\n]/g, encodeURIComponent), hot = B.curHot === 'mid' ? '16 16' : '2 2';
+  return 'html{cursor:url("' + u + '") ' + hot + ',auto}a,button,[role=button],summary,label{cursor:url("' + u + '") ' + hot + ',pointer}input,textarea,select{cursor:auto}';
+}
+function ldLabsCfg(preview) {
+  var B = (P.landing || {}).labs || {}, cur = null;
+  if (ldLab('magnet') && /^(ring|dot|blend)$/.test(B.cur || '')) cur = { st: B.cur, c: B.curCol === 'ink' ? 'var(--ink)' : /^#[0-9a-f]{6}$/i.test(B.curCol || '') ? B.curCol : 'var(--accent)', s: Math.max(6, Math.min(80, +B.curSz || (B.cur === 'ring' ? 34 : 14))), hide: !!B.curHide };
+  return { cur: cur, pv: !!preview, depth: ldLab('depth'), spot: ldLab('spot'), shader: ldLab('shader'), text: ldLab('text') };
+}
+
+// ── The runtime (published pages and the preview) ─────────────────────────────────────────────────────────
+function ldLabsRuntime(C) {
+  var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var FINE = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+  var q = function(r, s) { return [].slice.call(r.querySelectorAll(s)); };
+  var clamp = function(v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var px = { x: -1, y: -1, on: false }, movers = [];
+  var raf = false, loop = function() { raf = false; var more = false; movers.forEach(function(m) { if (m()) more = true; }); if (more) kick(); };
+  var kick = function() { if (!raf) { raf = true; requestAnimationFrame(loop); } };
+  if (FINE) {
+    document.addEventListener('pointermove', function(e) { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return; px.x = e.clientX; px.y = e.clientY; px.on = true; kick(); }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', function() { px.on = false; kick(); });
+  }
+  var hex = function(c) { c = String(c || '').trim(); if (!/^#[0-9a-f]{6}$/i.test(c)) return [0.5, 0.5, 0.5]; return [1, 3, 5].map(function(i) { return parseInt(c.substr(i, 2), 16) / 255; }); };
+
+  // ── Motion actions for the Motion runtime: text split, scramble, typewriter, shape morph, tilt and magnet.
+  var FX = window.__ldFX = {};
+  var skip = 'script,style,svg,button,select,textarea,input,.ld-pause,.ld-vh,.cv-h,.cv-tag';
+  var texts = function(root) {
+    var out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    while (w.nextNode()) { var t = w.currentNode; if (!t.data.length || (t.parentElement && t.parentElement.closest(skip))) continue; out.push(t); }
+    return out;
+  };
+  // A copy of the words for screen readers, and the moving pieces hidden from them.
+  var prep = function(el) {
+    if (el.__ldFxBox) return el.__ldFxBox;
+    el.__ldOrig = el.innerHTML;
+    var full = (el.textContent || '').replace(/\s+/g, ' ').trim(), sr = document.createElement('span'); sr.className = 'ld-vh'; sr.textContent = full;
+    var box = document.createElement('span'); box.setAttribute('aria-hidden', 'true');
+    while (el.firstChild) box.appendChild(el.firstChild);
+    el.appendChild(sr); el.appendChild(box); el.__ldFxBox = box;
+    return box;
+  };
+  var restore = function(el) { if (el.__ldOrig == null) return; el.innerHTML = el.__ldOrig; el.__ldOrig = null; el.__ldFxBox = null; };
+  // Split into pieces: words (inline blocks), letters (inside unbreakable words) or letters as plain spans.
+  var split = function(box, unit, plain) {
+    var pieces = [];
+    texts(box).forEach(function(t) {
+      var frag = document.createDocumentFragment();
+      t.data.split(/(\s+)/).forEach(function(w) {
+        if (!w) return;
+        if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(w)); return; }
+        if (unit === 'chars') {
+          var ww = document.createElement('span'); ww.className = plain ? '' : 'ld-pcw';
+          Array.from(w).forEach(function(ch) { var s = document.createElement('span'); s.className = plain ? 'ld-ch' : 'ld-pc'; s.textContent = ch; ww.appendChild(s); pieces.push(s); });
+          frag.appendChild(plain ? (function() { var f = document.createDocumentFragment(); while (ww.firstChild) f.appendChild(ww.firstChild); return f; })() : ww);
+        } else { var s = document.createElement('span'); s.className = 'ld-pc'; s.textContent = w; frag.appendChild(s); pieces.push(s); }
+      });
+      t.parentNode.replaceChild(frag, t);
+    });
+    return pieces;
+  };
+  var timer = function(x, delay, inter) {
+    var t = { duration: x.d, delay: delay || 0, fill: 'both', iterations: inter ? 1 : x.rep === 'inf' ? Infinity : +x.rep || 1, direction: x.alt && !inter ? 'alternate' : 'normal', easing: x.e };
+    var ef; try { ef = new KeyframeEffect(null, null, t); } catch (e) { t.easing = x.fb || 'linear'; try { ef = new KeyframeEffect(null, null, t); } catch (e2) { return null; } }
+    return new Animation(ef, document.timeline);
+  };
+  var prog = function(a) { if (!a) return 0; var p = a.effect.getComputedTiming().progress; return p == null ? (a.playState === 'finished' || (a.currentTime || 0) > 0 ? 1 : 0) : p; };
+  var inter = function(x) { return x.on === 'hover' || x.on === 'click' || x.on === 'scroll'; };
+  FX.split = function(sec, els, x, H) {
+    var as = [], n = 0;
+    els.forEach(function(el) {
+      var pieces = split(prep(el), x.su === 'chars' ? 'chars' : 'words');
+      var line = 0, top = null;
+      pieces.forEach(function(p, i) {
+        var idx = i;
+        if (x.su === 'lines') { var t = p.offsetTop; if (top === null) top = t; else if (t > top + 2) { line++; top = t; } idx = line; }
+        as.push(H.mk(p, [H.frame(p, x.k, true), H.frame(p, x.k, false)], { duration: x.d, delay: x.dl + (n + idx) * x.st, easing: x.e, fill: 'both' }, x.fb));
+      });
+      n += x.su === 'lines' ? line + 1 : pieces.length;
+    });
+    return { as: as, done: function() { els.forEach(restore); }, els: els };
+  };
+  var GLYPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?/<>';
+  var charFx = function(mode) {
+    return function(sec, els, x) {
+      var items = els.map(function(el) { var box = prep(el); if (mode === 'type') el.style.minHeight = el.offsetHeight + 'px'; return { el: el, ch: split(box, 'chars', true) }; });
+      var all = []; items.forEach(function(it) { it.ch.forEach(function(c) { all.push({ s: c, t: c.textContent }); }); });
+      var a = timer(x, x.dl, inter(x)); if (!a) return null;
+      var last = -1, stamp = 0;
+      var tick = function() {
+        var p = clamp(prog(a), 0, 1), n = Math.round(p * all.length), now = Date.now();
+        if (n === last && (mode === 'type' || now - stamp < 55)) return; last = n; stamp = now;
+        all.forEach(function(c, i) {
+          if (mode === 'type') { c.s.style.visibility = i < n ? '' : 'hidden'; c.s.classList.toggle('k', i === n - 1 && n < all.length && n > 0); }
+          else if (i < n || !/\S/.test(c.t)) c.s.textContent = c.t;
+          else { var g = GLYPH.charAt(Math.floor(Math.random() * GLYPH.length)); c.s.textContent = c.t === c.t.toLowerCase() && c.t !== c.t.toUpperCase() ? g.toLowerCase() : g; }
+        });
+      };
+      return { as: [a], tick: tick, done: function() { els.forEach(function(el) { el.style.minHeight = ''; restore(el); }); }, els: els };
+    };
+  };
+  FX.scramble = charFx('scramble'); FX.type = charFx('type');
+  // Shape morph: every shape of the artwork flows into the matching shape of the second SVG.
+  FX.morph = function(sec, els, x) {
+    var art = els[0], A = art && art.querySelector('svg'), tpl = sec.querySelector('template.ld-morph');
+    if (!A || !tpl) return null;
+    var hold = document.createElement('div'); hold.setAttribute('aria-hidden', 'true');
+    hold.style.cssText = 'position:absolute;left:0;top:0;width:' + (A.clientWidth || 600) + 'px;visibility:hidden;pointer-events:none;overflow:hidden;height:0';
+    hold.appendChild(tpl.content.cloneNode(true)); art.appendChild(hold);
+    var Bs = hold.querySelector('svg'); if (!Bs) return null;
+    Bs.style.width = '100%'; Bs.style.height = 'auto';
+    var GEO = 'path,rect,circle,ellipse,polygon,polyline,line', NOT = 'defs,clipPath,mask,pattern,symbol,marker';
+    var shapes = function(r) { return q(r, GEO).filter(function(e) { return !e.closest(NOT); }); };
+    var vb = function(s) { var v = s.viewBox && s.viewBox.baseVal; if (v && v.width) return v; var b = { x: 0, y: 0, width: s.width.baseVal.value || 100, height: s.height.baseVal.value || 100 }; return b; };
+    var va = vb(A), vbB = vb(Bs), N = 120;
+    var closedOf = function(e) { return /^(rect|circle|ellipse|polygon)$/.test(e.localName) || (e.localName === 'path' && /z\s*$/i.test(e.getAttribute('d') || '')); };
+    var toRoot = function(e, root) { var r = root.getScreenCTM(), m = e.getScreenCTM(); return r && m ? r.inverse().multiply(m) : null; };
+    var ap = function(m, p) { return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f }; };
+    var sample = function(e, closed) { var L = 0; try { L = e.getTotalLength(); } catch (er) {} var out = []; for (var i = 0; i < N; i++) { var p = L ? e.getPointAtLength(L * i / (closed ? N : N - 1)) : { x: 0, y: 0 }; out.push({ x: p.x, y: p.y }); } return out; };
+    var rgb = function(e, k) { var v = getComputedStyle(e)[k], m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(v || ''); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null; };
+    var toPath = function(e) {
+      if (e.localName === 'path') return e;
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      [].slice.call(e.attributes).forEach(function(a) { if (!/^(x|y|width|height|cx|cy|r|rx|ry|points|x1|y1|x2|y2|d)$/.test(a.name)) p.setAttribute(a.name, a.value); });
+      e.parentNode.insertBefore(p, e); e.parentNode.removeChild(e); return p;
+    };
+    var SA = shapes(A), SB = shapes(Bs), pairs = [];
+    var bToA = function(pt) { return { x: va.x + (pt.x - vbB.x) * va.width / vbB.width, y: va.y + (pt.y - vbB.y) * va.height / vbB.height }; };
+    SA.forEach(function(e, i) {
+      var f = SB[i], closed = closedOf(e) && (!f || closedOf(f)), pa = sample(e, closed), mA = toRoot(e, A);
+      var cf = rgb(e, 'fill'), cs = rgb(e, 'stroke');
+      if (!f) { pairs.push({ e: e, fade: -1 }); return; }
+      var mB = toRoot(f, Bs), raw = sample(f, closed), inv = mA ? mA.inverse() : null;
+      var pb = raw.map(function(p) { var r = mB ? ap(mB, p) : p; r = bToA(r); return inv ? ap(inv, r) : r; });
+      if (closed) {
+        var best = null, cost = function(arr, off) { var s = 0; for (var j = 0; j < N; j += 3) { var q2 = arr[(j + off) % N]; s += (q2.x - pa[j].x) * (q2.x - pa[j].x) + (q2.y - pa[j].y) * (q2.y - pa[j].y); } return s; };
+        [pb, pb.slice().reverse()].forEach(function(arr) { for (var off = 0; off < N; off += 2) { var c = cost(arr, off); if (!best || c < best.c) best = { c: c, arr: arr, off: off }; } });
+        pb = best.arr.slice(best.off).concat(best.arr.slice(0, best.off));
+      }
+      var el = toPath(e);
+      pairs.push({ e: el, a: pa, b: pb, z: closed, f0: cf, f1: rgb(f, 'fill'), s0: cs, s1: rgb(f, 'stroke') });
+    });
+    SB.slice(SA.length).forEach(function(f) {
+      var closed = closedOf(f), mB = toRoot(f, Bs), mAr = A.getScreenCTM(), raw = sample(f, closed), cs = getComputedStyle(f);
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0 0'); p.style.fill = cs.fill; p.style.stroke = cs.stroke; p.style.strokeWidth = cs.strokeWidth; p.style.opacity = 0;
+      A.appendChild(p);
+      var pts = raw.map(function(q2) { return bToA(mB ? ap(mB, q2) : q2); });
+      p.setAttribute('d', 'M' + pts.map(function(q2) { return q2.x.toFixed(2) + ',' + q2.y.toFixed(2); }).join('L') + (closed ? 'Z' : ''));
+      pairs.push({ e: p, fade: 1 });
+    });
+    var a = timer(x, x.dl, inter(x)); if (!a) return null;
+    var mixc = function(c0, c1, t) { t = clamp(t, 0, 1); return 'rgba(' + [0, 1, 2].map(function(i) { return Math.round(c0[i] + (c1[i] - c0[i]) * t); }).join(',') + ',' + (c0[3] + (c1[3] - c0[3]) * t).toFixed(3) + ')'; };
+    var tick = function() {
+      var t = prog(a);
+      pairs.forEach(function(p) {
+        if (p.fade) { p.e.style.opacity = clamp(p.fade > 0 ? t : 1 - t, 0, 1); return; }
+        var d = 'M';
+        for (var i = 0; i < N; i++) { var x0 = p.a[i].x + (p.b[i].x - p.a[i].x) * t, y0 = p.a[i].y + (p.b[i].y - p.a[i].y) * t; d += (i ? 'L' : '') + x0.toFixed(2) + ',' + y0.toFixed(2); }
+        p.e.setAttribute('d', d + (p.z ? 'Z' : ''));
+        if (p.f0 && p.f1) p.e.style.fill = mixc(p.f0, p.f1, t);
+        if (p.s0 && p.s1) p.e.style.stroke = mixc(p.s0, p.s1, t);
+      });
+    };
+    return { as: [a], tick: tick };
+  };
+  // Tilt in 3D under the pointer, with a shine where the pointer is.
+  FX.tilt = function(sec, els, x) {
+    if (!FINE) return null;
+    var R = x.k.r || 10, S = (x.k.s || 103) / 100;
+    els.forEach(function(el) {
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      var gl = null; if (x.gl) { gl = document.createElement('span'); gl.className = 'ld-glare'; gl.setAttribute('aria-hidden', 'true'); el.appendChild(gl); }
+      var cur = { rx: 0, ry: 0, s: 1 }, tgt = { rx: 0, ry: 0, s: 1 }, on = false;
+      el.addEventListener('pointerenter', function() { on = true; el.classList.add('ld-tilt-on'); kick(); });
+      el.addEventListener('pointerleave', function() { on = false; el.classList.remove('ld-tilt-on'); tgt = { rx: 0, ry: 0, s: 1 }; kick(); });
+      movers.push(function() {
+        if (on && px.on) { var r = el.getBoundingClientRect(), nx = clamp((px.x - r.left) / r.width, 0, 1), ny = clamp((px.y - r.top) / r.height, 0, 1); tgt = { rx: (0.5 - ny) * 2 * R, ry: (nx - 0.5) * 2 * R, s: S }; if (gl) { el.style.setProperty('--gx', nx * 100 + '%'); el.style.setProperty('--gy', ny * 100 + '%'); } }
+        var k = 0.16, d = 0; ['rx', 'ry', 's'].forEach(function(p) { cur[p] += (tgt[p] - cur[p]) * k; d += Math.abs(tgt[p] - cur[p]); });
+        el.style.transform = d < 0.001 && !on ? '' : 'perspective(900px) rotateX(' + cur.rx.toFixed(2) + 'deg) rotateY(' + cur.ry.toFixed(2) + 'deg) scale(' + cur.s.toFixed(4) + ')';
+        return d > 0.001;
+      });
+    });
+    return null;
+  };
+  // Magnetic: parts pull towards the pointer when it comes near.
+  FX.magnet = function(sec, els, x) {
+    if (!FINE) return null;
+    var str = clamp(x.mg == null ? 40 : +x.mg, 0, 100) / 100;
+    els.forEach(function(el) {
+      var cur = { x: 0, y: 0 };
+      movers.push(function() {
+        var r = el.getBoundingClientRect(), pad = Math.max(24, Math.min(r.width, r.height) * 0.5), tx = 0, ty = 0;
+        var cx = r.left + r.width / 2 - cur.x, cy = r.top + r.height / 2 - cur.y;
+        if (px.on && px.x > r.left - cur.x - pad && px.x < r.right - cur.x + pad && px.y > r.top - cur.y - pad && px.y < r.bottom - cur.y + pad) { tx = clamp((px.x - cx) * str, -r.width * 0.4, r.width * 0.4); ty = clamp((px.y - cy) * str, -r.height * 0.5, r.height * 0.5); }
+        cur.x += (tx - cur.x) * 0.2; cur.y += (ty - cur.y) * 0.2;
+        var still = Math.abs(tx - cur.x) + Math.abs(ty - cur.y) < 0.05;
+        el.style.translate = still && !tx && !ty ? '' : cur.x.toFixed(2) + 'px ' + cur.y.toFixed(2) + 'px';
+        return !still;
+      });
+    });
+    return null;
+  };
+
+  // ── Custom cursor
+  if (C.cur && FINE) {
+    var de = document.documentElement, c = document.createElement('div'), dot = null;
+    c.className = 'ld-cur ' + C.cur.st; c.setAttribute('aria-hidden', 'true'); c.style.setProperty('--cc', C.cur.c); c.style.setProperty('--cs', C.cur.s + 'px');
+    document.body.appendChild(c);
+    if (C.cur.st === 'ring') { dot = document.createElement('div'); dot.className = 'ld-cur ld-cur-d on'; dot.setAttribute('aria-hidden', 'true'); dot.style.setProperty('--cc', C.cur.c); dot.style.setProperty('--cs', '6px'); document.body.appendChild(dot); }
+    if (C.cur.hide) de.classList.add('ld-cur-hide');
+    var cp = { x: -100, y: -100 };
+    document.addEventListener('pointerover', function(e) { var t = e.target.closest && e.target.closest('a,button,[role=button],summary,label,input,select,textarea,.ld-cmp,.ld-spot'); c.classList.toggle('big', !!t); });
+    movers.push(function() {
+      c.classList.toggle('on', px.on); if (dot) dot.style.opacity = px.on ? 1 : 0;
+      if (!px.on) return false;
+      var k = RM || C.cur.st !== 'ring' ? 1 : 0.22; cp.x += (px.x - cp.x) * k; cp.y += (px.y - cp.y) * k;
+      c.style.transform = 'translate(' + cp.x.toFixed(1) + 'px,' + cp.y.toFixed(1) + 'px)';
+      if (dot) dot.style.transform = 'translate(' + px.x + 'px,' + px.y + 'px)';
+      return Math.abs(px.x - cp.x) + Math.abs(px.y - cp.y) > 0.3;
+    });
+  }
+
+  // ── Depth: canvas layers shift with the pointer (or a phone's tilt) by their depth.
+  if (C.depth && !RM) {
+    q(document, '.ld-cv[data-depth]').forEach(function(cv) {
+      var ls = q(cv, '.ld-cv-l[data-d]').map(function(l) { return { el: l.querySelector(':scope > .ld-cv-a') || l.querySelector(':scope > .ld-cv-in'), d: +l.getAttribute('data-d') / 100, x: 0, y: 0 }; }).filter(function(o) { return o.el; });
+      var tilt = null, down = false;
+      if (C.pv) { cv.addEventListener('pointerdown', function() { down = true; }); document.addEventListener('pointerup', function() { down = false; }); }
+      window.addEventListener('deviceorientation', function(e) { if (e.gamma == null) return; tilt = { x: clamp(e.gamma / 30, -1, 1), y: clamp((e.beta - 45) / 30, -1, 1) }; kick(); });
+      movers.push(function() {
+        var r = cv.getBoundingClientRect(), nx = 0, ny = 0, more = false;
+        if (r.bottom < 0 || r.top > innerHeight) return false;
+        if (px.on && !down) { nx = clamp((px.x - (r.left + r.width / 2)) / (r.width / 2), -1, 1); ny = clamp((px.y - (r.top + r.height / 2)) / Math.max(200, r.height / 2), -1, 1); }
+        else if (tilt) { nx = tilt.x; ny = tilt.y; }
+        var m = r.width * 0.035;
+        ls.forEach(function(o) { var tx = -nx * o.d * m, ty = -ny * o.d * m; o.x += (tx - o.x) * 0.1; o.y += (ty - o.y) * 0.1; if (Math.abs(tx - o.x) + Math.abs(ty - o.y) > 0.05) more = true; o.el.style.translate = o.x.toFixed(2) + 'px ' + o.y.toFixed(2) + 'px'; });
+        return more;
+      });
+    });
+    kick();
+  }
+
+  // ── Spotlight: the after picture through a circle that follows the pointer or finger.
+  q(document, '.ld-spot').forEach(function(sp) {
+    var R = +sp.getAttribute('data-r') || 0.16, soft = (+sp.getAttribute('data-soft') || 0) / 100, all = sp.querySelector('.ld-spot-all');
+    var cur = { x: 0.5, y: 0.5, r: R }, tgt = { x: 0.5, y: 0.5, r: R }, full = false;
+    var paint = function() { var w = sp.clientWidth || 600, rr = cur.r * w; sp.style.setProperty('--sx', (cur.x * 100).toFixed(2) + '%'); sp.style.setProperty('--sy', (cur.y * 100).toFixed(2) + '%'); sp.style.setProperty('--rr', rr.toFixed(1) + 'px'); sp.style.setProperty('--sf', Math.max(1, rr * soft).toFixed(1) + 'px'); };
+    var at = function(e) { var r = sp.getBoundingClientRect(); tgt.x = clamp((e.clientX - r.left) / r.width, 0, 1); tgt.y = clamp((e.clientY - r.top) / r.height, 0, 1); kick(); };
+    sp.addEventListener('pointermove', at); sp.addEventListener('pointerdown', at);
+    sp.addEventListener('keydown', function(e) {
+      var d = e.shiftKey ? 0.15 : 0.05, k = e.key;
+      if (k === 'ArrowLeft') tgt.x -= d; else if (k === 'ArrowRight') tgt.x += d; else if (k === 'ArrowUp') tgt.y -= d; else if (k === 'ArrowDown') tgt.y += d; else return;
+      e.preventDefault(); tgt.x = clamp(tgt.x, 0, 1); tgt.y = clamp(tgt.y, 0, 1); kick();
+    });
+    if (all) all.addEventListener('click', function(e) { e.stopPropagation(); full = !full; tgt.r = full ? 1.6 : R; all.setAttribute('aria-pressed', String(full)); all.textContent = full ? 'Show the circle' : 'Show all'; kick(); });
+    movers.push(function() {
+      var k = RM ? 1 : 0.18, d = 0; ['x', 'y', 'r'].forEach(function(p) { cur[p] += (tgt[p] - cur[p]) * k; d += Math.abs(tgt[p] - cur[p]); });
+      paint(); return d > 0.0005;
+    });
+    paint(); window.addEventListener('resize', paint);
+  });
+
+  // ── Marquee: the pause button.
+  q(document, '.ld-mq').forEach(function(m) {
+    var b = m.querySelector('.ld-mq-p'); if (!b) return;
+    b.addEventListener('click', function() { var p = !m.classList.contains('paused'); m.classList.toggle('paused', p); b.setAttribute('aria-label', p ? 'Play the moving words' : 'Pause the moving words'); b.innerHTML = p ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>' : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'; });
+  });
+
+  // ── WebGL: moving gradients and waves behind sections; halftone pictures.
+  var VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+  var prog3 = function(cv, fs) {
+    var gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false }) || cv.getContext('experimental-webgl'); if (!gl) return null;
+    var sh = function(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link'); gl.useProgram(p);
+    var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    var al = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+    return { gl: gl, u: function(n) { return gl.getUniformLocation(p, n); }, draw: function() { gl.viewport(0, 0, cv.width, cv.height); gl.drawArrays(gl.TRIANGLES, 0, 6); } };
+  };
+  var MESH = 'precision mediump float;uniform vec2 r;uniform float t,k;uniform vec3 c0,c1,c2,c3;'
+    + 'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'
+    + 'void main(){vec2 uv=gl_FragCoord.xy/r;float a=r.x/r.y;vec2 p=vec2(uv.x*a,uv.y);vec3 col;'
+    + 'if(k<.5){vec2 q0=vec2(a*(.5+.38*sin(t*.31)),.5+.38*cos(t*.27));vec2 q1=vec2(a*(.5+.42*cos(t*.23+1.7)),.5+.36*sin(t*.35+.4));vec2 q2=vec2(a*(.5+.36*sin(t*.19+3.1)),.5+.42*cos(t*.29+2.2));vec2 q3=vec2(a*(.5+.4*cos(t*.33+4.2)),.5+.38*sin(t*.21+5.3));'
+    + 'float w0=1./(pow(distance(p,q0),2.2)+.02),w1=1./(pow(distance(p,q1),2.2)+.02),w2=1./(pow(distance(p,q2),2.2)+.02),w3=1./(pow(distance(p,q3),2.2)+.02);col=(c0*w0+c1*w1+c2*w2+c3*w3)/(w0+w1+w2+w3);}'
+    + 'else{vec2 q=p*1.6;for(int i=1;i<5;i++){float f=float(i);q.x+=.35/f*sin(f*2.4*q.y+t*.45+.3*f);q.y+=.35/f*cos(f*1.9*q.x+t*.38);}'
+    + 'float v=.5+.5*sin(q.x*2.2+q.y*1.3);float v2=.5+.5*cos(q.y*2.6-q.x*.9+t*.2);col=mix(mix(c0,c1,smoothstep(0.,1.,v)),mix(c2,c3,smoothstep(0.,1.,v)),v2);}'
+    + 'col+=(h(gl_FragCoord.xy+fract(t))-.5)*3./255.;gl_FragColor=vec4(col,1.);}';
+  var HT = 'precision mediump float;uniform sampler2D im;uniform vec2 r,s,o;uniform float c;uniform vec3 ink,pap;'
+    + 'float lum(vec2 fc){vec2 uv=fc/r;uv.y=1.-uv.y;vec3 x=texture2D(im,uv*s+o).rgb;return dot(x,vec3(.299,.587,.114));}'
+    + 'void main(){float an=.785398;mat2 R=mat2(cos(an),-sin(an),sin(an),cos(an));vec2 p=R*gl_FragCoord.xy;vec2 cell=(floor(p/c)+.5)*c;'
+    + 'float l=lum(cell*R);float rad=c*.5*sqrt(1.-l)*1.35;float d=distance(p,cell);float v=1.-smoothstep(rad-.8,rad+.8,d);gl_FragColor=vec4(mix(pap,ink,v),1.);}';
+  if (C.shader && 'IntersectionObserver' in window) {
+    q(document, 'canvas.ld-fx').forEach(function(cv) {
+      var G; try { G = prog3(cv, MESH); } catch (e) { G = null; } if (!G) { cv.remove(); return; }
+      var cs = (cv.getAttribute('data-c') || '').split(','), sp = +cv.getAttribute('data-sp') || 1, gl = G.gl;
+      ['c0', 'c1', 'c2', 'c3'].forEach(function(n, i) { var v = hex(cs[i]); gl.uniform3f(G.u(n), v[0], v[1], v[2]); });
+      gl.uniform1f(G.u('k'), cv.getAttribute('data-fx') === 'waves' ? 1 : 0);
+      var t = 7.3, last = 0, vis = false, run = false;
+      var size = function() { var s = Math.min(window.devicePixelRatio || 1, 1.5) * 0.5, w = Math.max(2, Math.round(cv.clientWidth * s)), hh = Math.max(2, Math.round(cv.clientHeight * s)); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; } gl.uniform2f(G.u('r'), cv.width, cv.height); };
+      var frame = function(now) { if (!vis || RM || document.hidden) { run = false; return; } var dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; t += dt * sp; gl.uniform1f(G.u('t'), t); G.draw(); requestAnimationFrame(frame); };
+      var draw1 = function() { size(); gl.uniform1f(G.u('t'), t); G.draw(); };
+      new IntersectionObserver(function(es) { vis = es[0].isIntersecting; if (vis && !run && !RM) { run = true; last = 0; size(); requestAnimationFrame(frame); } }).observe(cv);
+      if (window.ResizeObserver) new ResizeObserver(draw1).observe(cv);
+      document.addEventListener('visibilitychange', function() { if (!document.hidden && vis && !run && !RM) { run = true; last = 0; requestAnimationFrame(frame); } });
+      draw1();
+    });
+  }
+  if (C.shader) q(document, 'img[data-ht]').forEach(function(img) {
+    var a = img.getAttribute('data-ht').split(','), cell = +a[0] || 8, cv = document.createElement('canvas');
+    cv.className = 'ld-ht' + (img.classList.contains('ld-bg-media') ? ' bg' : ''); cv.setAttribute('aria-hidden', 'true');
+    var go = function() {
+      var G; try { G = prog3(cv, HT); } catch (e) { G = null; } if (!G) return;
+      var gl = G.gl, tx = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tx);
+      ['TEXTURE_WRAP_S', 'TEXTURE_WRAP_T'].forEach(function(p) { gl.texParameteri(gl.TEXTURE_2D, gl[p], gl.CLAMP_TO_EDGE); });
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); } catch (e) { return; }
+      img.parentNode.insertBefore(cv, img.nextSibling);
+      cv.style.borderRadius = getComputedStyle(img).borderRadius;
+      var ink = hex(a[1]), pap = hex(a[2]); gl.uniform3f(G.u('ink'), ink[0], ink[1], ink[2]); gl.uniform3f(G.u('pap'), pap[0], pap[1], pap[2]);
+      var draw = function() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(2, Math.round(cv.clientWidth * dpr)), hh = Math.max(2, Math.round(cv.clientHeight * dpr));
+        cv.width = w; cv.height = hh;
+        var ca = w / hh, ia = img.naturalWidth / Math.max(1, img.naturalHeight), s = ia > ca ? [ca / ia, 1] : [1, ia / ca];
+        gl.uniform2f(G.u('r'), w, hh); gl.uniform2f(G.u('s'), s[0], s[1]); gl.uniform2f(G.u('o'), (1 - s[0]) / 2, (1 - s[1]) / 2); gl.uniform1f(G.u('c'), cell * dpr);
+        G.draw();
+      };
+      draw(); if (window.ResizeObserver) new ResizeObserver(draw).observe(cv);
+    };
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
+  });
+}
+
+// ── LABS in the editor: the Labs panel, a block's Labs settings, canvas layer extras, Motion actions ──────
+function ldLabNum(scope, k, v, label, unit, min, max) { return '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">' + label + '<span style="display:flex;align-items:center;gap:3px"><input type="number" data-s="' + scope + '" data-k="' + k + '" data-num="1"' + (min != null ? ' min="' + min + '"' : '') + (max != null ? ' max="' + max + '"' : '') + ' value="' + h(String(v == null ? '' : v)) + '" style="width:100%;min-width:0;padding:4px 5px"/>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>'; }
+function ldLabGrid(cells) { return '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">' + cells.join('') + '</div>'; }
+function ldLabCol(label, scope, k, v, def) { var ok = /^#[0-9a-f]{6}$/i.test(v || ''); return '<div class="f"><label class="fl">' + label + '</label><div class="cr"><input type="color" data-s="' + scope + '" data-k="' + k + '" value="' + (ok ? v : def) + '"/><input type="text" data-s="' + scope + '" data-k="' + k + '" value="' + ldEsc(v || '') + '" placeholder="' + def + '" style="flex:1"/></div></div>'; }
+function ldLabTog(label, scope, k, on) { return '<div class="lr" style="margin-bottom:8px"><span class="ll">' + label + '</span><button class="tg' + (on ? ' on' : '') + '" data-flag-s="' + scope + '" data-flag-k="' + k + '" data-flag-on="1"></button></div>'; }
+var LD_BLENDS = [['normal', 'Normal'], ['multiply', 'Multiply'], ['screen', 'Screen'], ['overlay', 'Overlay'], ['darken', 'Darken'], ['lighten', 'Lighten'], ['color-dodge', 'Colour dodge'], ['color-burn', 'Colour burn'], ['hard-light', 'Hard light'], ['soft-light', 'Soft light'], ['difference', 'Difference'], ['exclusion', 'Exclusion'], ['hue', 'Hue'], ['saturation', 'Saturation'], ['color', 'Colour'], ['luminosity', 'Luminosity']];
+
+/** Site, Labs: the switches, the cursor and the header. */
+function ldLabsPanelHTML() {
+  var B = ldLabs(), on = B.on;
+  var html = '<div class="rh"><div class="re">Site</div><div class="rt">Labs</div></div><div class="rs"><p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">Experimental extras for the site. Switch one on and its settings appear where they belong. Each has a still version for people who ask their device for less motion and for browsers that can’t do it. Switching one off takes it off the site and keeps its settings.</p>';
+  LD_LABS.forEach(function(x) {
+    html += '<div style="border:1px solid var(--border);border-radius:6px;padding:9px;margin-bottom:6px"><div class="lr" style="margin:0"><span class="ll" style="font-weight:600;color:var(--ink)">' + h(x[1]) + '</span><button class="tg' + (on[x[0]] ? ' on' : '') + '" data-flag-s="labon" data-flag-k="' + x[0] + '" data-flag-on="1" aria-label="' + h(x[1]) + '"></button></div>'
+      + '<div style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin-top:4px">' + h(x[2]) + '<br><span style="color:var(--ink)">Where:</span> ' + h(x[3]) + '<br><span style="color:var(--ink)">Works in:</span> ' + h(x[4]) + '</div></div>';
+  });
+  html += '</div>';
+  if (on.magnet) html += '<div class="rs"><div class="st">Cursor' + infoBtn('Only on computers with a mouse or trackpad; phones and tablets are unchanged. A ring or dot follows the normal pointer and grows over links and buttons. Hiding the normal pointer makes it the only one, which some people find harder to use.') + '</div>'
+    + ldSelect('Cursor', 'labs', 'cur', B.cur || 'none', [['none', 'The normal pointer'], ['ring', 'A ring that follows'], ['dot', 'A dot that follows'], ['blend', 'An inverting circle'], ['image', 'Your own picture']], true)
+    + (B.cur === 'image' ? ldImage('Cursor picture', 'labs', 'curImg', B.curImg, 'A PNG or SVG no bigger than 64 by 64 pixels; larger ones are ignored by browsers.') + ldSelect('It points from', 'labs', 'curHot', B.curHot || 'tip', [['tip', 'Its top-left corner'], ['mid', 'Its middle (for a 32px picture)']]) : '')
+    + (/^(ring|dot|blend)$/.test(B.cur || '') ? (B.cur === 'blend' ? '' : ldSelect('Colour', 'labs', 'curCol', /^#/.test(B.curCol || '') ? 'accent' : B.curCol || 'accent', [['accent', 'Accent'], ['ink', 'Ink']]))
+      + ldLabGrid([ldLabNum('labs', 'curSz', B.curSz || (B.cur === 'ring' ? 34 : 14), 'Size', 'px', 6, 80)]) + ldLabTog('Hide the normal pointer', 'labs', 'curHide', B.curHide) : '') + '</div>';
+  if (on.glass) html += '<div class="rs"><div class="st">Header</div>' + ldSelect('When the header turns solid', 'labs', 'glass', B.glass || 'solid', [['solid', 'Solid'], ['glass', 'Frosted glass'], ['fade', 'Blurs away, with no edge']]) + '</div>';
+  return html;
+}
+function ldLabsBind(rp) {
+  rp.querySelectorAll('[data-flag-s="labon"]').forEach(function(t) { t.addEventListener('click', function() { setTimeout(function() { renderLandingList(); }, 0); }); });
+}
+
+/** A block's Labs settings. */
+function ldLabsBlockHTML(b) {
+  if (TEXT_ONLY) return '';
+  var out = '';
+  if (b.type === 'marquee') out += ldArea('Words', 'block', 'mq', b.mq, 'One per line', 4, 'Each line is a phrase; they repeat across the screen.')
+    + ldLabGrid([ldLabNum('block', 'mqSize', b.mqSize || 72, 'Size', 'px', 16, 240), ldLabNum('block', 'mqSpeed', b.mqSpeed || 30, 'Each loop', 's', 6, 240)])
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldSelect('Moves', 'block', 'mqDir', b.mqDir || 'l', [['l', 'To the left'], ['r', 'To the right']]) + ldSelect('Between', 'block', 'mqSep', b.mqSep || '✦', [['✦', '✦'], ['•', '•'], ['/', '/'], ['—', '—'], ['none', 'Nothing']]) + '</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldSelect('Letters', 'block', 'mqStyle', b.mqStyle || 'fill', [['fill', 'Filled'], ['outline', 'Outlined'], ['alt', 'Alternating']]) + ldSelect('Font', 'block', 'mqFont', b.mqFont || 'head', [['head', 'Headings'], ['body', 'Body text']]) + '</div>';
+  if (ldLab('text') && b.type !== 'marquee' && b.type !== 'canvas' && b.type !== 'quote') {
+    out += ldSelect('Heading fill' + infoBtn('Fill the heading’s letters with a gradient or a picture. Big, bold headings show it best. Check it stays readable against the background.'), 'block', 'hfK', b.hfK || '', [['', 'Plain'], ['grad', 'Gradient'], ['img', 'Picture']], true);
+    if (b.hfK === 'grad') out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldLabCol('From', 'block', 'hfG1', b.hfG1, '#c0392b') + ldLabCol('To', 'block', 'hfG2', b.hfG2, '#f3a55c') + '</div>' + ldSelect('Direction', 'block', 'hfAng', String(b.hfAng || 90), [['90', 'Left to right'], ['180', 'Top to bottom'], ['135', 'Diagonal']]);
+    if (b.hfK === 'img') out += ldImage('Fill picture', 'block', 'hfImg', b.hfImg);
+    if (b.hfK) out += ldLabTog('Drift slowly', 'block', 'hfDrift', b.hfDrift);
+  }
+  if (ldLab('shader')) {
+    if (b.tone === 'shader') out += ldSelect('Moving background', 'block', 'fxKind', b.fxKind || 'mesh', [['mesh', 'Mesh gradient'], ['waves', 'Flowing waves']])
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + [1, 2, 3, 4].map(function(i) { return ldLabCol('Colour ' + i, 'block', 'fxC' + i, b['fxC' + i], ldShaderCols({})[i - 1]); }).join('') + '</div>'
+      + ldRange('Speed', 'fxSp', b.fxSp != null ? b.fxSp : 100, 0, 300, 10, '%');
+    if (b.tone === 'image' || b.tone === 'video') {
+      out += ldSelect('Picture treatment', 'block', 'bgFx', b.bgFx || '', [['', 'None'], ['duo', 'Duotone'], ['ht', 'Halftone dots']], true);
+      if (b.bgFx) out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldLabCol(b.bgFx === 'ht' ? 'Dots' : 'Shadows', 'block', 'duo1', b.duo1, b.bgFx === 'ht' ? '#0f0e0d' : '#13233a') + ldLabCol(b.bgFx === 'ht' ? 'Paper' : 'Highlights', 'block', 'duo2', b.duo2, b.bgFx === 'ht' ? '#f8f6f1' : '#f3a55c') + '</div>'
+        + (b.bgFx === 'ht' ? ldRange('Dot size', 'htCell', +b.htCell || 8, 3, 30, 1, 'px') : '');
+    }
+    out += ldRange('Film grain', 'grain', +b.grain || 0, 0, 100, 5, '%');
+  }
+  if (ldLab('glass')) {
+    out += ldSelect('Blur towards the edge' + infoBtn('What’s behind the section’s edge gets steadily blurrier, with no hard line: nice over a picture or a canvas.'), 'block', 'eBlur', b.eBlur || '', [['', 'None'], ['bottom', 'Bottom edge'], ['top', 'Top edge'], ['both', 'Top and bottom']], true);
+    if (b.eBlur) out += ldRange('Blur height', 'eBlurH', +b.eBlurH || 140, 40, 400, 10, 'px');
+  }
+  if (b.type === 'compare' && ldLab('spot')) {
+    out += ldSelect('Style', 'block', 'cmpMode', b.cmpMode || 'slider', [['slider', 'Slider'], ['spot', 'Spotlight']], true);
+    if (b.cmpMode === 'spot') out += ldRange('Circle size', 'spotR', +b.spotR || 16, 5, 45, 1, '%') + ldRange('Soft edge', 'spotSoft', b.spotSoft != null ? +b.spotSoft : 35, 0, 100, 5, '%');
+  }
+  if (b.type === 'artwork' && b.art === 'svg' && b.svg && ldLab('morph')) {
+    out += '<div class="f"><label class="fl">Morph into' + infoBtn('A second SVG for the artwork to turn into, with Motion, Do: Morph. Shapes are matched in order (the first with the first), so export both from the same artboard with the same number of shapes for the cleanest result; extra ones fade in or out. Single shapes morph best; shapes with holes flatten.') + '</label>'
+      + (b.morph ? '<div style="font-size:11px;color:var(--ghost);margin-bottom:6px">A second SVG is in (' + Math.round(String(b.morph).length / 1024) + ' KB).</div>' : '')
+      + '<div style="display:flex;gap:6px"><button class="btn btn-g btn-ic" data-lab-morph="1" style="flex:1;justify-content:center">' + lucideSVG('pen-tool', 12, 'currentColor') + (b.morph ? 'Replace' : 'Import an SVG') + '</button>' + (b.morph ? '<button class="btn btn-g" data-lab-morph-x="1">Remove</button>' : '') + '</div></div>';
+  }
+  if (!out) return '';
+  return '</div><div class="rs"><div class="st">' + (b.type === 'marquee' ? 'Marquee' : 'Labs') + '</div>' + out;
+}
+function ldLabsBlockBind(rp, b) {
+  var re = function() { markDirty(); renderLandingEditor(); ldRefresh(); };
+  var m = rp.querySelector('[data-lab-morph]'); if (m) m.onclick = function() {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = '.svg,image/svg+xml';
+    i.onchange = function() { var f = i.files[0]; if (!f) return; f.text().then(function(t) { b.morph = ldSvgClean(t, 'mo' + Math.random().toString(36).slice(2, 7)).svg; re(); }).catch(function(e) { alert(e.message || 'That SVG couldn’t be imported.'); }); };
+    i.click();
+  };
+  var x = rp.querySelector('[data-lab-morph-x]'); if (x) x.onclick = function() { delete b.morph; re(); };
+}
+
+/** A canvas layer's Labs settings (appended to its panel). */
+function ldLabsLayerHTML(b, l) {
+  var k = l.kind, out = '';
+  if (ldLab('text') && k === 'text') {
+    out += ldLabGrid([ldLabNum('cvl', 'curve', l.curve || 0, 'Curve', '', -100, 100)]) + '<div style="font-size:10.5px;color:var(--ghost);margin:-6px 0 10px;line-height:1.5">Bends the words along an arc: up to 100 for an arch, down to −100 for a bowl. One line; widen the layer if words go missing.</div>';
+    if (!+l.curve) {
+      out += ldSelect('Fill', 'cvl', 'tfK', l.tfK || '', [['', 'Plain colour'], ['grad', 'Gradient'], ['img', 'Picture']], true);
+      if (l.tfK === 'grad') out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldLabCol('From', 'cvl', 'tfG1', l.tfG1, '#c0392b') + ldLabCol('To', 'cvl', 'tfG2', l.tfG2, '#f3a55c') + '</div>' + ldSelect('Direction', 'cvl', 'tfAng', String(l.tfAng || 90), [['90', 'Left to right'], ['180', 'Top to bottom'], ['135', 'Diagonal']]);
+      if (l.tfK === 'img') out += ldImage('Fill picture', 'cvl', 'tfImg', l.tfImg);
+      if (l.tfK) out += ldLabTog('Drift slowly', 'cvl', 'tfDrift', l.tfDrift);
+    }
+  }
+  if (ldLab('blend')) {
+    out += '<div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;align-items:end">' + ldSelect('Blend' + infoBtn('How this layer mixes with the layers beneath it, as in Photoshop.'), 'cvl', 'blend', l.blend || 'normal', LD_BLENDS) + '<div style="margin-bottom:10px">' + ldLabNum('cvl', 'op', l.op != null && l.op !== '' ? l.op : 100, 'Opacity', '%', 0, 100) + '</div></div>';
+    if (/^(image|shape|svg)$/.test(k)) {
+      out += ldSelect('Mask', 'cvl', 'mask', l.mask || 'none', LD_MASK_OPTS, true);
+      if (l.mask === 'svg') out += '<button class="btn btn-g btn-ic" data-lab-mask="1" style="width:100%;justify-content:center;margin-bottom:10px">' + lucideSVG('pen-tool', 12, 'currentColor') + (l.maskSvg ? 'Replace the mask SVG' : 'Import an SVG for the mask') + '</button>';
+    }
+  }
+  if (ldLab('depth')) out += ldLabGrid([ldLabNum('cvl', 'depth', l.depth || 0, 'Depth', '', -100, 100)]) + '<div style="font-size:10.5px;color:var(--ghost);margin:-6px 0 10px;line-height:1.5">How far it shifts as the pointer moves (or the phone tilts): bigger moves more, below zero moves the other way.</div>';
+  if (ldLab('glass') && k === 'shape') {
+    out += ldLabTog('Frosted glass', 'cvl', 'glass', l.glass);
+    if (l.glass) out += ldLabGrid([ldLabNum('cvl', 'gBlur', l.gBlur || 16, 'Blur', 'px', 2, 40), ldLabNum('cvl', 'tint', l.tint != null && l.tint !== '' ? l.tint : 30, 'Tint', '%', 0, 100)]);
+  }
+  if (ldLab('shader') && k === 'image') {
+    out += ldSelect('Picture treatment', 'cvl', 'fx', l.fx || '', [['', 'None'], ['duo', 'Duotone'], ['ht', 'Halftone dots']], true);
+    if (l.fx) out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldLabCol(l.fx === 'ht' ? 'Dots' : 'Shadows', 'cvl', 'duo1', l.duo1, l.fx === 'ht' ? '#0f0e0d' : '#13233a') + ldLabCol(l.fx === 'ht' ? 'Paper' : 'Highlights', 'cvl', 'duo2', l.duo2, l.fx === 'ht' ? '#f8f6f1' : '#f3a55c') + '</div>'
+      + (l.fx === 'ht' ? ldLabGrid([ldLabNum('cvl', 'htCell', l.htCell || 8, 'Dot size', 'px', 3, 30)]) : '');
+  }
+  return out ? '<div class="st" style="margin-top:6px">Labs</div>' + out : '';
+}
+function ldLabsLayerBind(rp, b) {
+  var m = rp.querySelector('[data-lab-mask]'); if (!m) return;
+  m.onclick = function() {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = '.svg,image/svg+xml';
+    i.onchange = function() { var f = i.files[0], l = ldCvLayer(b); if (!f || !l) return; f.text().then(function(t) { l.maskSvg = ldSvgClean(t, 'mk' + Math.random().toString(36).slice(2, 7)).svg; markDirty(); renderLandingEditor(); ldRefresh(); }).catch(function(e) { alert(e.message || 'That SVG couldn’t be imported.'); }); };
+    i.click();
+  };
+}
+
+/** Motion: the Labs actions and their presets. */
+function ldIxActs(on, b) {
+  var a = ldIxActs0(on, b).slice();
+  if (ldLab('text')) a.push(['split', 'Reveal in pieces (letters, words or lines)'], ['scramble', 'Scramble the letters into place'], ['type', 'Type it out']);
+  if (ldLab('morph') && b.type === 'artwork' && b.art === 'svg' && b.svg && b.morph) a.push(['morph', 'Morph into the second SVG']);
+  if (on === 'hover' && ldLab('depth')) a.push(['tilt', 'Tilt in 3D under the pointer']);
+  if (on === 'hover' && ldLab('magnet')) a.push(['magnet', 'Pull towards the pointer (magnetic)']);
+  return a.concat([['tl', 'Timeline (keyframes)']]);
+}
+var LD_IX_LAB_PRESETS = [
+  ['letters', 'Letters one by one', { on: 'view', tgt: 'heading', act: 'split', su: 'chars', y: 30, o: 0, ease: 'out', dur: 600, stag: 22 }, 'text'],
+  ['words', 'Words rise in', { on: 'view', tgt: 'heading', act: 'split', su: 'words', y: 40, o: 0, bl: 6, ease: 'gentle', dur: 800, stag: 70 }, 'text'],
+  ['lines', 'Lines slide up', { on: 'view', tgt: 'text', act: 'split', su: 'lines', y: 24, o: 0, ease: 'out', dur: 700, stag: 120 }, 'text'],
+  ['scramble', 'Scramble in', { on: 'view', tgt: 'heading', act: 'scramble', ease: 'linear', dur: 1400 }, 'text'],
+  ['type', 'Typewriter', { on: 'view', tgt: 'heading', act: 'type', ease: 'linear', dur: 1600 }, 'text'],
+  ['morph', 'Morph', { on: 'view', tgt: 'art', act: 'morph', ease: 'in-out', dur: 1600, rep: '1' }, 'morph'],
+  ['tilt', '3D tilt on hover', { on: 'hover', tgt: 'items', act: 'tilt', r: 10, s: 103, gl: true, src: 'self' }, 'depth'],
+  ['magnet', 'Magnetic buttons', { on: 'hover', tgt: 'button', act: 'magnet', mg: 40, src: 'self' }, 'magnet'],
+  ['pin', 'Pinned scroll story', { on: 'scroll', tgt: 'block', act: 'tl', rg: 'pin', pin: 2, sm: 40, rep: '1', tl: null }, 'scroll']
+];
+function ldIxLabPresets(b) {
+  return LD_IX_LAB_PRESETS.filter(function(p) { return ldLab(p[3]) && (p[0] !== 'morph' || (b.type === 'artwork' && b.morph)); });
+}
+/** The Motion panel's fields for the Labs actions and the scroll options; '' when there are none. */
+function ldIxLabFields(b, x, i, act, on, num, sel) {
+  var out = '';
+  if (on === 'scroll' && ldLab('scroll')) {
+    out += sel(i, 'rg', [['', 'Automatic'], ['in', 'As it comes in'], ['pass', 'While it passes'], ['out', 'As it leaves'], ['pin', 'Pinned in place while scrolling']], x.rg || '', 'Plays');
+    out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' + (x.rg === 'pin' ? num(i, 'pin', x.pin || 2, 'Pinned for', 'screens') : '') + num(i, 'sm', x.sm || 0, 'Smoothing', '%') + '</div>';
+  }
+  if (act === 'split') out += sel(i, 'su', [['chars', 'Letter by letter'], ['words', 'Word by word'], ['lines', 'Line by line']], x.su || 'words', 'Pieces');
+  if (act === 'tilt') out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">' + num(i, 'r', x.r || 10, 'Tilts up to', '°') + num(i, 's', x.s != null ? x.s : 103, 'Grows to', '%') + '</div>'
+    + '<label style="font-size:11px;display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" data-ix="' + i + '" data-ixk="gl"' + (x.gl ? ' checked' : '') + '/> Shine where the pointer is</label>';
+  if (act === 'magnet') out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">' + num(i, 'mg', x.mg != null ? x.mg : 40, 'Pull', '%') + '</div>';
+  if (act === 'morph') out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px"><label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">Repeat<select data-ix="' + i + '" data-ixk="rep" style="width:100%;min-width:0;padding:4px 5px">'
+    + [['1', 'Once'], ['2', 'Twice'], ['3', '3 times'], ['inf', 'Forever (pause button)']].map(function(o) { return '<option value="' + o[0] + '"' + (String(x.rep || '1') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>'
+    + '<label style="font-size:11px;display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" data-ix="' + i + '" data-ixk="alt"' + (x.alt ? ' checked' : '') + '/> Back and forth (each repeat reverses)</label>';
+  return out;
+}
+/** Defaults when an interaction switches to a Labs action. */
+function ldIxLabDefaults(x, v) {
+  if (v === 'split') { x.su = x.su || 'words'; if (!+x.stag) x.stag = 60; if (x.o == null || x.o === 100) x.o = 0; if (!+x.y) x.y = 30; }
+  if (v === 'scramble' || v === 'type') { x.ease = 'linear'; x.dur = Math.max(+x.dur || 0, 1200); }
+  if (v === 'morph') { x.ease = 'in-out'; x.dur = 1600; x.rep = '1'; }
+  if (v === 'tilt') { x.r = 10; x.s = 103; x.gl = true; }
+  if (v === 'magnet') { if (x.mg == null) x.mg = 40; }
+}
+function ldTlTracks() { return LD_TL_TRACKS.concat(ldLab('vfont') ? [['weight', 'Weight'], ['width', 'Width']] : []); }
+var LD_VAR_AXES = { 'Inter': 'wght@100..900', 'DM Sans': 'wght@100..1000', 'Manrope': 'wght@200..800', 'Work Sans': 'wght@100..900', 'Public Sans': 'wght@100..900', 'IBM Plex Sans': 'wdth,wght@85..100,100..700', 'Source Sans 3': 'wght@200..900', 'Figtree': 'wght@300..900', 'Plus Jakarta Sans': 'wght@200..800', 'Outfit': 'wght@100..900', 'Space Grotesk': 'wght@300..700', 'Lexend': 'wght@100..900', 'Karla': 'wght@200..800', 'Archivo': 'wdth,wght@62..125,100..900', 'Fraunces': 'wght@100..900', 'Playfair Display': 'wght@400..900', 'Lora': 'wght@400..700', 'Newsreader': 'wght@200..800', 'Source Serif 4': 'wght@200..900', 'EB Garamond': 'wght@400..800', 'Cormorant Garamond': 'wght@300..700', 'Roboto Flex': 'wdth,wght@25..151,100..1000', 'Anybody': 'wdth,wght@50..150,100..900', 'Bricolage Grotesque': 'wdth,wght@75..100,200..800' };
+
 function ldBlockHTML(b) {
   // A custom background colour reads as a light or dark section, so cards, timelines and buttons follow it.
   var custom = b.tone === 'custom' && /^#[0-9a-f]{6}$/i.test(b.toneColor || '');
   var tone = custom ? (ldInkFor(b.toneColor) === '#ffffff' ? ' t-dark t-custom' : ' t-white t-custom') : b.tone && /^(white|dark|accent)$/.test(b.tone) ? ' t-' + b.tone : '', B = 'block|' + b.id + '|';
   var bg = ldBgOf(b); if (bg) tone = bg.cls;
   var tag = b.showTag !== false && b.eyebrow ? ldTag(b.eyebrow, B + 'eyebrow') : '';
-  var head = tag + (b.heading ? '<h2' + ldEd(B + 'heading') + '>' + h(b.heading) + '</h2>' : '');
+  var head = tag + (b.heading ? '<h2' + ldEd(B + 'heading') + ldHeadAttr(b) + '>' + h(b.heading) + '</h2>' : '');
   var body = function(cls) { return '<div class="ld-body' + (cls ? ' ' + cls : '') + '"' + ldEd(B + 'body', 1) + '>' + ldFmt(b.body) + '</div>'; };
   var I = function(i, k, ml) { return ldEd('item|' + b.id + '|' + i + '|' + k, ml); };
   var inner = '';
@@ -12600,13 +13366,16 @@ function ldBlockHTML(b) {
   }
   var sp = b.spaceTop != null || b.spaceBottom != null;
   var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '') + (bg ? bg.st : '') + (_LD_COL ? 'grid-column:span ' + _LD_COL + ';' : '');
-  if (bg && bg.html) inner = bg.html + inner;
+  if (b.type === 'compare' && b.image && b.image2 && ldLab('spot') && b.cmpMode === 'spot') inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + ldSpotHTML(b, /^\d+\/\d+$/.test(b.cmpRatio || '') ? b.cmpRatio : '16/9') + (b.caption ? '<p class="ld-img-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '') + '</div>';
+  if (b.type === 'marquee') inner = ldMarqueeHTML(b, head);
+  if (bg && bg.html) inner = ldLabBgImg(b, bg.html) + inner;
+  var lx = ldLabSec(b); if (lx.pre) inner = lx.pre + inner;
   var anim = (b.ix || []).length ? 'none' : b.anim || ldAnimCfg().style;
   // Shown on phones only, or larger screens only; and from or until a date (checked in the visitor's browser).
   var dv = b.showOn === 'desk' ? ' ld-only-desk' : b.showOn === 'mob' ? ' ld-only-mob' : '';
   var df = /^\d{4}-\d{2}-\d{2}$/.test(b.showFrom || '') ? b.showFrom : '', du = /^\d{4}-\d{2}-\d{2}$/.test(b.showUntil || '') ? b.showUntil : '';
   var vnote = _LD_PREVIEW ? ldVisNote(b, df, du) : '';
-  return '<section class="ld-block ld-b-' + b.type + tone + dv + (vnote ? ' ld-vis-n' : '') + (b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (df ? ' data-vfrom="' + df + '"' : '') + (du ? ' data-vuntil="' + du + '"' : '') + (vnote ? ' data-vnote="' + h(vnote) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
+  return '<section class="ld-block ld-b-' + b.type + tone + lx.cls + dv + (vnote ? ' ld-vis-n' : '') + (b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (df ? ' data-vfrom="' + df + '"' : '') + (du ? ' data-vuntil="' + du + '"' : '') + (vnote ? ' data-vnote="' + h(vnote) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
 }
 /** The editor's preview of the pages: a standalone page with a stand-in for the narrative. */
 function buildLandingPreviewHTML() {
@@ -13201,7 +13970,7 @@ function lbPillImage(m) {
   x.fill();
   m.addImage('lb-pill', x.getImageData(0, 0, 24, 24), { sdf: true, stretchX: [[6, 18]], stretchY: [[6, 18]], content: [6, 6, 18, 18], pixelRatio: 1 });
 }
-function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : s === 'cvl' ? ldCvLayer() : s === 'cvm' ? (function() { var l = ldCvLayer(); return l ? (l.m || (l.m = {})) : null; })() : ldBlock(); }
+function ldScope(s) { var L = ldEnsure(); return s === 'labs' ? ldLabs() : s === 'labon' ? ldLabs().on : s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : s === 'cvl' ? ldCvLayer() : s === 'cvm' ? (function() { var l = ldCvLayer(); return l ? (l.m || (l.m = {})) : null; })() : ldBlock(); }
 
 function renderLandingList() {
   var L = ldEnsure(), box = el('ld-list');
@@ -13245,6 +14014,7 @@ function renderLandingList() {
     + (P.publish && P.publish.at ? item('stats', lucideSVG('bar-chart-3', 12, 'currentColor'), 'Visitors') : '')
     + (P.publish && P.publish.preview ? item('comments', lucideSVG('message-square', 12, 'currentColor'), 'Client comments') : '')
     + item('history', lucideSVG('history', 12, 'currentColor'), 'History')
+    + (TEXT_ONLY ? '' : (function() { var n = LD_LABS.filter(function(x) { return ldLab(x[0]); }).length; return item('labs', lucideSVG('flask-conical', 12, 'currentColor'), 'Labs' + (n ? ' <span style="color:var(--ghost);font-size:10.5px">· ' + n + ' on</span>' : '')); })())
     + (function() { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return item('check', lucideSVG('check-circle', 12, 'currentColor'), 'Site check' + (n ? ' <span class="ld-chk-n">' + n + '</span>' : '')); })()
     + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, at the end of the home page or of a page you choose under Map story, which also picks its scenes. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
   var pgEd = ldPage();
@@ -13260,7 +14030,7 @@ function renderLandingList() {
       + '<button class="ib" data-ld-a="dup" data-i="' + i + '" title="Duplicate">' + lucideSVG('copy', 12, 'currentColor') + '</button>'
       + '<button class="ib d" data-ld-a="del" data-i="' + i + '" title="Delete">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div>');
   });
-  html += '<div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">' + Object.keys(LD_TYPES).map(function(k) {
+  html += '<div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">' + Object.keys(LD_TYPES).filter(function(k) { return !LD_TYPES[k].lab || ldLab(LD_TYPES[k].lab) || TEXT_ONLY; }).filter(function(k) { return !LD_TYPES[k].lab || !TEXT_ONLY; }).map(function(k) {
     return '<button class="btn btn-g btn-ic" data-ld-add="' + k + '" style="font-size:11px;justify-content:flex-start;padding:7px 9px">' + lucideSVG('plus', 11, 'currentColor') + LD_TYPES[k].label + '</button>';
   }).join('') + '</div>'
     + (function() {
@@ -13404,6 +14174,8 @@ function renderLandingEditor() {
       + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
       + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
       + (L.madeWith !== false ? ldField('Links to', 'land', 'madeWithUrl', L.madeWithUrl, 'Optional: an allto page') : '') + '</div>';
+  } else if (LDSEL === 'labs') {
+    html = ldLabsPanelHTML();
   } else if (LDSEL === 'check') {
     var fnd = ldSiteCheck(), fx = fnd.filter(function(x) { return x.lvl === 'fix' && !x.a11y; }), tp = fnd.filter(function(x) { return x.lvl === 'tip' && !x.a11y; }), ax = fnd.filter(function(x) { return x.a11y; });
     var row = function(x) { var i = fnd.indexOf(x); return '<button type="button" class="ld-chk ' + x.lvl + '" data-chk="' + i + '">' + lucideSVG(x.lvl === 'fix' ? 'alert-triangle' : 'info', 13, 'currentColor') + '<span>' + h(x.msg) + '</span></button>'; };
@@ -13547,7 +14319,7 @@ function renderLandingEditor() {
     var t = LD_TYPES[b.type] || { label: b.type };
     html = '<div class="rh"><div class="re">Block</div><div class="rt">' + h(t.label) + '</div>' + (TEXT_ONLY ? '' : '<button class="ib" data-lib-save="block" title="Save this section to the library, to reuse on other sites" style="margin-left:auto;align-self:center">' + lucideSVG('bookmark', 14, 'currentColor') + '</button>') + '</div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
-      + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour'], ['gradient', 'Gradient'], ['image', 'Picture'], ['video', 'Video']], true)
+      + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour'], ['gradient', 'Gradient'], ['image', 'Picture'], ['video', 'Video']].concat(ldLab('shader') || b.tone === 'shader' ? [['shader', 'Moving gradient (Labs)']] : []), true)
       + (b.tone === 'image' || b.tone === 'video' ? ldImage(b.tone === 'video' ? 'Picture (while the video loads)' : 'Picture', 'block', 'bgImage', b.bgImage, b.tone === 'video' ? 'Also shown instead of the video to people who’ve asked their device for less motion.' : '')
         + (b.tone === 'video' ? ldField('Video file', 'block', 'bgVideo', b.bgVideo, 'https://…/clip.mp4', 'A direct link to an MP4 file (not a YouTube page): short, silent and ideally under 10 MB. It plays muted, on a loop.') : '')
         + ldSelect('Text', 'block', 'bgInk', b.bgInk || 'light', [['light', 'White, on a darkened picture'], ['dark', 'Black, on a lightened picture']], true)
@@ -13681,14 +14453,15 @@ function renderLandingEditor() {
       html += '<button class="btn btn-g btn-ic" id="ld-item-add" style="width:100%">' + lucideSVG('plus', 12, 'currentColor') + 'Add ' + nm.toLowerCase() + '</button>';
     }
     html += '</div>';
-    if (b && b.id === LDSEL) html += ldMotionHTML(b) + ldSharedHTML(b);
+    if (b && b.id === LDSEL) html += ldLabsBlockHTML(b) + ldMotionHTML(b) + ldSharedHTML(b);
   }
   setHTML('rpc', html);
   var rp = el('rpc');
   rp.querySelectorAll('[data-ld-pw]').forEach(function(bt) {
     bt.onclick = function() { var pg = ldPage(); if (!pg) return; if (pg.password != null && pg.password !== false) { delete pg.password; delete pg.pwSalt; } else pg.password = ''; markDirty(); renderLandingEditor(); renderLandingList(); };
   });
-  (function() { var bk = ldBlock(); if (!bk || LDSEL !== bk.id) return; if (el('ld-art-svg')) ldArtBind(rp, bk); if (rp.querySelector('[data-cv-add]')) ldCanvasBind(rp, bk); if (rp.querySelector('[data-ix-add]')) ldMotionBind(rp, bk); })();
+  (function() { var bk = ldBlock(); if (!bk || LDSEL !== bk.id) return; if (el('ld-art-svg')) ldArtBind(rp, bk); if (rp.querySelector('[data-cv-add]')) ldCanvasBind(rp, bk); if (rp.querySelector('[data-ix-add]')) ldMotionBind(rp, bk); ldLabsBlockBind(rp, bk); ldLabsLayerBind(rp, bk); })();
+  if (LDSEL === 'labs') ldLabsBind(rp);
   rp.querySelectorAll('[data-ld-share]').forEach(function(bt) {
     bt.onclick = function() { var bb = ldBlock(); if (!bb) return; if (bt.dataset.ldShare === 'on') bb.syncId = 'sy' + Date.now().toString(36); else delete bb.syncId; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
   });
@@ -13978,6 +14751,7 @@ var FONT_CHOICES = [
   { f: 'Space Grotesk', g: 'Sans serif', w: '400;500;600' }, { f: 'Lexend', g: 'Sans serif', w: '400;500;600' },
   { f: 'Karla', g: 'Sans serif', w: '400;500;600' }, { f: 'Archivo', g: 'Sans serif', w: '400;500;600' },
   { f: 'Barlow', g: 'Sans serif', w: '400;500;600' },
+  { f: 'Roboto Flex', g: 'Variable (widths too)', w: '400;500;600' }, { f: 'Anybody', g: 'Variable (widths too)', w: '400;500;600' }, { f: 'Bricolage Grotesque', g: 'Variable (widths too)', w: '400;500;600' },
   { f: 'Fraunces', g: 'Serif', w: '400;500;600' }, { f: 'Playfair Display', g: 'Serif', w: '400;500;600' },
   { f: 'Lora', g: 'Serif', w: '400;500;600' }, { f: 'Newsreader', g: 'Serif', w: '400;500;600' },
   { f: 'Source Serif 4', g: 'Serif', w: '400;500;600' }, { f: 'EB Garamond', g: 'Serif', w: '400;500;600' },
@@ -14033,7 +14807,7 @@ function fontLinks() {
   var g = fams.map(fontInfo).filter(function(x) { return x && x.w; });
   if (!g.length) return faces;
   return faces + '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
-    + g.map(function(x) { return 'family=' + x.f.replace(/ /g, '+') + (x.w.indexOf(';') > 0 ? ':wght@' + x.w : ''); }).join('&') + '&display=swap"/>';
+    + g.map(function(x) { return 'family=' + x.f.replace(/ /g, '+') + (ldLab('vfont') && LD_VAR_AXES[x.f] ? ':' + LD_VAR_AXES[x.f] : x.w.indexOf(';') > 0 ? ':wght@' + x.w : ''); }).join('&') + '&display=swap"/>';
 }
 /** Sentence-case labels: every uppercase rule in the page's CSS loses its capitals and wide tracking,
  *  and small labels grow a little so they stay readable. */
