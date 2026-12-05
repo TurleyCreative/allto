@@ -99,7 +99,7 @@ projects aren't switched on yet. Fix it and run the "Deploy to Cloudflare" workf
 
 ## Publishing Consultation sites (Cloudflare Pages)
 
-Landing page tab → Site → **Publish** sends the site to Cloudflare Pages through the allto Worker
+Pages tab → Site → **Publish** sends the site to Cloudflare Pages through the allto Worker
 (`workers/allto/src/publish.js`). Each site becomes its own Pages project, `allto-<site name>`, first at
 `allto-<site name>.pages.dev` and then at the client's own domain. Every page gets its own address
 (`/faq/` and so on) carrying that page's title, description and share image for link previews.

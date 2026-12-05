@@ -324,7 +324,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
     </div>
     <div class="tb-tabs">
       <div class="tb-tab on" id="tt-editor" onclick="switchMain('editor')">Editor</div>
-      <div class="tb-tab" id="tt-landing" onclick="switchMain('landing')">Landing page</div>
+      <div class="tb-tab" id="tt-landing" onclick="switchMain('landing')">Pages</div>
       <div class="tb-tab" id="tt-style" onclick="switchMain('style')">Style</div>
       <div class="tb-tab" id="tt-settings" onclick="switchMain('settings')">Settings</div>
       <div class="tb-tab" id="tt-seo" onclick="switchMain('seo')">SEO</div>
@@ -387,7 +387,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <div id="lp-style"><div id="st-list"></div></div>
 </div>
 <div id="mp"><div id="pm"></div>
-  <div id="ld-stage"><div class="ld-dev"><button type="button" class="btn btn-g btn-ic on" data-ld-dev="desktop"><span class="ico-h" data-icon="monitor" data-icon-size="13"></span>Desktop</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="phone"><span class="ico-h" data-icon="smartphone" data-icon-size="13"></span>Phone</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="both"><span class="ico-h" data-icon="columns-2" data-icon-size="13"></span>Both</button></div><div id="ld-dwrap" data-cap="Desktop"><div style="display:contents" id="ld-dclip"><iframe id="ld-frame" title="Landing page preview"></iframe></div></div><div id="ld-mwrap" data-cap="Phone"><iframe id="ld-frame-m" title="Landing page preview on a phone"></iframe></div></div>
+  <div id="ld-stage"><div class="ld-dev"><button type="button" class="btn btn-g btn-ic on" data-ld-dev="desktop"><span class="ico-h" data-icon="monitor" data-icon-size="13"></span>Desktop</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="phone"><span class="ico-h" data-icon="smartphone" data-icon-size="13"></span>Phone</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="both"><span class="ico-h" data-icon="columns-2" data-icon-size="13"></span>Both</button></div><div id="ld-dwrap" data-cap="Desktop"><div style="display:contents" id="ld-dclip"><iframe id="ld-frame" title="Pages preview"></iframe></div></div><div id="ld-mwrap" data-cap="Phone"><iframe id="ld-frame-m" title="Pages preview on a phone"></iframe></div></div>
   <div id="draw-toolbar" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:6px 8px;gap:6px;align-items:center;z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.2)">
     <span style="font-size:11px;color:var(--ghost)">Draw mode</span>
     <button class="btn btn-g btn-ic" id="draw-poly-btn" style="font-size:11px;padding:4px 10px"><span class="ico-h" data-icon="pentagon" data-icon-size="12"></span>Polygon</button>
@@ -1077,7 +1077,7 @@ if (PRESENTING) try {
 } catch(e) {}
 if (PRESENTING) {
   P.feedbackEnabled = false; P.codesignEnabled = false;
-  // A presentation has no landing page (its Landing page, Style and SEO tabs are hidden).
+  // A presentation has no pages (its Pages, Style and SEO tabs are hidden).
   if (P.layout === 'landing') P.layout = '';
   // Presentations made before Present went light: move them onto the light map once.
   if (!P.presentLook) {
@@ -8615,7 +8615,7 @@ function mtBindUI() {
     }, true);
     el('mt-snap').onchange = function() { mtSetSnap(this.value); mtToast(MT.snap ? 'Snapping to a ' + MT.snap + ' m grid' : 'Snapping off'); };
   }
-  // The landing page and style previews get the same two buttons beside Desktop / Phone.
+  // The Pages and Style previews get the same two buttons beside Desktop / Phone.
   var dev = document.querySelector('#ld-stage .ld-dev');
   if (dev && !dev.querySelector('.mt-undo')) dev.insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-g btn-ic mt-undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>' + lucideSVG('undo-2', 13, 'currentColor') + '</button>'
     + '<button type="button" class="btn btn-g btn-ic mt-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled style="margin-right:10px">' + lucideSVG('redo-2', 13, 'currentColor') + '</button>');
@@ -9198,13 +9198,13 @@ function downloadHTML() {
 }
 
 // ═══════════════════════════════════════════════════
-//  LANDING PAGE (optional): a traditional page above the narrative
+//  PAGES (optional): a website of pages around the narrative
 // ═══════════════════════════════════════════════════
 // P.layout 'landing' puts a header (logo left, nav right), a hero and a stack of content blocks above
 // the scrolling narrative. The page scrolls normally; when the narrative fills the screen it takes over
 // (its own scroll, keys and map), and scrolling up from its first scene returns to the page.
 /**
- * Animations for the landing page and its pages: one style for the whole site (L.anim), and any block can
+ * Animations for the pages: one style for the whole site (L.anim), and any block can
  * choose another or none (b.anim). They play once, as each block scrolls into view, and never for people
  * who have asked their device for less motion.
  */
@@ -9358,7 +9358,7 @@ function ldHeroMapURL() {
   var z = Math.min(17, Math.max(12, cam.zoom || 15.5)), pitch = Math.min(60, cam.pitch || 0), bearing = cam.bearing || 0;
   return 'https://api.mapbox.com/styles/v1/' + st + '/static/' + (+c[0]).toFixed(5) + ',' + (+c[1]).toFixed(5) + ',' + z + ',' + bearing + ',' + pitch + '/1280x800@2x?logo=false&attribution=false&access_token=' + encodeURIComponent(P.mapboxToken);
 }
-/** The landing page as {css, html, js}. preview: a stand-in replaces the narrative and links stay inert. */
+/** The pages as {css, html, js}. preview: a stand-in replaces the narrative and links stay inert. */
 function buildLanding(preview) {
   _LD_PREVIEW = !!preview;
   var L = ldEnsure(), H = L.hero || {};
@@ -10150,7 +10150,7 @@ function ldAnimRuntime(A) {
   }
 }
 /**
- * Site check (Landing page tab, Site): things to fix before publishing, and tips. Each finding points at the part of
+ * Site check (Pages tab, Site): things to fix before publishing, and tips. Each finding points at the part of
  * the site it is about: { lvl: 'fix' | 'tip', msg, page: 'home' | page id, sel: block id | hero | head | foot | story | settings }.
  */
 function ldSiteCheck(quick) {
@@ -10561,7 +10561,7 @@ function ldBlockHTML(b) {
   var vnote = _LD_PREVIEW ? ldVisNote(b, df, du) : '';
   return '<section class="ld-block ld-b-' + b.type + tone + dv + (vnote ? ' ld-vis-n' : '') + (b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (df ? ' data-vfrom="' + df + '"' : '') + (du ? ' data-vuntil="' + du + '"' : '') + (vnote ? ' data-vnote="' + h(vnote) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
 }
-/** The editor's preview of the landing page: a standalone page with a stand-in for the narrative. */
+/** The editor's preview of the pages: a standalone page with a stand-in for the narrative. */
 function buildLandingPreviewHTML() {
   var L = buildLanding(true);
   return '<!DOCTYPE html><html lang="en" class="has-landing"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>'
@@ -10885,7 +10885,7 @@ function ldPreviewTools() {
   });
 }
 
-// ── LANDING PAGE EDITOR: the Landing page top tab. Left: the page's parts and blocks; centre: a live
+// ── PAGES EDITOR: the Pages top tab. Left: the page's parts and blocks; centre: a live
 // preview; right: the selected part's fields. Fields carry data-s (scope: land, hero, block, item) and
 // data-k (key); one delegated listener writes them back and refreshes the preview.
 var LDSEL = 'hero', LD_DEVICE = 'desktop', _ldTimer = null;
@@ -11002,9 +11002,9 @@ function renderLandingList() {
   var item = function(id, num, name, actions) {
     return '<div class="si' + (LDSEL === id ? ' on' : '') + '" data-ld-sel="' + id + '"><span class="in">' + num + '</span><span class="nm">' + name + '</span>' + (actions || '') + '</div>';
   };
-  var html = '<div class="ps"><div class="st">Landing page</div>'
-    + '<div class="lr"><span class="ll">Use a landing page</span><button class="tg' + (on ? ' on' : '') + '" id="ld-on"></button></div>'
-    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:8px 0 0">' + (on ? 'The site opens on this page; the narrative follows as you scroll down.' : 'Off: the site opens straight on the narrative. Turn on for a traditional page above it.') + '</p></div>';
+  var html = '<div class="ps"><div class="st">Website</div>'
+    + '<div class="lr"><span class="ll">Use pages</span><button class="tg' + (on ? ' on' : '') + '" id="ld-on"></button></div>'
+    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:8px 0 0">' + (on ? 'The site opens on the home page below, with its other pages in the menu.' : 'Off: the site opens straight on the narrative. Turn on to build a website of pages around it.') + '</p></div>';
   // Pages: the home page, then any others (each with its own blocks).
   html += '<div class="ps"><div class="st">Pages</div>'
     + '<div class="si' + (LDPAGE === 'home' ? ' on' : '') + '" data-ld-page="home"><span class="in">' + lucideSVG('home', 12, 'currentColor') + '</span><span class="nm">Home</span></div>'
@@ -11086,7 +11086,7 @@ function renderLandingList() {
 function renderLandingEditor() {
   var L = ldEnsure(), H = L.hero, html = '';
   if (LDSEL === 'head') {
-    html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Header and menu</div></div><div class="rs"><div class="st">Logo and menu</div>'
+    html = '<div class="rh"><div class="re">Site</div><div class="rt">Header and menu</div></div><div class="rs"><div class="st">Logo and menu</div>'
       + ldImage('Logo', 'land', 'logo', L.logo, 'PNG or SVG. Without a logo, the site title is used.')
       + '<div class="f"><label class="fl">Logo height <span data-ldv="logoHeight" data-unit="px" style="font-family:var(--mono);color:var(--ink)">' + (+L.logoHeight || 34) + 'px</span></label><input type="range" min="16" max="240" step="2" data-s="land" data-k="logoHeight" data-num="1" value="' + (+L.logoHeight || 34) + '"/></div>'
       + (L.logo ? ldSelect('Logo position', 'land', 'logoPos', L.logoPos || 'inline', [['inline', 'In the header bar'], ['top', 'Flush to the top, over the hero']], true) : '')
@@ -11125,7 +11125,7 @@ function renderLandingEditor() {
       + (feedbackSceneIndexes().length && !P.scenes.some(function(sc) { return isFeedbackScene(sc) && inc.indexOf(sc.id) >= 0; }) ? '<p style="font-size:11px;line-height:1.55;color:#b4541d;margin:10px 0 0">The feedback scene is left out, so “Have your say” has nowhere to go.</p>' : '')
       + '</div>';
   } else if (LDSEL === 'hero') {
-    html = '<div class="rh"><div class="re">Landing page</div><div class="rt">Hero</div></div><div class="rs"><div class="st">Text and background</div>'
+    html = '<div class="rh"><div class="re">Home page</div><div class="rt">Hero</div></div><div class="rs"><div class="st">Text and background</div>'
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Small label above the title</span><button class="tg' + (H.showTag !== false ? ' on' : '') + '" data-tag-s="hero"></button></div>'
       + (H.showTag !== false ? ldField('Label', 'hero', 'eyebrow', H.eyebrow, 'Public consultation') : '')
       + ldField('Title', 'hero', 'title', H.title, P.siteTitle || '')
@@ -11193,7 +11193,7 @@ function renderLandingEditor() {
     var b = ldBlock();
     if (!b) { setHTML('rpc', '<div class="es">Pick a part of the page to edit</div>'); return; }
     var t = LD_TYPES[b.type] || { label: b.type };
-    html = '<div class="rh"><div class="re">Landing block</div><div class="rt">' + h(t.label) + '</div>' + (TEXT_ONLY ? '' : '<button class="ib" data-lib-save="block" title="Save this section to the library, to reuse on other sites" style="margin-left:auto;align-self:center">' + lucideSVG('bookmark', 14, 'currentColor') + '</button>') + '</div><div class="rs"><div class="st">Layout and text</div>'
+    html = '<div class="rh"><div class="re">Block</div><div class="rt">' + h(t.label) + '</div>' + (TEXT_ONLY ? '' : '<button class="ib" data-lib-save="block" title="Save this section to the library, to reuse on other sites" style="margin-left:auto;align-self:center">' + lucideSVG('bookmark', 14, 'currentColor') + '</button>') + '</div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
       + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour']], true)
       + ldSelect('Animation', 'block', 'anim', b.anim || '', [['', 'Same as the site (' + (LD_ANIMS.filter(function(a) { return a[0] === ldAnimCfg().style; })[0] || LD_ANIMS[0])[1].toLowerCase() + ')']].concat(LD_ANIMS))
@@ -11390,7 +11390,7 @@ window.__ldInline = function(ref, v) {
     if (LD_DEVICE === 'both' && src && src.tagName === 'IFRAME') ldRefresh(false, src);
   }, 350);
 };
-/** Move, duplicate or delete a landing block (from the list or the preview's tool bar). */
+/** Move, duplicate or delete a block (from the list or the preview's tool bar). */
 function ldBlockAct(i, act) {
   if (TEXT_ONLY) return;
   var arr = ldBlocks();
@@ -11672,7 +11672,7 @@ function renderStyleList() {
       return '<button class="st-preset" data-preset="' + i + '"><span class="sw">' + [s.accent, s.dark, s.paper, s.teal].map(function(c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>'
         + '<span class="nm" style="font-family:' + h(fontStack(s.head || s.body)) + '">' + h(s.n) + '</span><span class="fs">' + h(s.head ? s.head + ' + ' + s.body : s.body === 'tt-commons-pro' ? 'TT Commons Pro' : s.body) + '</span></button>';
     }).join('') + '</div>'
-    + '<div class="ps"><p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0">The style applies to the whole site: the landing page, the narrative, poll pages and results screens.</p></div>';
+    + '<div class="ps"><p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0">The style applies to the whole site: the pages, the narrative, poll pages and results screens.</p></div>';
   box.querySelectorAll('[data-preset]').forEach(function(b) {
     b.onclick = function() {
       var s = STYLE_PRESETS[+b.dataset.preset], S = styleEnsure();
@@ -11799,14 +11799,14 @@ function renderStyleEditor() {
   });
   var caps = el('st-caps'); if (caps) caps.onclick = function() { S.caps = !S.caps; caps.classList.toggle('on', S.caps); done(); };
 }
-/** The Animation section of the Style tab (the landing page and its pages). */
+/** The Animation section of the Style tab (the pages). */
 function stAnimHTML() {
   var A = ldAnimCfg(), on = A.style !== 'none';
   var tg = function(k, label, hint) { return '<div class="lr" style="margin-bottom:' + (hint ? '2' : '8') + 'px"><span class="ll">' + label + '</span><button class="tg' + (A[k] ? ' on' : '') + '" data-anim-tg="' + k + '"></button></div>' + (hint ? '<p style="font-size:10.5px;color:var(--ghost);margin:0 0 8px;line-height:1.5">' + hint + '</p>' : ''); };
   return '<div class="rs"><div class="st">Animation</div>'
     + '<div class="lr" style="margin-bottom:2px"><span class="ll">Loading animation</span><button class="tg' + (P.splash !== false ? ' on' : '') + '" id="st-splash"></button></div>'
     + '<p style="font-size:10.5px;color:var(--ghost);margin:0 0 14px;line-height:1.5">The allto intro that plays while the published site loads. Off, the site opens straight away.</p>'
-    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">How blocks on the landing page and its pages appear as visitors scroll. Each block can choose its own under its Animation setting. Nobody who has asked their device for less motion sees any of it.</p>'
+    + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">How blocks on the pages appear as visitors scroll. Each block can choose its own under its Animation setting. Nobody who has asked their device for less motion sees any of it.</p>'
     + '<div class="f"><label class="fl">Style</label><div class="st-anims">' + LD_ANIMS.map(function(a) { return '<button type="button" data-anim-style="' + a[0] + '" class="' + (A.style === a[0] ? 'on' : '') + '"><i class="ai-' + a[0] + '"></i><span>' + a[1] + '</span></button>'; }).join('') + '</div></div>'
     + (on ? '<div class="f"><label class="fl">Speed</label><select data-anim-speed>' + [['gentle', 'Gentle'], ['normal', 'Normal'], ['quick', 'Quick']].map(function(o) { return '<option value="' + o[0] + '"' + (A.speed === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + tg('stagger', 'Cards and lists one after another') : '')
@@ -11822,7 +11822,7 @@ function stAnimBind(rp, done) {
   var sp = rp.querySelector('[data-anim-speed]'); if (sp) sp.onchange = function() { A.speed = sp.value; markDirty(); replay(); };
   rp.querySelectorAll('[data-anim-tg]').forEach(function(b) { b.onclick = function() { A[b.dataset.animTg] = !A[b.dataset.animTg]; b.classList.toggle('on', A[b.dataset.animTg]); markDirty(); replay(); }; });
   var spl = el('st-splash'); if (spl) spl.onclick = function() { P.splash = P.splash === false; spl.classList.toggle('on', P.splash !== false); markDirty(); };
-  var pl = el('st-anim-play'); if (pl) pl.onclick = function() { if (P.layout !== 'landing') { mtToast('Animations are for the landing page: switch it on in the Landing page tab.'); return; } replay(); };
+  var pl = el('st-anim-play'); if (pl) pl.onclick = function() { if (P.layout !== 'landing') { mtToast('Animations are for pages: switch them on in the Pages tab.'); return; } replay(); };
 }
 /** Guess family, weight and italic from a font file's name (e.g. "Brand-SemiBoldItalic.woff2"). */
 function stGuessFont(name) {
@@ -11876,7 +11876,7 @@ function enterStyleMode() {
 function leaveStyleMode() { var a = el('app'); if (a) a.classList.remove('st-mode'); }
 
 /**
- * The published site, built with the map story's chosen scenes only (Landing page tab, Map story). The story's
+ * The published site, built with the map story's chosen scenes only (Pages tab, Map story). The story's
  * scenes go first, in their order, so the narrative's numbering, pips and progress cover just those; scenes
  * left out but shown by a map block follow after (_STORY_N marks where the story ends), so their data is there.
  */

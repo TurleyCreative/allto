@@ -65,17 +65,17 @@ The example site in `public/examples/` keeps its Mapbox token out of git as `__M
 
 ## Consultation sites: pages and blocks
 
-With a landing page on (Consultation > Landing page), a site can have **pages** besides the home page, each with its own blocks, listed in the menu and opened at `#/slug` in the same published file (the back button works). The **map story** (the narrative) can be switched off for a site of ordinary pages. Blocks: text, image and text, key facts, cards, timeline, quote, call to action, **map** (a scene's view live on the published site, full width or beside text), **questions and answers**, **documents**, **gallery**, **video** (YouTube, Vimeo or a file), **events** (with add to calendar) and **contacts**. The **header** takes a second logo and an always-solid style; the **footer** has about, contact, links, logos and "Made with allto".
+With pages on (Consultation > Pages), a site can have **pages** besides the home page, each with its own blocks, listed in the menu and opened at `#/slug` in the same published file (the back button works). The **map story** (the narrative) can be switched off for a site of ordinary pages. Blocks: text, image and text, key facts, cards, timeline, quote, call to action, **map** (a scene's view live on the published site, full width or beside text), **questions and answers**, **documents**, **gallery**, **video** (YouTube, Vimeo or a file), **events** (with add to calendar) and **contacts**. The **header** takes a second logo and an always-solid style; the **footer** has about, contact, links, logos and "Made with allto".
 
 
 **Fonts and animation (Style tab).** Upload a client's own font files (WOFF2, WOFF, TTF or OTF; after ticking that
 there is a web licence) and pick them for headings or body text; they travel inside the published site. Choose an
-animation for the landing page and its pages (fade, fade up, slide, zoom, soft focus), with cards and lists one after
+animation for the pages (fade, fade up, slide, zoom, soft focus), with cards and lists one after
 another, image wipes, counting key numbers and a slower-moving hero picture. Each block can choose its own. Nothing
 moves for visitors who have asked their device for less motion.
 The allto loading animation can be switched off per site (Style tab, Animation).
 
-**Editing on the page (Landing page tab).** Select words in a paragraph for the text toolbar: Heading 1 to 4, large,
+**Editing on the page (Pages tab).** Select words in a paragraph for the text toolbar: Heading 1 to 4, large,
 body or small text, bold, italic, links and lists (stored as plain marks: `#`, `{large}`, `**`, `*`, `- `). Click a
 button for its toolbar: filled, outline or link, colour, corners, where it goes, or remove it. A block's tool bar has a
 background colour. The **Logo and text** block puts a logo in a third and the words in two thirds.
@@ -101,7 +101,7 @@ use the site's share settings, because the site is one file.
 a link to the privacy notice. Sign-ups go to the site's SharePoint connection with `type` "register", like every
 other response, so the flow's Switch can file them in their own list.
 
-**Site check (Landing page tab, Site).** Lists what to fix before publishing (missing images or links, buttons going
+**Site check (Pages tab, Site).** Lists what to fix before publishing (missing images or links, buttons going
 nowhere, a form with nowhere to send, a scrolling map with too few scenes) and suggestions (share image, descriptions,
 events that have passed, page weight). Click one to go to it.
 
@@ -111,12 +111,12 @@ switched on, the library is shared with the team (`/projects/library` on the Wor
 saved an item, or an admin, can replace or remove it); otherwise it is kept in the browser. "Add a page" also offers
 templates: About the proposals, Questions and answers, Get involved, Documents, About the team.
 
-**Publish (Landing page tab, Site).** One click sends the site to Cloudflare Pages through the allto Worker, at
+**Publish (Pages tab, Site).** One click sends the site to Cloudflare Pages through the allto Worker, at
 `allto-<site name>.pages.dev` and then the client's own domain (add it in the panel; the panel shows the CNAME record
 to set and the domain's status). Each page gets its own address with its own title, description and share image for
 link previews. Admins publish; it needs the Worker secret `CF_PAGES_TOKEN` (see `docs/cloudflare.md`).
 
-**Header (Landing page tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
+**Header (Pages tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
 lined up with the page content. As the page scrolls the header stays put, hides going down and comes back going
 up, or scrolls away; an optional back to top button is styled by clicking it in the preview. Over a dark hero a see-through logo is shown in white; a logo with its own background
