@@ -528,6 +528,7 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
 
   const env = { ...base, CF_PAGES_TOKEN: 'cf-test', CF_ACCOUNT_ID: 'acc1' };
   boss = await as('boss@turley.co.uk', env); const bob = await as('bob@turley.co.uk', env);
+  let deployedRedirects = false;
   const calls = [], stored = new Set(['already']), projects = {}, domains = {};
   const realFetch = globalThis.fetch;
   const ok = (result) => new Response(JSON.stringify({ success: true, result }), { headers: { 'Content-Type': 'application/json' } });
@@ -544,7 +545,14 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
     if (p === '/pages/assets/check-missing') { assert.equal(auth, 'Bearer jwt-1'); return ok(JSON.parse(init.body).hashes.filter((x) => !stored.has(x))); }
     if (p === '/pages/assets/upload') { JSON.parse(init.body).forEach((x) => { assert.equal(x.base64, true); stored.add(x.key); }); return ok({}); }
     if (p === '/pages/assets/upsert-hashes') return ok(true);
-    if ((mm = p.match(/\/projects\/([^/]+)\/deployments$/))) { const man = JSON.parse(init.body.get('manifest')); assert.equal(init.body.get('branch'), 'main'); Object.values(man).forEach((hh) => assert.ok(stored.has(hh))); return ok({ id: 'dep1', url: 'https://abc.' + mm[1] + '.pages.dev', manifest: man }); }
+    if (p === '/accounts/acc1/rum/site_info' && init.method === 'POST') { assert.equal(JSON.parse(init.body).host, 'allto-riverside.pages.dev'); return ok({ site_tag: 'tag1', site_token: 'tok1' }); }
+    if (p === '/graphql') {
+      const b = JSON.parse(init.body); assert.equal(b.variables.s, 'tag1'); assert.equal(b.variables.a, 'acc1'); assert.ok(b.query.includes('rumPageloadEventsAdaptiveGroups'));
+      const row = (n, v, d) => ({ count: n, sum: { visits: v }, dimensions: d });
+      return new Response(JSON.stringify({ data: { viewer: { accounts: [{ total: [row(12, 5)], days: [row(12, 5, { date: '2026-12-01' })], pages: [row(8, 4, { requestPath: '/' }), row(4, 1, { requestPath: '/faq/' })], refs: [], countries: [row(12, 5, { countryName: 'GB' })], devices: [] }] } } }), { headers: { 'Content-Type': 'application/json' } });
+    }
+    if ((mm = p.match(/\/projects\/([^/]+)\/deployments$/))) { const man = JSON.parse(init.body.get('manifest'));
+      if (init.body.get('_redirects')) { assert.equal(await init.body.get('_redirects').text(), '/old /faq/ 301'); assert.ok(!man['/_redirects']); deployedRedirects = true; } assert.equal(init.body.get('branch'), 'main'); Object.values(man).forEach((hh) => assert.ok(stored.has(hh))); return ok({ id: 'dep1', url: 'https://abc.' + mm[1] + '.pages.dev', manifest: man }); }
     if ((mm = p.match(/\/projects\/([^/]+)\/domains$/))) {
       if (init.method === 'POST') { (domains[mm[1]] = domains[mm[1]] || []).push({ name: JSON.parse(init.body).name, status: 'pending' }); return ok({}); }
       return ok(domains[mm[1]] || []);
@@ -562,7 +570,11 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
     assert.equal((await post(boss, '/projects/publish/riverside', { files: [files[1]] })).status, 400);
     let r = await post(boss, '/projects/publish/riverside/project', {}); let j = await r.json();
     assert.equal(j.project.subdomain, 'allto-riverside.pages.dev');
-    r = await post(boss, '/projects/publish/riverside', { name: 'Riverside', files }); j = await r.json();
+    assert.deepEqual(j.analytics, { tag: 'tag1', token: 'tok1', host: 'allto-riverside.pages.dev' });
+    j = await (await post(boss, '/projects/publish/riverside/project', {})).json();
+    assert.equal(calls.filter((c) => c.includes('rum/site_info')).length, 1, 'the analytics site is made once');
+    r = await post(boss, '/projects/publish/riverside', { name: 'Riverside', files: files.concat([{ path: '_redirects', type: 'text/plain', b64: b64('/old /faq/ 301') }, { path: 'sitemap.xml', type: 'application/xml', b64: b64('<urlset/>') }]) }); j = await r.json();
+    assert.ok(deployedRedirects);
     assert.equal(r.status, 200, JSON.stringify(j));
     assert.equal(j.url, 'https://allto-riverside.pages.dev');
     assert.equal(j.record.by, 'boss@turley.co.uk');
@@ -574,6 +586,9 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
     j = await (await bob('/projects/publish')).json();
     assert.deepEqual(j.sites.map((x) => x.site), ['riverside']);
     assert.equal((await boss('/projects/publish/riverside/domain/consult.example.co.uk', { method: 'DELETE' })).status, 200);
+    j = await (await bob('/projects/publish/riverside/stats?days=7')).json();
+    assert.deepEqual([j.days, j.views, j.visits, j.pages[1].requestPath, j.byDay[0].date, j.countries[0].countryName], [7, 12, 5, '/faq/', '2026-12-01', 'GB']);
+    assert.equal((await bob('/projects/publish/other/stats')).status, 404);
     // the token never comes back in an answer
     assert.ok(!JSON.stringify(j).includes('cf-test'));
   } finally { globalThis.fetch = realFetch; }

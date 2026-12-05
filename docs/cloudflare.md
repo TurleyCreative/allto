@@ -107,8 +107,11 @@ Pages tab → Site → **Publish** sends the site to Cloudflare Pages through th
 **Switch it on (once, an admin, about 5 minutes):**
 
 1. Cloudflare dashboard → My Profile → API Tokens → **Create Token** → **Create Custom Token**.
-2. Name it `allto publishing`. Permissions: **Account → Cloudflare Pages → Edit**, and nothing else.
+2. Name it `allto publishing`. Permissions: **Account → Cloudflare Pages → Edit**. For visitor numbers (the
+   Visitors panel) add too: **Account → Account Analytics → Read** and the Web Analytics permission at **Edit** (the
+   dashboard lists it under Account as *Web Analytics*; some accounts show it as *Real User Monitoring*). Nothing else.
    Account Resources: **Include → the allto account**. Leave IP filtering and TTL as you prefer. Create it and copy it.
+   Without the analytics permissions, publishing still works and the Visitors panel says what's missing.
 3. Workers & Pages → **allto** → Settings → Variables and Secrets → **Add** → type **Secret**, name
    `CF_PAGES_TOKEN`, paste the token, **Deploy**. (Or from `workers/allto`: `npx wrangler secret put CF_PAGES_TOKEN`.)
    Never paste the token into chat, a file or a commit.
@@ -116,6 +119,13 @@ Pages tab → Site → **Publish** sends the site to Cloudflare Pages through th
 
 The account ID is already in `wrangler.toml` (`CF_ACCOUNT_ID`, not a secret). Only allto admins can publish; to let
 editors publish too, add `PUBLISH_ROLE = "editor"` under `[vars]`.
+
+**What publishing sends:** `index.html` and `<page>/index.html` for each page (the whole site opening on that page,
+at a real address such as `/faq/`); `404.html` (the site's Page not found page); every picture as its own file under
+`img/` (WebP where smaller, with an 800px copy of big pictures for phones, cached for a year); `sitemap.xml` and
+`robots.txt` (or a robots.txt asking search engines to stay away, when Search and links says so); `_redirects` from
+Search and links; and `_headers`. With Count visitors on, the first publish also makes a Cloudflare Web Analytics site
+for it (`pubrum/<site name>.json` in project storage) and adds its cookie-free beacon to the pages.
 
 **A client's own domain:** in the Publish panel, add a subdomain such as `consult.example.co.uk`. Whoever manages the
 domain's DNS adds the CNAME record the panel shows (the name, pointing to `allto-<site name>.pages.dev`). Cloudflare

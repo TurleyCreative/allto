@@ -36,6 +36,7 @@
 
 import { publishRoutes } from './publish.js';
 const VERSIONS = 20;
+const KINDS = { block: 1, page: 1, image: 1 };
 const MAX_BYTES = 95 * 1024 * 1024;
 const ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
 const VER = /^[0-9TZ:.-]{10,40}$/;
@@ -146,12 +147,12 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
   // ---- publishing sites to Cloudflare Pages (src/publish.js)
   if (path === '/projects/publish' || path.startsWith('/projects/publish/')) return publishRoutes(request, env, { path, email, role, json, h });
 
-  // ---- the library: website sections and pages saved for reuse on other projects (lib/<id>.json)
+  // ---- the library: website sections, pages and images saved for reuse on other projects (lib/<id>.json)
   if (path === '/projects/library' || path.startsWith('/projects/library/')) {
     if (path === '/projects/library') {
       if (method !== 'GET') return json({ error: 'Use GET' }, 405, h);
       const objs = await listAll(env.PROJECTS, 'lib/', { include: ['customMetadata'] });
-      const items = objs.map((o) => { const m = o.customMetadata || {}; return { id: o.key.slice(4, -5), name: m.name || 'Untitled', kind: m.kind === 'page' ? 'page' : 'block', type: m.type || '', by: m.by || '', at: m.at || '', size: o.size }; })
+      const items = objs.map((o) => { const m = o.customMetadata || {}; return { id: o.key.slice(4, -5), name: m.name || 'Untitled', kind: KINDS[m.kind] ? m.kind : 'block', type: m.type || '', by: m.by || '', at: m.at || '', size: o.size }; })
         .sort((a, b) => (a.at < b.at ? 1 : -1));
       return json({ items, me: { email, role } }, 200, h);
     }
@@ -171,7 +172,7 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
       if (!d || typeof d !== 'object' || !d.data || typeof d.data !== 'object') return json({ error: 'Send { name, kind, data }.' }, 400, h);
       const old = await env.PROJECTS.head(lkey);
       if (old && role !== 'admin' && (old.customMetadata || {}).by !== email) return json({ error: 'Only whoever saved it, or an admin, can replace it.' }, 403, h);
-      const meta = { name: String(d.name || 'Untitled').slice(0, 120), kind: d.kind === 'page' ? 'page' : 'block', type: String(d.data.type || '').slice(0, 40), by: email, at: new Date().toISOString() };
+      const meta = { name: String(d.name || 'Untitled').slice(0, 120), kind: KINDS[d.kind] ? d.kind : 'block', type: String(d.data.type || '').slice(0, 40), by: email, at: new Date().toISOString() };
       await env.PROJECTS.put(lkey, JSON.stringify({ name: meta.name, kind: meta.kind, data: d.data }), { httpMetadata: { contentType: 'application/json' }, customMetadata: meta });
       return json({ ok: true, item: { id: lm[1], ...meta } }, 200, h);
     }

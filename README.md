@@ -115,6 +115,26 @@ templates: About the proposals, Questions and answers, Get involved, Documents, 
 `allto-<site name>.pages.dev` and then the client's own domain (add it in the panel; the panel shows the CNAME record
 to set and the domain's status). Each page gets its own address with its own title, description and share image for
 link previews. Admins publish; it needs the Worker secret `CF_PAGES_TOKEN` (see `docs/cloudflare.md`).
+Pictures go as files of their own (WebP where smaller, with phone-sized copies, loading as they scroll into view),
+and the site gets a sitemap, robots.txt and a Page not found page. Pages open at real addresses (`/faq/`); older
+`#/faq` links still work.
+
+**Search and links (Pages tab, Site).** Let search engines list the site (sitemap and robots.txt) or ask them to stay
+away; a preview of how links look when shared; **redirects** from old addresses (a previous Squarespace or WordPress
+site) to the new pages, one per line (`/about-us /about/`, or a page's name, or a full address; `302` for temporary).
+Each page can also be hidden from search engines, and shows its own share preview.
+
+**Page not found (Pages tab, Site).** The words and button on the page shown for an address the site doesn't have.
+
+**Visitors (Pages tab, Site).** Visits and page views over 7, 30 or 90 days, top pages, where visitors came from,
+countries and devices, from Cloudflare Web Analytics (cookie-free, so no consent banner for it). Switch it off per
+site. Needs the analytics permissions on the publishing token (`docs/cloudflare.md`).
+
+**History (Pages tab, Site).** What changed since the site was last published (click one to go to it), and the
+project's earlier saved versions from team projects (the last 20), any of which can be opened and saved back.
+
+**Images.** Every image button opens a chooser: upload from your computer, reuse a picture already in the site, or
+pick from the team's images (bookmark a picture to add it).
 
 **Header (Pages tab, Header and menu).** The logo sits in the header bar, or flush to the top edge hanging over
 the hero (shrinking into the bar on scroll). Set its height, the space above, below and at the sides, and full width or
