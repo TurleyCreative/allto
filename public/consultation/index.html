@@ -9265,7 +9265,8 @@ var LD_TYPES = {
   logos:     { label: 'Logos',           icon: 'award' },
   buttons:   { label: 'Buttons',         icon: 'mouse-pointer-click' },
   plans:     { label: 'Services or prices', icon: 'tag' },
-  embed:     { label: 'Embed',           icon: 'code' }
+  embed:     { label: 'Embed',           icon: 'code' },
+  artwork:   { label: 'Artwork (SVG or Lottie)', icon: 'pen-tool' }
 };
 var LD_FORM_KINDS = [['text', 'Short answer'], ['textarea', 'Long answer'], ['email', 'Email address'], ['tel', 'Phone number'], ['postcode', 'Postcode'], ['number', 'Number'], ['date', 'Date'], ['select', 'Drop-down'], ['radio', 'One of several choices'], ['checkboxes', 'Tick boxes']];
 var LD_ITEM_FIELDS = {
@@ -9315,6 +9316,7 @@ function ldNewBlock(type) {
   if (type === 'buttons') { b.heading = ''; b.align = 'left'; b.items = [{ title: 'Read the plans', link: '', style: 'fill' }, { title: 'Contact us', link: '', style: 'outline' }]; }
   if (type === 'plans') { b.heading = 'What we offer'; b.items = [{ title: 'Option one', meta: 'From £500', body: 'What’s included\nAnother thing', button: 'Get in touch', link: '' }, { title: 'Option two', meta: 'From £950', body: 'Everything in option one\nAnd more', button: 'Get in touch', link: '', featured: 'yes' }, { title: 'Option three', meta: 'Ask us', body: 'Tailored to you', button: 'Get in touch', link: '' }]; }
   if (type === 'embed') { b.heading = ''; b.code = ''; b.embedH = 480; b.caption = ''; }
+  if (type === 'artwork') { b.heading = ''; b.art = ''; b.artW = 100; b.align = 'center'; b.play = 'view'; b.caption = ''; }
   if (type === 'compare') { b.heading = 'Before and after'; b.body = 'Drag the handle to compare the site today with the proposals.'; b.image = ''; b.image2 = ''; b.beforeLabel = 'Today'; b.afterLabel = 'Proposed'; b.cmpStart = 50; b.cmpRatio = '16/9'; }
   return b;
 }
@@ -9772,9 +9774,19 @@ function buildLanding(preview) {
     // Pages: #/slug shows that page (the home page and the map story are hidden meanwhile); anything else shows home.
     var curPage = null, se0 = document.scrollingElement || document.documentElement;
     var home0 = window.__ldHome || { t: document.title, d: (document.querySelector('meta[name="description"]') || {}).content || '' };
+    var _ldShown = false;
     var showPage = function(id, keep) {
       // A password page shows a stand-in in other pages' files: load its own address, which asks for the password.
       if (CLEAN && id) { var lockEl = document.getElementById('pg-' + id); if (lockEl && lockEl.querySelector('.ld-lock-stub')) { location.reload(); return; } }
+      // A page transition (Style, Animation), forwards or backwards by the pages' order.
+      if (window.__ldPT && _ldShown && (id || null) !== curPage) {
+        var pgs = [].slice.call(document.querySelectorAll('.ld-page')), ia = pgs.indexOf(document.getElementById('pg-' + (curPage || 'home'))), ib = pgs.indexOf(document.getElementById('pg-' + (id || 'home')));
+        window.__ldPT(function() { showPage0(id, keep); }, ib >= ia); return;
+      }
+      showPage0(id, keep);
+    };
+    var showPage0 = function(id, keep) {
+      _ldShown = true;
       curPage = id || null;
       document.querySelectorAll('.ld-page').forEach(function(pg) { pg.hidden = pg.id !== 'pg-' + (id || 'home'); });
       // The page's own title and description while it's open (the tab, bookmarks and history).
@@ -9799,6 +9811,7 @@ function buildLanding(preview) {
       if (!slug && CLEAN) { var pm = /^\/(.+?)\/?(?:index\.html)?$/.exec(location.pathname); if (pm && pm[1] !== 'index.html' && pm[1] !== '404.html') try { slug = decodeURIComponent(pm[1]); } catch (e) { slug = pm[1]; } }
       showPage(slug ? (PAGES[slug] || (has404 ? '404' : null)) : window.__ld404 && has404 ? '404' : null);
     };
+    if (PREVIEW) window.__ldShow = showPage;
     var goPage = function(slug, keep) {
       if (PREVIEW) return;
       if (CLEAN) { window.__ld404 = 0; history.pushState(null, '', '/' + (slug ? slug + '/' : '') + location.search); route(); return; }
@@ -10277,8 +10290,9 @@ function buildLanding(preview) {
   };
   var slugs = {};
   pages.forEach(function(pg) { slugs[ldPagePath(pg)] = pg.id; });
-  return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
-    + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');' };
+  return { css: css + LD_MOTION_CSS, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
+    + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');'
+    + '(' + ldMotionRuntime.toString() + ')(' + JSON.stringify(ldMotionCfg(preview)).replace(/</g, '\\u003c') + ');' };
 }
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
 // line icon), fan (overlapping playing cards), panel (image over a coloured panel, cut corners) and
@@ -10459,6 +10473,8 @@ function ldContrast(a, b) {
 var LD_VAGUE = /^(click here|here|read more|more|find out more|learn more|link|this)$/i;
 /** Accessibility checks for a block: headings in order, button and link wording, readable backgrounds, labels. */
 function ldA11yBlock(b, w, pid, add) {
+  if (b.type === 'artwork' && !b.artDeco && (b.svg || b.lottie) && !String(b.alt || '').trim()) add('tip', w + ': the artwork has no description for screen readers. Describe it, or switch on Decorative only.', pid, b.id, 1);
+  (b.ix || []).forEach(function(x) { if (x.act === 'loop' && x.lf !== 'spin' && (+x.dur || 800) < 340) add('fix', w + ': a loop faster than three times a second can trigger seizures. Make each loop at least 0.35 seconds.', pid, b.id, 1); });
   // Headings in the text: the block's heading is level 2 (under the page title); text headings (#…####) are 2 to 5.
   var prev = b.heading ? 2 : 1, jumped = false;
   String(b.body || '').split(/\n\s*\n/).forEach(function(p) { var m = /^\s*(#{1,4})\s+\S/.exec(p); if (!m) return; var lv = m[1].length + 1; if (lv > prev + 1) jumped = true; prev = lv; });
@@ -10517,8 +10533,12 @@ function ldSiteCheck(quick) {
       if (pg.post && !pg.draft && !pg.summary) add('tip', pg.title + ': the post has no summary for lists and link previews.', pid, 'page');
       if (pg.post && !pg.draft && !pg.date) add('fix', pg.title + ': the post has no date.', pid, 'page');
     }
+    var vts = {};
     (pg.blocks || []).forEach(function(b) {
       var w = where0 + nm(b), it = b.items || [];
+      if (b.type === 'artwork' && !(b.art === 'svg' && b.svg) && !(b.art === 'lottie' && b.lottie)) add('fix', w + ': nothing imported yet (an SVG or a Lottie animation).', pid, b.id);
+      if (b.type === 'artwork' && b.art === 'lottie' && b.lotWarn) add('fix', w + ': ' + b.lotWarn, pid, b.id);
+      if (b.vt && ldSlugVT(b.vt)) { var vn = ldSlugVT(b.vt); if (vts[vn]) add('fix', w + ': another section on this page has the Smart Animate name “' + b.vt + '”. Use each name once per page.', pid, b.id); vts[vn] = 1; if (!(L.pt && L.pt.style && L.pt.style !== 'none')) add('tip', w + ': it has a Smart Animate name, which needs a page transition (Style, Animation).', pid, b.id); }
       if ((b.type === 'imageText' || b.type === 'split') && !b.image) add('fix', w + ': no image uploaded.', pid, b.id);
       if ((b.type === 'imageText' || b.type === 'split') && b.image && !b.alt) add('tip', w + ': the image has no description for screen readers.', pid, b.id, 1);
       if (b.type === 'logoText' && b.logo && !b.alt) add('tip', w + ': the logo has no description for screen readers.', pid, b.id, 1);
@@ -10842,7 +10862,18 @@ function ldBuildSite(base, rum, onStep, opt) {
   var feed = P.layout === 'landing' ? ldPosts(false).slice(0, 30) : [];
   if (feed.length && !noindex) html = html.replace('<meta charset="UTF-8"/>\n', '<meta charset="UTF-8"/>\n<link rel="alternate" type="application/rss+xml" title="' + h(P.siteTitle || P.name || 'News') + '" href="' + h(base + '/rss.xml') + '"/>\n');
   if (opt.preview) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script>(' + ldCommentWidget.toString() + ')();<' + '/script>\n</body>');
-  return ldImagesToFiles([html], files, onStep).then(function(out) {
+  // Lottie animations: each a file of its own (not in every page), and lottie-web served by the site itself.
+  var lotN = 0;
+  html = html.replace(/<script type="application\/json" class="ld-lottie-json">([\s\S]*?)<\/script>/g, function(m, j) {
+    var hx = 0; for (var i = 0; i < j.length; i++) hx = (hx * 31 + j.charCodeAt(i)) | 0;
+    var path = 'anim/' + (hx >>> 0).toString(16) + '-' + j.length.toString(36) + '.json';
+    if (!files.some(function(x) { return x.path === path; })) files.push({ path: path, type: 'application/json', b64: ldB64Text(j) });
+    lotN++; return '<i hidden class="ld-lottie-src" data-src="/' + path + '"></i>';
+  });
+  var pre = !lotN ? Promise.resolve() : fetch(LD_LOTTIE_LOCAL).then(function(r) { if (!r.ok) throw new Error('lottie'); return r.text(); }).then(function(t) {
+    files.push({ path: LD_LOTTIE_PUB.slice(1), type: 'application/javascript', b64: ldB64Text(t) }); html = html.split(LD_LOTTIE_CDN).join(LD_LOTTIE_PUB);
+  }, function() {});
+  return pre.then(function() { return ldImagesToFiles([html], files, onStep); }).then(function(out) {
     var page = out[0];
     if (feed.length && !noindex) {
       var x = function(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
@@ -10857,7 +10888,7 @@ function ldBuildSite(base, rum, onStep, opt) {
     if (!noindex) files.push({ path: 'sitemap.xml', type: 'application/xml', b64: ldB64Text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(function(u) { return '  <url><loc>' + h(u) + '</loc><lastmod>' + day + '</lastmod></url>'; }).join('\n') + '\n</urlset>\n') });
     files.push({ path: 'robots.txt', type: 'text/plain', b64: ldB64Text(noindex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n\nSitemap: ' + base + '/sitemap.xml\n') });
     var rd = ldRedirects(pub.redirects); if (rd.length) files.push({ path: '_redirects', type: 'text/plain', b64: ldB64Text(rd.join('\n') + '\n') });
-    files.push({ path: '_headers', type: 'text/plain', b64: ldB64Text('/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n') });
+    files.push({ path: '_headers', type: 'text/plain', b64: ldB64Text('/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/anim/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n') });
     if (!locks.length && !opt.preview) return files;
     // Password pages and preview comments: the small script, and the addresses it runs for.
     return Promise.all(locks.map(function(x) {
@@ -11349,6 +11380,586 @@ function ldBgOf(b) {
     + (b.tone === 'video' && /^https?:\/\/\S+$/i.test(b.bgVideo || '') ? '<video class="ld-bg-media" src="' + h(b.bgVideo) + '" autoplay muted loop playsinline aria-hidden="true"></video>' : '');
   return { cls: (light ? ' t-white' : ' t-dark') + ' t-media', st: light ? 'color:var(--ink);' : 'color:#fff;', html: m + '<span class="ld-bg-ov" style="background:' + (light ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + ov + ')"></span>' };
 }
+// ── MOTION: artwork (SVG and Lottie), interactions and page transitions ──────────────────────────────────
+/**
+ * Artwork block: an SVG put into the page as live markup (recolourable, its layers animatable), or a Lottie
+ * animation (After Effects via Bodymovin, or LottieFiles; .json or .lottie) played by lottie-web, which is
+ * loaded only by pages that have one. Interactions (b.ix) work like prototyping in Figma: a trigger (scrolling
+ * into view, the page opening, while scrolling, hover, click) and an action (animate in, animate to, draw the
+ * lines on, loop) on part of the block. Page transitions use the browser's View Transitions; parts given the
+ * same Smart Animate name on two pages glide between them. Nothing moves for people who ask for less motion.
+ */
+var LD_LOTTIE_LOCAL = '/shared/lottie_svg.min.js';
+var LD_LOTTIE_CDN = 'https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_svg.min.js';
+var LD_LOTTIE_PUB = '/js/lottie_svg-5.12.2.min.js';
+/** An SVG file, made safe and self-contained: no scripts, event handlers, outside links or SMIL; ids and classes
+ *  given this artwork's prefix (so two on a page don't clash); colours written as #rrggbb (so they can be swapped);
+ *  Illustrator's layer names kept as data-layer, on a wrapper where the layer has its own transform. */
+function ldSvgClean(text, pfx) {
+  var doc = new DOMParser().parseFromString(String(text || ''), 'image/svg+xml'), svg = doc.documentElement;
+  if (!svg || svg.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) throw new Error('That file isn’t an SVG that can be read. In Illustrator use File, Export, Export As, SVG.');
+  var BAD = /^(script|foreignobject|iframe|embed|object|audio|video|canvas|animate|set|animatemotion|animatetransform|discard|handler|listener|metadata|title|desc)$/i;
+  var walk = function(n) {
+    for (var c = n.firstChild; c; ) { var nx = c.nextSibling; if (c.nodeType === 8 || c.nodeType === 7 || (c.nodeType === 1 && BAD.test(c.localName))) n.removeChild(c); else if (c.nodeType === 1) walk(c); c = nx; }
+  };
+  walk(svg);
+  var DEF = 'defs,clipPath,mask,linearGradient,radialGradient,pattern,symbol,filter,marker';
+  var els = [svg].concat([].slice.call(svg.querySelectorAll('*')));
+  // Colours: hex (3 or 6), rgb() and the two common names, all as lower-case #rrggbb.
+  var hex2 = function(n) { return ('0' + Math.max(0, Math.min(255, Math.round(n))).toString(16)).slice(-2); };
+  var norm = function(c) {
+    var m;
+    if ((m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c))) return ('#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toLowerCase();
+    if (/^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase();
+    if ((m = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(c))) return '#' + hex2(+m[1]) + hex2(+m[2]) + hex2(+m[3]);
+    if (/^white$/i.test(c)) return '#ffffff';
+    if (/^black$/i.test(c)) return '#000000';
+    return c;
+  };
+  var COL = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/gi;
+  var decl = function(t) { return String(t).replace(COL, norm).replace(/(fill|stroke|stop-color|color|flood-color)\s*:\s*(white|black)\b/gi, function(m, k, v) { return k + ':' + norm(v); }); };
+  var ids = {}, classes = {};
+  els.forEach(function(e) {
+    [].slice.call(e.attributes).forEach(function(a) {
+      var n = a.name.toLowerCase(), v = a.value;
+      if (/^on/.test(n) || /^(sodipodi|inkscape):/.test(n)) { e.removeAttribute(a.name); return; }
+      if (n === 'href' || n === 'xlink:href') { if (!/^(#|data:image\/(png|jpe?g|gif|webp);base64,)/i.test(v.trim())) e.removeAttribute(a.name); return; }
+      if (/javascript:|expression\s*\(|url\(\s*['"]?(?!#)/i.test(v)) { e.removeAttribute(a.name); return; }
+      if (/^(fill|stroke|stop-color|color|flood-color|lighting-color)$/.test(n)) e.setAttribute(a.name, norm(v.trim()));
+      else if (n === 'style') e.setAttribute('style', decl(v));
+    });
+    var id = e.getAttribute('id'); if (id) ids[id] = 1;
+    var cl = e.getAttribute('class'); if (cl) cl.split(/\s+/).forEach(function(c) { if (c) classes[c] = 1; });
+  });
+  var P2 = function(x) { return pfx + '-' + x; };
+  var esc = function(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var urlFix = function(v) { return v.replace(/url\(\s*(['"]?)#([^'")\s]+)\1\s*\)/g, function(m, q, id) { return ids[id] ? 'url(#' + P2(id) + ')' : m; }); };
+  // Style sheets inside the SVG: selectors renamed, values cleaned.
+  [].forEach.call(svg.querySelectorAll('style'), function(s) {
+    var t = s.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\(\s*['"]?(?!#)[^)]*\)/gi, 'none');
+    t = t.replace(/([^{}]+)\{([^{}]*)\}/g, function(m, sel, body) {
+      sel = sel.replace(/\.(-?[_a-zA-Z][\w-]*)/g, function(x, c) { return classes[c] ? '.' + P2(c) : x; }).replace(/#(-?[_a-zA-Z][\w-]*)/g, function(x, id) { return ids[id] ? '#' + P2(id) : x; });
+      return sel + '{' + urlFix(decl(body)) + '}';
+    });
+    s.textContent = t;
+  });
+  var layers = [];
+  els.forEach(function(e) {
+    [].slice.call(e.attributes).forEach(function(a) {
+      var n = a.name.toLowerCase(), v = a.value;
+      if (n === 'id') return;
+      if ((n === 'href' || n === 'xlink:href') && v.charAt(0) === '#' && ids[v.slice(1)]) e.setAttribute(a.name, '#' + P2(v.slice(1)));
+      else if (/url\(/.test(v)) e.setAttribute(a.name, urlFix(v));
+    });
+    var cl = e.getAttribute('class'); if (cl) e.setAttribute('class', cl.split(/\s+/).filter(Boolean).map(P2).join(' '));
+    var id = e.getAttribute('id');
+    if (id) {
+      if (e !== svg && !e.closest(DEF) && !/^(stop|style)$/i.test(e.localName) && layers.length < 60) {
+        // Illustrator writes layer names as ids: "Trees", "Layer_1", "New_x5F_homes".
+        var name = id.replace(/_x([0-9a-f]{2})_/gi, function(m, x) { return String.fromCharCode(parseInt(x, 16)); }).replace(/_\d+_$/, '').replace(/_/g, ' ').trim() || id;
+        var tgt = e;
+        if (e.hasAttribute('transform')) { tgt = doc.createElementNS('http://www.w3.org/2000/svg', 'g'); e.parentNode.insertBefore(tgt, e); tgt.appendChild(e); }
+        tgt.setAttribute('data-layer', id);
+        layers.push({ id: id, name: name });
+      }
+      e.setAttribute('id', P2(id));
+    }
+  });
+  // Top-level parts with their own transform get a plain wrapper too, so they can be moved without losing it.
+  [].slice.call(svg.children).forEach(function(c) {
+    if (c.hasAttribute('transform') && !/^(defs|style)$/i.test(c.localName)) { var g = doc.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.insertBefore(g, c); g.appendChild(c); }
+  });
+  var vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number), w = parseFloat(svg.getAttribute('width')) || 0, hh = parseFloat(svg.getAttribute('height')) || 0;
+  if (vb.length !== 4 || vb.some(isNaN)) { if (!w || !hh) throw new Error('The SVG has no size (no viewBox, width or height). Export it again with the artboard.'); vb = [0, 0, w, hh]; svg.setAttribute('viewBox', vb.join(' ')); }
+  ['width', 'height', 'x', 'y', 'style', 'class', 'id'].forEach(function(a) { svg.removeAttribute(a); });
+  svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  var out = new XMLSerializer().serializeToString(svg).replace(/\s+xmlns:(sodipodi|inkscape|serif|i|x|graph|a)="[^"]*"/g, '');
+  if (out.length > 1500000) throw new Error('That SVG is over 1.5 MB once cleaned. Simplify it in Illustrator (Object, Path, Simplify) or embed fewer pictures.');
+  var counts = {};
+  (out.match(/#[0-9a-f]{6}\b/g) || []).forEach(function(c) { counts[c] = (counts[c] || 0) + 1; });
+  var colours = Object.keys(counts).sort(function(a, b) { return counts[b] - counts[a]; }).slice(0, 24);
+  return { svg: out, colours: colours, layers: layers, w: vb[2], h: vb[3] };
+}
+/** The SVG with its colours swapped (from the editor's colour list). */
+function ldSvgRecolour(svg, map) {
+  if (!map || !Object.keys(map).length) return svg;
+  return String(svg).replace(/#[0-9a-f]{6}\b/g, function(c) { var v = map[c]; return /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : c; });
+}
+/** The files in a zip (a .lottie file is one), unpacked with the browser's own deflate. */
+function ldUnzip(buf) {
+  var dv = new DataView(buf), u8 = new Uint8Array(buf), eocd = -1, td = new TextDecoder();
+  for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) return Promise.reject(new Error('That .lottie file couldn’t be opened.'));
+  var n = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true), jobs = [];
+  for (var k = 0; k < n && dv.getUint32(off, true) === 0x02014b50; k++) {
+    var method = dv.getUint16(off + 10, true), size = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lo = dv.getUint32(off + 42, true);
+    var name = td.decode(u8.subarray(off + 46, off + 46 + nl)), start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u8.subarray(start, start + size);
+    jobs.push((function(name, method, data) {
+      if (method === 0) return Promise.resolve([name, data]);
+      if (method !== 8 || typeof DecompressionStream === 'undefined') return Promise.resolve([name, null]);
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function(b) { return [name, new Uint8Array(b)]; }, function() { return [name, null]; });
+    })(name, method, data));
+    off += 46 + nl + xl + cl;
+  }
+  return Promise.all(jobs).then(function(r) { var o = {}; r.forEach(function(x) { if (x[1]) o[x[0]] = x[1]; }); return o; });
+}
+/** A Lottie file (.json, or .lottie with its pictures) → { text, w, h, frames, fr, warn }. */
+function ldLottieRead(file) {
+  var isZip = /\.lottie$/i.test(file.name);
+  var get = isZip ? file.arrayBuffer().then(ldUnzip).then(function(z) {
+    var td = new TextDecoder(), names = Object.keys(z), man = null;
+    try { man = JSON.parse(td.decode(z['manifest.json'])); } catch (e) {}
+    var first = man && man.animations && man.animations[0] && man.animations[0].id;
+    var an = names.filter(function(p) { return /^(animations|a)\/[^/]+\.json$/.test(p); }).sort(function(a, b) { return (b.indexOf('/' + first + '.json') >= 0) - (a.indexOf('/' + first + '.json') >= 0); })[0];
+    if (!an) throw new Error('No animation found inside that .lottie file.');
+    var o = JSON.parse(td.decode(z[an]));
+    (o.assets || []).forEach(function(a) {
+      if (!a.p || a.e === 1 || /^data:/.test(a.p)) return;
+      var hit = names.filter(function(p) { return /^(images|i)\//.test(p) && p.split('/').pop() === a.p; })[0];
+      if (!hit) return;
+      var ext = (a.p.split('.').pop() || 'png').toLowerCase(), b = z[hit], s = '', CH = 0x8000;
+      for (var i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+      a.u = ''; a.p = 'data:image/' + (ext === 'jpg' ? 'jpeg' : ext === 'svg' ? 'svg+xml' : ext) + ';base64,' + btoa(s); a.e = 1;
+    });
+    return o;
+  }) : file.text().then(function(t) { return JSON.parse(t); });
+  return get.then(function(o) {
+    if (!o || !Array.isArray(o.layers) || !o.w || !o.h) throw new Error('That isn’t a Lottie animation (it needs layers, a width and a height). Export from After Effects with Bodymovin, or download Lottie JSON from LottieFiles.');
+    var ext = (o.assets || []).filter(function(a) { return a.p && a.e !== 1 && !/^data:/.test(a.p); }).length;
+    var text = JSON.stringify(o);
+    if (text.length > 2500000) throw new Error('That animation is over 2.5 MB. Export it again with smaller or fewer pictures (Bodymovin: Assets, compress images).');
+    return { text: text, w: Math.round(o.w), h: Math.round(o.h), fr: o.fr || 30, frames: Math.max(1, (o.op || 0) - (o.ip || 0)), warn: ext ? ext + ' picture' + (ext > 1 ? 's are' : ' is') + ' not inside the file, so ' + (ext > 1 ? 'they' : 'it') + ' won’t show. In Bodymovin tick Assets, Include in json, or use a .lottie file.' : '' };
+  });
+}
+/** Easing: Figma's curves and springs. A spring becomes a CSS linear() curve with its own length. */
+var LD_EASES = [['out', 'Ease out'], ['in-out', 'Ease in and out'], ['in', 'Ease in'], ['linear', 'Linear'], ['gentle', 'Gentle spring'], ['quick', 'Quick spring'], ['bouncy', 'Bouncy spring'], ['slow', 'Slow spring'], ['custom', 'Custom curve']];
+var LD_BEZ = { out: 'cubic-bezier(.16,1,.3,1)', 'in-out': 'cubic-bezier(.65,0,.35,1)', in: 'cubic-bezier(.55,0,1,.45)', linear: 'linear' };
+var LD_SPRINGS = { gentle: [100, 15], quick: [300, 20], bouncy: [600, 15], slow: [80, 20] };
+function ldSpring(k, c) {
+  var x = 0, v = 0, dt = 1 / 240, t = 0, pts = [], still = 0;
+  while (t < 4) {
+    v += (-k * (x - 1) - c * v) * dt; x += v * dt; t += dt; pts.push(x);
+    if (Math.abs(x - 1) < 0.002 && Math.abs(v) < 0.02) { if (++still > 12) break; } else still = 0;
+  }
+  var step = Math.max(1, Math.floor(pts.length / 48)), out = ['0'];
+  for (var i = step; i < pts.length - 1; i += step) out.push(String(+pts[i].toFixed(4)));
+  out.push('1');
+  return { e: 'linear(' + out.join(', ') + ')', d: Math.round(t * 1000) };
+}
+function ldEase(name, custom, dur) {
+  if (LD_SPRINGS[name]) { var s = ldSpring(LD_SPRINGS[name][0], LD_SPRINGS[name][1]); return { e: s.e, fb: name === 'bouncy' ? 'cubic-bezier(.34,1.56,.64,1)' : LD_BEZ.out, d: s.d }; }
+  if (name === 'custom') {
+    var n = String(custom || '').split(/[\s,]+/).map(Number);
+    var ok = n.length === 4 && n.every(function(x) { return !isNaN(x); }) && n[0] >= 0 && n[0] <= 1 && n[2] >= 0 && n[2] <= 1;
+    return { e: ok ? 'cubic-bezier(' + n.join(',') + ')' : LD_BEZ.out, fb: LD_BEZ.out, d: dur };
+  }
+  return { e: LD_BEZ[name] || LD_BEZ.out, fb: LD_BEZ.out, d: dur };
+}
+var LD_IX_ON = [['view', 'Scrolls into view'], ['load', 'The page opens'], ['scroll', 'While scrolling'], ['hover', 'Hover'], ['click', 'Click or tap']];
+var LD_IX_LOOPS = [['float', 'Float up and down'], ['pulse', 'Pulse'], ['sway', 'Sway'], ['spin', 'Spin']];
+/** Ready-made interactions, each a starting point to edit. */
+var LD_IX_PRESETS = [
+  ['fadeup', 'Fade up', { on: 'view', tgt: 'block', act: 'enter', y: 40, o: 0, ease: 'out', dur: 800 }],
+  ['slide', 'Slide in', { on: 'view', tgt: 'block', act: 'enter', x: -80, o: 0, ease: 'out', dur: 900 }],
+  ['pop', 'Pop in', { on: 'view', tgt: 'block', act: 'enter', s: 85, o: 0, ease: 'bouncy', dur: 700 }],
+  ['blur', 'Blur in', { on: 'view', tgt: 'block', act: 'enter', bl: 14, o: 0, ease: 'out', dur: 900 }],
+  ['items', 'One after another', { on: 'view', tgt: 'items', act: 'enter', y: 30, o: 0, ease: 'gentle', dur: 700, stag: 90 }],
+  ['draw', 'Draw the lines on', { on: 'view', tgt: 'art', act: 'draw', ease: 'in-out', dur: 2200, stag: 0 }],
+  ['layers', 'Layers one by one', { on: 'view', tgt: 'layers', act: 'enter', y: 24, o: 0, ease: 'out', dur: 700, stag: 140 }],
+  ['parallax', 'Parallax', { on: 'scroll', tgt: 'image', act: 'to', y: -90, ease: 'linear', dur: 1000 }],
+  ['float', 'Float', { on: 'view', tgt: 'art', act: 'loop', lf: 'float', y: 10, rep: 'inf', ease: 'in-out', dur: 3000 }],
+  ['lift', 'Lift on hover', { on: 'hover', tgt: 'items', act: 'to', y: -8, s: 102, ease: 'quick', dur: 300, src: 'self' }],
+  ['zoom', 'Zoom picture on hover', { on: 'hover', tgt: 'image', act: 'to', s: 106, ease: 'out', dur: 500, src: 'block' }],
+  ['press', 'Press on click', { on: 'click', tgt: 'button', act: 'to', s: 94, ease: 'quick', dur: 200, src: 'self' }]
+];
+function ldIxTargets(b) {
+  var t = [['block', 'The whole section'], ['heading', 'The heading'], ['text', 'The text']];
+  if (/^(imageText|split|logoText|compare|video|gallery|artwork)$/.test(b.type)) t.push(['image', b.type === 'artwork' ? 'The artwork (or picture)' : 'The picture']);
+  t.push(['button', 'The buttons']);
+  if (LD_ITEM_FIELDS[b.type] || b.type === 'cards') t.push(['items', 'Each ' + (LD_ITEM_NAMES[b.type] || 'item').toLowerCase() + ' in turn']);
+  if (b.type === 'artwork') {
+    t.push(['art', 'The artwork']);
+    if (b.art === 'svg' && b.svg) { t.push(['layers', 'Each layer in turn']); (b.layers || []).forEach(function(l) { t.push(['layer:' + l.id, 'Layer: ' + l.name]); }); }
+  }
+  return t;
+}
+function ldIxActs(on, b) {
+  var svg = b.type === 'artwork' && b.art === 'svg';
+  if (on === 'hover' || on === 'click') return [['to', 'Animate to']];
+  if (on === 'scroll') return [['enter', 'Animate in as it comes in'], ['to', 'Move as it passes (parallax)']].concat(svg ? [['draw', 'Draw the lines on']] : []);
+  return [['enter', 'Animate in']].concat(svg ? [['draw', 'Draw the lines on']] : []).concat([['loop', 'Loop']]);
+}
+function ldSlugVT(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+/** What the motion runtime needs: each block's interactions (compiled), Smart Animate names and the page transition. */
+function ldMotionCfg(preview) {
+  var L = ldEnsure(), out = { b: [], vt: [], ls: preview ? LD_LOTTIE_LOCAL : LD_LOTTIE_CDN, pt: null };
+  var num = function(v, d) { v = parseFloat(v); return isNaN(v) ? d : v; };
+  ldAllBlocks().forEach(function(b) {
+    var list = (b.ix || []).map(function(x) {
+      var e = ldEase(x.ease || 'out', x.bez, Math.max(50, Math.min(10000, num(x.dur, 800))));
+      return { on: x.on || 'view', t: x.tgt || 'block', a: x.act || 'enter', src: x.src || 'self', d: e.d, e: e.e, fb: e.fb, dl: Math.max(0, num(x.delay, 0)), st: Math.max(0, num(x.stag, 0)),
+        k: { x: num(x.x, 0), y: num(x.y, 0), s: num(x.s, 100), r: num(x.r, 0), o: num(x.o, 100), bl: Math.max(0, num(x.bl, 0)) }, lf: x.lf || 'float', rep: x.rep === 'inf' ? 'inf' : Math.max(1, Math.min(20, num(x.rep, 3))) };
+    });
+    if (list.length) out.b.push({ id: b.id, ix: list });
+    if (b.vt && ldSlugVT(b.vt)) out.vt.push({ id: b.id, t: b.vtT || 'image', n: ldSlugVT(b.vt) });
+  });
+  var T = L.pt || {};
+  if (T.style && T.style !== 'none') { var e = ldEase(T.ease || 'in-out', '', Math.max(150, Math.min(2000, num(T.dur, 450)))); out.pt = { s: T.style, d: e.d, e: e.e, fb: e.fb }; }
+  return out;
+}
+/** The artwork itself: the SVG (recoloured) or the Lottie player's box, with its description. */
+function ldArtHTML(b) {
+  var label = b.artDeco ? ' aria-hidden="true"' : ' role="img" aria-label="' + h(b.alt || '') + '"';
+  if (b.art === 'lottie' && b.lottie) {
+    var ar = (+b.lotW || 1) + '/' + (+b.lotH || 1);
+    return '<div class="ld-art ld-lottie" data-play="' + h(b.play || 'view') + '" data-speed="' + (Math.max(25, Math.min(300, +b.lotSpeed || 100)) / 100) + '" style="--ar:' + ar + '"' + label + '>'
+      + '<script type="application/json" class="ld-lottie-json">' + String(b.lottie).replace(/</g, '\\u003c') + '<' + '/script></div>';
+  }
+  if (b.art === 'svg' && b.svg) return '<div class="ld-art ld-svg"' + label + '>' + ldSvgRecolour(b.svg, b.recol) + '</div>';
+  return _LD_PREVIEW ? '<div class="ld-it-ph" style="min-height:220px">Import an SVG or a Lottie animation on the right</div>' : '';
+}
+/** Runs in the published page (and the preview): artwork playback, interactions and page transitions. */
+function ldMotionRuntime(M) {
+  var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var HOVER = !!(window.matchMedia && matchMedia('(hover: hover)').matches);
+  var de = document.documentElement, q = function(r, s) { return [].slice.call(r.querySelectorAll(s)); };
+  var GROUPS = '.ld-cards,.ld-facts,.ld-tl,.ld-gal,.ld-docs,.ld-ev,.ld-people,.ld-faq,.ld-quotes,.ld-plans,.ld-logos,.ld-actions';
+  var NOTLAYER = /^(defs|style|title|desc|metadata|linearGradient|radialGradient|clipPath|mask|pattern|symbol|filter|marker)$/i;
+  var layersOf = function(sec) {
+    var svg = sec.querySelector('.ld-art svg'); if (!svg) return [];
+    var up = function(e) { var p = e.parentNode; return p && p.closest ? p.closest('[data-layer]') : null; };
+    var L = q(svg, '[data-layer]').filter(function(e) { return !up(e); });
+    while (L.length === 1) { var one = L[0], kids = q(one, '[data-layer]').filter(function(e) { return up(e) === one; }); if (!kids.length) break; L = kids; }
+    if (L.length < 2) { var base = L[0] || svg; var ch = [].filter.call(base.children, function(c) { return !NOTLAYER.test(c.localName); }); if (ch.length === 1 && ch[0].children.length > 1) ch = [].filter.call(ch[0].children, function(c) { return !NOTLAYER.test(c.localName); }); if (ch.length > 1) L = ch; }
+    return L;
+  };
+  var targets = function(sec, t) {
+    if (t === 'block') return [].filter.call(sec.children, function(c) { return !/\bld-bg-(media|ov)\b/.test(c.className) && c.tagName !== 'SCRIPT'; }).slice(0, 1);
+    if (t === 'heading') return q(sec, 'h2').slice(0, 1);
+    if (t === 'text') return q(sec, '.ld-body').slice(0, 1);
+    if (t === 'image') return q(sec, '.ld-it-img,.ld-split-img,.ld-lt-logo img,.ld-art,.ld-cmp,.ld-video,.ld-gal').slice(0, 1);
+    if (t === 'button') return q(sec, '.ld-btn');
+    if (t === 'items') { var g = sec.querySelector(GROUPS); return g ? [].slice.call(g.children) : []; }
+    if (t === 'art') return q(sec, '.ld-art').slice(0, 1);
+    if (t === 'layers') return layersOf(sec);
+    if (t.indexOf('layer:') === 0) { var nm = t.slice(6); return q(sec, '.ld-art [data-layer]').filter(function(e) { return e.getAttribute('data-layer') === nm; }); }
+    return [];
+  };
+  var baseTf = function(el) { if (el instanceof SVGElement) return ''; var t = getComputedStyle(el).transform; return t && t !== 'none' ? t + ' ' : ''; };
+  var tf = function(k) { var s = ''; if (k.x || k.y) s += 'translate(' + k.x + 'px,' + k.y + 'px) '; if (k.s !== 100) s += 'scale(' + k.s / 100 + ') '; if (k.r) s += 'rotate(' + k.r + 'deg)'; return s.trim(); };
+  var frame = function(el, k, at) { var b = baseTf(el), f = { transform: (b + (at ? tf(k) : '')).trim() || 'none' }; if (k.o !== 100) f.opacity = at ? k.o / 100 : 1; if (k.bl) f.filter = 'blur(' + (at ? k.bl : 0) + 'px)'; return f; };
+  var run = function(a) { if (!a) return; a.play(); a.finished.then(function() { a.cancel(); }, function() {}); };
+  var mk = function(el, kf, o, fb) { try { return el.animate(kf, o); } catch (e) { o.easing = fb || 'ease-out'; try { return el.animate(kf, o); } catch (e2) { return null; } } };
+  var pauseBtn = function(host, list) {
+    if (!host || host.querySelector(':scope > .ld-pause')) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'ld-pause'; b.setAttribute('aria-label', 'Pause animation');
+    var ic = function(p) { b.innerHTML = p ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>' : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'; };
+    ic(false);
+    b.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); var p = !host.__ldPaused; host.__ldPaused = p; list.forEach(function(x) { x(p); }); ic(p); b.setAttribute('aria-label', p ? 'Play animation' : 'Pause animation'); });
+    host.appendChild(b);
+  };
+  var scrubs = [], tick = false;
+  var onScroll = function() {
+    if (tick) return; tick = true;
+    requestAnimationFrame(function() {
+      tick = false;
+      var vh = window.innerHeight || 800;
+      scrubs.forEach(function(s) {
+        if (s.el.offsetParent === null && !(s.el instanceof SVGElement)) return;
+        var r = s.el.getBoundingClientRect(), p = s.mode === 'enter' ? (vh - r.top) / (vh * 0.65) : (vh - r.top) / (vh + r.height);
+        p = Math.max(0, Math.min(1, p));
+        s.a.forEach(function(a) { if (a) { var end = a.effect.getComputedTiming().endTime; a.currentTime = p * end; } });
+        if (s.lot && s.lot.totalFrames) s.lot.goToAndStop(p * (s.lot.totalFrames - 1), true);
+      });
+    });
+  };
+  var watch = function(el, once, fn, thr) {
+    if (!('IntersectionObserver' in window)) { fn(true); return; }
+    var io = new IntersectionObserver(function(es) { es.forEach(function(e) { if (e.isIntersecting) { fn(true); if (once) io.disconnect(); } else if (!once) fn(false); }); }, { threshold: thr == null ? 0.15 : thr, rootMargin: thr === 0 ? '0px' : '0px 0px -8% 0px' });
+    io.observe(el);
+  };
+  // The lines of an SVG drawn on, then its fills fading in.
+  var drawAnims = function(roots, x) {
+    var list = [];
+    roots.forEach(function(root) {
+      var els = root.localName === 'svg' || root.querySelector ? [root].concat(q(root, '*')) : [root];
+      els.filter(function(e) { return /^(path|line|polyline|polygon|circle|ellipse|rect|text|image|use)$/.test(e.localName) && !e.closest('defs,clipPath,mask,pattern,symbol,marker'); }).forEach(function(e) {
+        var cs = getComputedStyle(e), len = 0, fo = parseFloat(cs.fillOpacity); if (isNaN(fo)) fo = 1;
+        try { len = e.getTotalLength(); } catch (er) {}
+        var kf;
+        if (cs.stroke && cs.stroke !== 'none' && len > 0) { e.style.strokeDasharray = len + ' ' + len; kf = [{ strokeDashoffset: len, fillOpacity: 0 }, { strokeDashoffset: 0, fillOpacity: 0, offset: 0.72 }, { strokeDashoffset: 0, fillOpacity: fo }]; }
+        else kf = [{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }];
+        list.push(mk(e, kf, { duration: x.d, delay: x.dl + list.length * x.st, easing: x.e, fill: 'both' }, x.fb));
+      });
+    });
+    return list;
+  };
+  var LOOPS = {
+    float: function(k) { var a = k.y || 10; return [{ transform: 'translateY(0)' }, { transform: 'translateY(' + -Math.abs(a) + 'px)' }, { transform: 'translateY(0)' }]; },
+    pulse: function(k) { var s = k.s !== 100 ? k.s / 100 : 1.06; return [{ transform: 'scale(1)' }, { transform: 'scale(' + s + ')' }, { transform: 'scale(1)' }]; },
+    sway: function(k) { var r = k.r || 4; return [{ transform: 'rotate(' + -r + 'deg)' }, { transform: 'rotate(' + r + 'deg)' }, { transform: 'rotate(' + -r + 'deg)' }]; },
+    spin: function() { return [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }]; }
+  };
+  if (!RM) (M.b || []).forEach(function(B) {
+    var sec = document.getElementById('ld-' + B.id); if (!sec) return;
+    B.ix.forEach(function(x) {
+      var els = targets(sec, x.t); if (!els.length) return;
+      if (x.a === 'draw') {
+        var roots = els.map(function(e) { return e.querySelector && e.querySelector('svg') || e; });
+        var da = drawAnims(roots, x).filter(Boolean); da.forEach(function(a) { a.pause(); });
+        if (x.on === 'scroll') { scrubs.push({ el: sec, mode: 'enter', a: da }); return; }
+        watch(sec, true, function() { da.forEach(run); }, x.on === 'load' ? 0 : null);
+        return;
+      }
+      if (x.a === 'loop') {
+        var inf = x.rep === 'inf', la = els.map(function(el, i) {
+          var b = baseTf(el), kf = LOOPS[x.lf] ? LOOPS[x.lf](x.k) : LOOPS.float(x.k);
+          if (b) kf = kf.map(function(f) { return { transform: b + f.transform }; });
+          var a = mk(el, kf, { duration: x.d, delay: x.dl + i * x.st, iterations: inf ? Infinity : x.rep, easing: x.lf === 'spin' ? 'linear' : 'ease-in-out' }, 'ease-in-out');
+          if (a) a.pause(); return a;
+        }).filter(Boolean);
+        watch(sec, !inf, function(v) { if (sec.__ldPaused) return; la.forEach(function(a) { if (v) a.play(); else if (inf) a.pause(); }); }, x.on === 'load' ? 0 : null);
+        if (inf) pauseBtn(sec, [function(p) { la.forEach(function(a) { if (p) a.pause(); else a.play(); }); }]);
+        return;
+      }
+      if (x.on === 'hover' || x.on === 'click') {
+        if (x.on === 'hover' && !HOVER) return;
+        var groups = x.src === 'block' ? [{ trig: sec, els: els }] : els.map(function(e) { return { trig: e, els: [e] }; });
+        groups.forEach(function(g) {
+          var as = g.els.map(function(el, i) { var a = mk(el, [frame(el, x.k, false), frame(el, x.k, true)], { duration: x.d, delay: i * x.st, easing: x.e, fill: 'both' }, x.fb); if (a) a.pause(); return a; }).filter(Boolean);
+          var on = false, set = function(v) { if (v === on) return; on = v; as.forEach(function(a) { a.playbackRate = v ? 1 : -1; a.play(); }); };
+          if (x.on === 'hover') {
+            g.trig.addEventListener('mouseenter', function() { set(true); }); g.trig.addEventListener('mouseleave', function() { set(false); });
+            g.trig.addEventListener('focusin', function() { set(true); }); g.trig.addEventListener('focusout', function() { set(false); });
+          } else { g.trig.style.cursor = 'pointer'; g.trig.addEventListener('click', function() { set(!on); }); }
+        });
+        return;
+      }
+      // Animate in (on view, on load, or scrubbed by scrolling) and parallax.
+      var to = x.a === 'to';
+      var an = els.map(function(el, i) { var a = mk(el, [frame(el, x.k, !to), frame(el, x.k, to)], { duration: x.d, delay: x.dl + i * x.st, easing: x.e, fill: 'both' }, x.fb); if (a) a.pause(); return a; }).filter(Boolean);
+      if (x.on === 'scroll') { scrubs.push({ el: sec, mode: to ? 'to' : 'enter', a: an }); return; }
+      watch(sec, true, function() { an.forEach(run); }, x.on === 'load' ? 0 : null);
+    });
+  });
+  // Lottie: lottie-web is fetched only when a page has an animation.
+  var lots = q(document, '.ld-lottie');
+  var startLottie = function() {
+    if (!window.lottie) return;
+    lots.forEach(function(box) {
+      var js = box.querySelector('script.ld-lottie-json'), src = box.querySelector('.ld-lottie-src');
+      var get = js ? Promise.resolve().then(function() { return JSON.parse(js.textContent); }) : src ? fetch(src.getAttribute('data-src')).then(function(r) { return r.json(); }) : null;
+      if (!get) return;
+      get.then(function(data) {
+        var c = document.createElement('div'); c.className = 'ld-lot-c'; box.appendChild(c);
+        var mode = box.getAttribute('data-play') || 'view';
+        if (mode === 'hover' && !HOVER) mode = 'view';
+        var an = window.lottie.loadAnimation({ container: c, renderer: 'svg', loop: mode === 'loop', autoplay: false, animationData: data, rendererSettings: { preserveAspectRatio: 'xMidYMid meet' } });
+        box.__lot = an; an.setSpeed(+box.getAttribute('data-speed') || 1);
+        var last = function() { return Math.max(0, an.totalFrames - 1); };
+        an.addEventListener('DOMLoaded', function() {
+          if (RM) { an.goToAndStop(/^(loop|hover|click|scroll)$/.test(mode) ? 0 : last(), true); return; }
+          an.goToAndStop(0, true);
+          if (mode === 'load') watch(box, true, function() { an.play(); }, 0);
+          else if (mode === 'view') watch(box, true, function() { an.play(); }, 0.3);
+          else if (mode === 'loop') { watch(box, false, function(v) { if (box.__ldPaused) return; if (v) an.play(); else an.pause(); }, 0.1); pauseBtn(box, [function(p) { if (p) an.pause(); else an.play(); }]); }
+          else if (mode === 'hover') {
+            var sec = box.closest('section') || box, go = function(d) { an.setDirection(d); an.play(); };
+            sec.addEventListener('mouseenter', function() { go(1); }); sec.addEventListener('mouseleave', function() { go(-1); });
+          } else if (mode === 'click') {
+            box.style.cursor = 'pointer'; box.tabIndex = 0;
+            var tog = function() { if (an.isPaused) { if (an.currentFrame >= last() - 1) an.goToAndStop(0, true); an.play(); } else an.pause(); };
+            box.addEventListener('click', tog); box.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+          } else if (mode === 'scroll') { scrubs.push({ el: box, mode: 'to', a: [], lot: an }); onScroll(); }
+        });
+      }).catch(function() {});
+    });
+  };
+  if (lots.length) {
+    if (window.lottie) startLottie();
+    else { var s = document.createElement('script'); s.src = M.ls; s.onload = startLottie; document.head.appendChild(s); }
+  }
+  if (scrubs.length || lots.length) { document.addEventListener('scroll', onScroll, { passive: true, capture: true }); window.addEventListener('resize', onScroll); setTimeout(onScroll, 50); }
+  // Smart Animate: parts with the same name on two pages glide from one to the other.
+  (M.vt || []).forEach(function(v) { var sec = document.getElementById('ld-' + v.id); if (!sec) return; var t = targets(sec, v.t)[0]; if (t) t.style.viewTransitionName = 'vt-' + v.n; });
+  // Page transitions, between pages of the site (the browser's View Transitions; others just change page).
+  if (M.pt && !RM && document.startViewTransition) {
+    var ok = window.CSS && CSS.supports && CSS.supports('animation-timing-function', M.pt.e);
+    de.style.setProperty('--pt-d', M.pt.d + 'ms'); de.style.setProperty('--pt-e', ok ? M.pt.e : M.pt.fb);
+    window.__ldPT = function(swap, fwd) {
+      de.setAttribute('data-pt', M.pt.s); de.setAttribute('data-ptd', fwd ? 'f' : 'b');
+      try { document.startViewTransition(swap); } catch (e) { swap(); }
+    };
+  }
+}
+var LD_MOTION_CSS = '.ld-art-w{max-width:var(--aw,100%);margin:0 auto}.ld-art-w.al-l{margin-left:0}.ld-art-w.al-r{margin-right:0}.ld-narrow+.ld-art-w{margin-top:36px}'
+  + '.ld-art{position:relative}.ld-art svg{display:block;width:100%;height:auto;overflow:visible}.ld-lottie{aspect-ratio:var(--ar,1)}.ld-lottie .ld-lot-c,.ld-lottie .ld-lot-c>svg{width:100%!important;height:100%!important}'
+  + '.ld-art svg [data-layer],.ld-art svg>g{transform-box:fill-box;transform-origin:center}.ld-art-cap{margin-top:12px}.ld-b-artwork .ld-it-img{align-self:center}'
+  + '.ld-pause{position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(15,14,13,.6);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.7;z-index:4;padding:0}.ld-pause:hover,.ld-pause:focus-visible{opacity:1}'
+  + '.ld-lottie:focus-visible{outline:2px solid var(--accent,#c0392b);outline-offset:4px}'
+  + '::view-transition-group(*),::view-transition-old(root),::view-transition-new(root){animation-duration:var(--pt-d,.45s);animation-timing-function:var(--pt-e,ease)}'
+  + 'html[data-pt] .ld-head{view-transition-name:ld-head}html[data-pt] .ld-ann{view-transition-name:ld-ann}'
+  + 'html[data-pt=slide][data-ptd=f]::view-transition-new(root){animation-name:ldpt-in-r}html[data-pt=slide][data-ptd=b]::view-transition-new(root){animation-name:ldpt-in-l}html[data-pt=slide]::view-transition-old(root){animation-name:ldpt-dim}'
+  + 'html[data-pt=push][data-ptd=f]::view-transition-old(root){animation-name:ldpt-out-l}html[data-pt=push][data-ptd=f]::view-transition-new(root){animation-name:ldpt-in-r}'
+  + 'html[data-pt=push][data-ptd=b]::view-transition-old(root){animation-name:ldpt-out-r}html[data-pt=push][data-ptd=b]::view-transition-new(root){animation-name:ldpt-in-l}'
+  + 'html[data-pt=zoom]::view-transition-old(root){animation-name:ldpt-zoom-out}html[data-pt=zoom]::view-transition-new(root){animation-name:ldpt-zoom-in}'
+  + '@keyframes ldpt-in-r{from{transform:translateX(100%)}}@keyframes ldpt-in-l{from{transform:translateX(-100%)}}@keyframes ldpt-out-l{to{transform:translateX(-100%)}}@keyframes ldpt-out-r{to{transform:translateX(100%)}}'
+  + '@keyframes ldpt-dim{to{opacity:.4}}@keyframes ldpt-zoom-in{from{opacity:0;transform:scale(1.05)}}@keyframes ldpt-zoom-out{to{opacity:0;transform:scale(.97)}}'
+  + '@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}';
+
+// ── The editor: the Artwork block's settings, Motion (interactions, Smart Animate) and page transitions ──
+function ldArtPanelHTML(b) {
+  var S = styleEnsure(), brand = [{ c: P.accentColor || '#c0392b', n: 'Accent' }].concat((S.brand || []).filter(function(x) { return /^#[0-9a-f]{6}$/i.test(x.c || ''); }));
+  var kb = function(t) { var n = String(t || '').length / 1024; return n < 1024 ? Math.round(n) + ' KB' : (n / 1024).toFixed(1) + ' MB'; };
+  var html = '</div><div class="rs"><div class="st">Artwork' + infoBtn('Import an SVG from Illustrator (File, Export, Export As, SVG; under Object IDs choose Layer Names, so its layers keep their names here) or a Lottie animation: a .json exported from After Effects with Bodymovin, or a .json or .lottie file from LottieFiles. SVGs go into the page as live artwork: swap their colours for the brand’s, and animate their layers under Motion.') + '</div>'
+    + '<div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn btn-g btn-ic" id="ld-art-svg" style="flex:1;justify-content:center">' + lucideSVG('pen-tool', 12, 'currentColor') + 'Import SVG</button>'
+    + '<button class="btn btn-g btn-ic" id="ld-art-lot" style="flex:1;justify-content:center">' + lucideSVG('film', 12, 'currentColor') + 'Import Lottie</button></div>';
+  if (b.art === 'svg' && b.svg) {
+    html += '<div style="font-size:11px;line-height:1.5;color:var(--ghost);margin-bottom:10px">' + h(b.artName || 'Artwork') + ' · ' + kb(b.svg) + ' · ' + (b.layers || []).length + ' named layer' + ((b.layers || []).length === 1 ? '' : 's') + '</div>';
+    if ((b.colours || []).length) {
+      html += '<div class="f"><label class="fl">Colours' + infoBtn('Each colour in the artwork. Change one, or click a brand colour beneath it, and every part using it changes.') + '</label>'
+        + (b.colours || []).map(function(c) {
+          var cur = (b.recol || {})[c] || c;
+          return '<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px"><input type="color" data-recol="' + c + '" value="' + h(cur) + '" style="width:30px;height:24px;padding:0;border:1px solid var(--border);border-radius:4px"/>'
+            + '<span style="font:11px ui-monospace,monospace;color:var(--ghost);width:58px">' + h(cur) + '</span>'
+            + brand.map(function(x) { return '<button type="button" data-recol-b="' + c + '" data-c="' + h(x.c.toLowerCase()) + '" title="' + h(x.n || x.c) + '" style="width:16px;height:16px;border-radius:50%;border:1px solid var(--border);background:' + h(x.c) + ';padding:0;cursor:pointer"></button>'; }).join('')
+            + (cur !== c ? '<button type="button" class="ib" data-recol-x="' + c + '" title="Back to the original">' + lucideSVG('rotate-ccw', 11, 'currentColor') + '</button>' : '') + '</div>';
+        }).join('') + '</div>';
+    }
+  }
+  if (b.art === 'lottie' && b.lottie) {
+    html += '<div style="font-size:11px;line-height:1.5;color:var(--ghost);margin-bottom:10px">' + h(b.artName || 'Animation') + ' · ' + kb(b.lottie) + ' · ' + (+b.lotW || 0) + ' × ' + (+b.lotH || 0) + ' · ' + ((+b.lotFrames || 0) / (+b.lotFr || 30)).toFixed(1) + ' s</div>'
+      + (b.lotWarn ? '<div style="font-size:11px;line-height:1.5;color:#b45309;margin-bottom:10px">' + h(b.lotWarn) + '</div>' : '')
+      + ldSelect('Plays', 'block', 'play', b.play || 'view', [['view', 'Once, as it scrolls into view'], ['load', 'Once, as the page opens'], ['loop', 'On a loop (with a pause button)'], ['hover', 'On hover, backwards when the pointer leaves'], ['click', 'On click or tap (play and pause)'], ['scroll', 'With scrolling (scrubbed)']])
+      + ldRange('Speed', 'lotSpeed', +b.lotSpeed || 100, 25, 300, 5, '%');
+  }
+  html += ldRange('Width', 'artW', +b.artW || 100, 15, 100, 1, '%')
+    + ldSelect('Line up', 'block', 'align', b.align || 'center', [['center', 'Centre'], ['left', 'Left'], ['right', 'Right']])
+    + ldSelect('Text', 'block', 'artSide', b.artSide || '', [['', 'Above the artwork'], ['left', 'Beside it, on the left'], ['right', 'Beside it, on the right']])
+    + '<div class="lr" style="margin-bottom:8px"><span class="ll">Decorative only' + infoBtn('Screen readers skip decorative artwork. Otherwise describe what it shows.') + '</span><button class="tg' + (b.artDeco ? ' on' : '') + '" data-flag-s="block" data-flag-k="artDeco" data-flag-on="1"></button></div>'
+    + (b.artDeco ? '' : ldField('Description (for screen readers)', 'block', 'alt', b.alt, 'e.g. Illustration of the new park'))
+    + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
+  return html;
+}
+function ldArtBind(rp, b) {
+  var pick = function(accept, fn) { var i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = function() { if (i.files[0]) fn(i.files[0]); }; i.click(); };
+  var done = function() { markDirty(); renderLandingEditor(); renderLandingList(); ldRefresh(true); };
+  var sv = el('ld-art-svg'); if (sv) sv.onclick = function() {
+    pick('.svg,image/svg+xml', function(f) {
+      f.text().then(function(t) {
+        var r = ldSvgClean(t, 'ar' + Math.random().toString(36).slice(2, 7));
+        b.art = 'svg'; b.svg = r.svg; b.colours = r.colours; b.layers = r.layers; b.recol = {}; b.artName = f.name; b.artWH = [r.w, r.h];
+        delete b.lottie; delete b.lotWarn;
+        done(); mtToast('SVG imported' + (r.layers.length ? ' with ' + r.layers.length + ' named layers' : ''));
+      }).catch(function(e) { alert(e.message || 'That SVG couldn’t be imported.'); });
+    });
+  };
+  var lt = el('ld-art-lot'); if (lt) lt.onclick = function() {
+    pick('.json,.lottie,application/json', function(f) {
+      ldLottieRead(f).then(function(r) {
+        b.art = 'lottie'; b.lottie = r.text; b.lotW = r.w; b.lotH = r.h; b.lotFr = r.fr; b.lotFrames = r.frames; b.lotWarn = r.warn; b.artName = f.name; if (!b.play) b.play = 'view'; if (!b.artW || +b.artW === 100) b.artW = 60;
+        delete b.svg; delete b.colours; delete b.layers; delete b.recol;
+        (b.ix || []).forEach(function(x) { if (x.act === 'draw' || /^layer/.test(x.tgt || '')) { x.act = x.act === 'draw' ? 'enter' : x.act; if (/^layer/.test(x.tgt || '')) x.tgt = 'art'; } });
+        done(); mtToast('Animation imported');
+      }).catch(function(e) { alert(e.message || 'That animation couldn’t be imported.'); });
+    });
+  };
+  var set = function(c, v) { b.recol = b.recol || {}; if (!v || v === c) delete b.recol[c]; else b.recol[c] = v; markDirty(); ldRefresh(); };
+  rp.querySelectorAll('[data-recol]').forEach(function(i) { i.addEventListener('input', function() { set(i.dataset.recol, i.value.toLowerCase()); var t = i.nextElementSibling; if (t) t.textContent = i.value.toLowerCase(); }); i.addEventListener('change', function() { renderLandingEditor(); }); });
+  rp.querySelectorAll('[data-recol-b]').forEach(function(x) { x.onclick = function() { set(x.dataset.recolB, x.dataset.c); renderLandingEditor(); }; });
+  rp.querySelectorAll('[data-recol-x]').forEach(function(x) { x.onclick = function() { set(x.dataset.recolX, ''); renderLandingEditor(); }; });
+}
+function ldMotionHTML(b) {
+  if (TEXT_ONLY) return '';
+  var T = ldIxTargets(b), opt = function(list, v) { return list.map(function(o) { return '<option value="' + h(o[0]) + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + h(o[1]) + '</option>'; }).join(''); };
+  var sel = function(i, k, list, v, label) { return '<div class="f" style="margin-bottom:6px"><label class="fl">' + label + '</label><select data-ix="' + i + '" data-ixk="' + k + '">' + opt(list, v) + '</select></div>'; };
+  var num = function(i, k, v, label, unit) { return '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">' + label + '<span style="display:flex;align-items:center;gap:3px"><input type="number" data-ix="' + i + '" data-ixk="' + k + '" value="' + h(String(v == null ? '' : v)) + '" style="width:100%;min-width:0;padding:4px 5px"/>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>'; };
+  var svg = b.type === 'artwork' && b.art === 'svg' && b.svg;
+  var pre = LD_IX_PRESETS.filter(function(p) { return (p[0] !== 'draw' && p[0] !== 'layers') || svg; }).filter(function(p) { return p[0] !== 'items' && p[0] !== 'lift' || T.some(function(t) { return t[0] === 'items'; }); });
+  var html = '</div><div class="rs"><div class="st">Motion' + infoBtn('Like prototyping in Figma: choose what sets it off (scrolling into view, the page opening, scrolling, hover or click), which part of the section moves, and how. Add as many as you like; they play in the preview. With any here, the block’s Animation setting is left aside. Nobody who has asked their device for less motion sees any of it, and looping motion gets a pause button.') + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">' + pre.map(function(p) { return '<button type="button" class="btn btn-g" data-ix-pre="' + p[0] + '" style="font-size:10.5px;padding:4px 8px">' + h(p[1]) + '</button>'; }).join('') + '</div>';
+  (b.ix || []).forEach(function(x, i) {
+    var on = x.on || 'view', acts = ldIxActs(on, b), act = acts.some(function(a) { return a[0] === x.act; }) ? x.act : acts[0][0];
+    var multi = /^(items|layers|button)$/.test(x.tgt || '') || act === 'draw';
+    html += '<div style="border:1px solid var(--border);border-radius:6px;padding:9px 9px 4px;margin-bottom:8px;position:relative">'
+      + '<div style="display:flex;align-items:center;margin-bottom:6px"><span style="font-size:10.5px;font-weight:600;color:var(--ghost);flex:1">Interaction ' + (i + 1) + '</span>'
+      + '<button class="ib" data-ix-play="' + i + '" title="Play it in the preview">' + lucideSVG('play', 11, 'currentColor') + '</button><button class="ib d" data-ix-del="' + i + '" title="Remove">' + lucideSVG('x', 12, 'currentColor') + '</button></div>'
+      + sel(i, 'on', LD_IX_ON, on, 'When') + sel(i, 'tgt', T, x.tgt || 'block', 'What moves') + sel(i, 'act', acts, act, 'Do')
+      + ((on === 'hover' || on === 'click') ? sel(i, 'src', [['self', 'The part itself'], ['block', 'Anywhere on the section']], x.src || 'self', on === 'hover' ? 'Hover over' : 'Click on') : '');
+    if (act === 'enter' || act === 'to') html += '<div style="font-size:10.5px;color:var(--ghost);margin:2px 0 4px">' + (act === 'enter' ? 'Starts from (and ends as designed)' : on === 'scroll' ? 'Moves to, by the time it has passed' : 'Goes to') + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">' + num(i, 'x', x.x || 0, 'Move across', 'px') + num(i, 'y', x.y || 0, 'Move down', 'px') + num(i, 's', x.s != null ? x.s : 100, 'Scale', '%')
+      + num(i, 'r', x.r || 0, 'Rotate', '°') + num(i, 'o', x.o != null ? x.o : 100, 'Opacity', '%') + num(i, 'bl', x.bl || 0, 'Blur', 'px') + '</div>';
+    if (act === 'loop') html += sel(i, 'lf', LD_IX_LOOPS, x.lf || 'float', 'Loop')
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' + (x.lf === 'spin' ? '' : x.lf === 'pulse' ? num(i, 's', x.s != null ? x.s : 106, 'Grows to', '%') : x.lf === 'sway' ? num(i, 'r', x.r || 4, 'Sways by', '°') : num(i, 'y', x.y || 10, 'Rises by', 'px'))
+      + '<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ghost)">Repeat<select data-ix="' + i + '" data-ixk="rep" style="width:100%;min-width:0;padding:4px 5px">' + opt([['1', 'Once'], ['2', 'Twice'], ['3', '3 times'], ['5', '5 times'], ['inf', 'Forever (pause button)']], x.rep || '3') + '</select></label></div>';
+    var spring = !!LD_SPRINGS[x.ease || 'out'];
+    html += sel(i, 'ease', LD_EASES, x.ease || 'out', 'Easing' + (spring ? ' <span style="font-weight:400;color:var(--ghost)">(a spring sets its own length)</span>' : ''))
+      + (x.ease === 'custom' ? '<div class="f" style="margin-bottom:6px"><label class="fl">Curve (x1, y1, x2, y2)</label><input type="text" data-ix="' + i + '" data-ixk="bez" value="' + h(x.bez || '.2, .8, .2, 1') + '" placeholder=".2, .8, .2, 1"/></div>' : '')
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px">' + (spring && act !== 'loop' ? '' : num(i, 'dur', x.dur || 800, act === 'loop' ? 'Each loop' : 'Duration', 'ms'))
+      + (on === 'hover' || on === 'click' || on === 'scroll' ? '' : num(i, 'delay', x.delay || 0, 'Delay', 'ms')) + (multi ? num(i, 'stag', x.stag || 0, 'Stagger', 'ms') : '') + '</div></div>';
+  });
+  html += '<button class="btn btn-g btn-ic" data-ix-add="1" style="width:100%;justify-content:center;margin-bottom:12px">' + lucideSVG('plus', 12, 'currentColor') + 'Add an interaction</button>'
+    + '<div class="f"><label class="fl">Smart Animate name' + infoBtn('Give a part the same name here and on a section of another page (say “Hero image”): when someone goes between the two pages, it glides from one place and size to the other, like Smart Animate in Figma. Needs a page transition (Style tab, Animation). Works in Chrome, Edge and Safari; other browsers just change page.') + '</label><input type="text" data-s="block" data-k="vt" value="' + ldEsc(b.vt || '') + '" placeholder="e.g. Hero image"/></div>'
+    + (b.vt ? ldSelect('Which part', 'block', 'vtT', b.vtT || 'image', T.filter(function(t) { return !/^(items|layers|button)$/.test(t[0]); })) : '');
+  return html;
+}
+function ldMotionBind(rp, b) {
+  var re = function() { markDirty(); renderLandingEditor(); ldRefresh(true); };
+  rp.querySelectorAll('[data-ix-pre]').forEach(function(x) {
+    x.onclick = function() {
+      var p = LD_IX_PRESETS.filter(function(q) { return q[0] === x.dataset.ixPre; })[0]; if (!p) return;
+      var ix = JSON.parse(JSON.stringify(p[2]));
+      var T = ldIxTargets(b).map(function(t) { return t[0]; });
+      if (T.indexOf(ix.tgt) < 0) ix.tgt = T.indexOf('image') >= 0 && /^(art|items)$/.test(ix.tgt) ? 'image' : 'block';
+      (b.ix = b.ix || []).push(ix); re();
+    };
+  });
+  var add = rp.querySelector('[data-ix-add]'); if (add) add.onclick = function() { (b.ix = b.ix || []).push({ on: 'view', tgt: 'block', act: 'enter', y: 40, o: 0, ease: 'out', dur: 800 }); re(); };
+  rp.querySelectorAll('[data-ix-del]').forEach(function(x) { x.onclick = function() { b.ix.splice(+x.dataset.ixDel, 1); if (!b.ix.length) delete b.ix; re(); }; });
+  rp.querySelectorAll('[data-ix-play]').forEach(function(x) { x.onclick = function() { ldRefresh(true); }; });
+  rp.querySelectorAll('[data-ix]').forEach(function(inp) {
+    var ev = inp.tagName === 'SELECT' ? 'change' : 'input';
+    inp.addEventListener(ev, function() {
+      var x = (b.ix || [])[+inp.dataset.ix]; if (!x) return;
+      var k = inp.dataset.ixk, v = inp.type === 'number' ? parseFloat(inp.value) : inp.value;
+      if (inp.type === 'number' && isNaN(v)) return;
+      x[k] = v;
+      if (k === 'on') { var acts = ldIxActs(v, b); if (!acts.some(function(a) { return a[0] === x.act; })) x.act = acts[0][0]; if ((v === 'hover' || v === 'click') && x.o === 0) x.o = 100; }
+      if (k === 'act' && v === 'loop' && !x.lf) { x.lf = 'float'; x.rep = '3'; x.dur = 3000; x.ease = 'in-out'; }
+      if (k === 'lf') { x.s = v === 'pulse' ? 106 : 100; }
+      markDirty();
+      if (inp.tagName === 'SELECT') renderLandingEditor();
+      ldRefresh(inp.tagName === 'SELECT');
+    });
+  });
+}
+/** Page transitions (Style tab, Animation). */
+var LD_PTS = [['none', 'None'], ['fade', 'Dissolve'], ['smart', 'Smart Animate'], ['slide', 'Slide in'], ['push', 'Push'], ['zoom', 'Zoom']];
+function stPtHTML() {
+  var T = ldEnsure().pt || {};
+  return '<div class="rs"><div class="st">Page transitions' + infoBtn('How one page gives way to the next when someone clicks through the menu. Smart Animate dissolves the page while parts given the same Smart Animate name on both pages (a section’s Motion settings) glide into place. Works in Chrome, Edge and Safari; other browsers just change page, as do people who ask for less motion.') + '</div>'
+    + '<div class="f"><label class="fl">Transition</label><select id="st-pt">' + LD_PTS.map(function(o) { return '<option value="' + o[0] + '"' + ((T.style || 'none') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+    + (T.style && T.style !== 'none' ? '<div class="f"><label class="fl">Easing</label><select id="st-pt-e">' + LD_EASES.filter(function(e) { return e[0] !== 'custom'; }).map(function(o) { return '<option value="' + o[0] + '"' + ((T.ease || 'in-out') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + (LD_SPRINGS[T.ease] ? '' : '<div class="f"><label class="fl">Length</label><select id="st-pt-d">' + [['250', 'Quick'], ['450', 'Normal'], ['700', 'Slow']].map(function(o) { return '<option value="' + o[0] + '"' + (String(T.dur || 450) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>')
+      + '<button class="btn btn-g btn-ic" id="st-pt-try" style="width:100%;justify-content:center">' + lucideSVG('play', 13, 'currentColor') + 'Try it in the preview</button>' : '') + '</div>';
+}
+function stPtBind(rp) {
+  var T = function() { var L = ldEnsure(); return L.pt || (L.pt = {}); };
+  var s = el('st-pt'); if (s) s.onchange = function() { T().style = s.value; markDirty(); renderStyleEditor(); if (P.layout === 'landing') ldRefresh(); };
+  var e = el('st-pt-e'); if (e) e.onchange = function() { T().ease = e.value; markDirty(); renderStyleEditor(); ldRefresh(); };
+  var d = el('st-pt-d'); if (d) d.onchange = function() { T().dur = +d.value; markDirty(); ldRefresh(); };
+  var t = el('st-pt-try'); if (t) t.onclick = function() {
+    if (P.layout !== 'landing') { mtToast('Page transitions are for pages: switch them on in the Pages tab.'); return; }
+    var w = el('ld-frame') && el('ld-frame').contentWindow, L = ldEnsure();
+    if (!w || !w.__ldShow) return;
+    if (!w.__ldPT) { mtToast('This browser doesn’t do page transitions (Chrome, Edge and Safari do).'); return; }
+    var pg = (L.pages || []).filter(function(p) { return p.title && !p.post; })[0];
+    if (!pg) { mtToast('Add a page to try a transition between pages.'); return; }
+    var cur = LDPAGE === 'home' ? null : LDPAGE, other = cur === pg.id ? null : pg.id;
+    w.__ldShow(other); setTimeout(function() { w.__ldShow(cur); }, 1400);
+  };
+}
 function ldBlockHTML(b) {
   // A custom background colour reads as a light or dark section, so cards, timelines and buttons follow it.
   var custom = b.tone === 'custom' && /^#[0-9a-f]{6}$/i.test(b.toneColor || '');
@@ -11522,6 +12133,12 @@ function ldBlockHTML(b) {
     inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + '<div class="ld-embed">' + em + '</div>'
       + (b.caption ? '<p class="ld-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '') + '</div>';
   }
+  else if (b.type === 'artwork') {
+    var aw = Math.max(15, Math.min(100, +b.artW || 100)), acap = b.caption ? '<p class="ld-cap ld-art-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '';
+    var awrap = '<div class="ld-art-w al-' + (b.align === 'left' ? 'l' : b.align === 'right' ? 'r' : 'c') + '" style="--aw:' + aw + '%">' + ldArtHTML(b) + acap + '</div>';
+    if (b.artSide === 'left' || b.artSide === 'right') inner = '<div class="ld-in ld-it ' + (b.artSide === 'left' ? 'right' : 'left') + '"><div>' + head + (b.body ? body() : '') + '</div><div class="ld-it-img">' + awrap + '</div></div>';
+    else inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + awrap + '</div>';
+  }
   else if (b.type === 'cta') {
     var href = b.target === 'url' ? h(b.url || '#') : b.target && b.target.indexOf('page:') === 0 ? '#/' + h(b.target.slice(5)) : '#shell', go = b.target === 'url' || (b.target || '').indexOf('page:') === 0 ? '' : ' data-go="' + (b.target === 'feedback' ? 'feedback' : 'story') + '"';
     inner = '<div class="ld-in ld-cta"><div class="ld-narrow">' + head + body() + '</div>'
@@ -11530,7 +12147,7 @@ function ldBlockHTML(b) {
   var sp = b.spaceTop != null || b.spaceBottom != null;
   var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '') + (bg ? bg.st : '') + (_LD_COL ? 'grid-column:span ' + _LD_COL + ';' : '');
   if (bg && bg.html) inner = bg.html + inner;
-  var anim = b.anim || ldAnimCfg().style;
+  var anim = (b.ix || []).length ? 'none' : b.anim || ldAnimCfg().style;
   // Shown on phones only, or larger screens only; and from or until a date (checked in the visitor's browser).
   var dv = b.showOn === 'desk' ? ' ld-only-desk' : b.showOn === 'mob' ? ' ld-only-mob' : '';
   var df = /^\d{4}-\d{2}-\d{2}$/.test(b.showFrom || '') ? b.showFrom : '', du = /^\d{4}-\d{2}-\d{2}$/.test(b.showUntil || '') ? b.showUntil : '';
@@ -12565,6 +13182,7 @@ function renderLandingEditor() {
     }
     if (b.type === 'logos') html += ldSelect('Logos shown', 'block', 'logoTone', b.logoTone || 'grey', [['grey', 'In grey, colour on hover'], ['colour', 'In colour']]) + ldRange('Logo height', 'logoH', +b.logoH || 48, 24, 120, 2, 'px');
     if (b.type === 'buttons') html += ldSelect('Line up', 'block', 'align', b.align || 'left', [['left', 'Left'], ['center', 'Centre']]);
+    if (b.type === 'artwork') html += ldArtPanelHTML(b);
     if (b.type === 'embed') html += ldArea('Embed code or web address', 'block', 'code', b.code, '<iframe src="…"></iframe>  or  https://…', 4, 'Paste the embed code a service gives you (a Google Form, a calendar, a booking page, a survey) or its web address. Code with scripts runs only on the published site.')
       + ldRange('Height', 'embedH', +b.embedH || 480, 160, 1200, 10, 'px') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
     if (b.type === 'cards') {
@@ -12608,13 +13226,14 @@ function renderLandingEditor() {
       html += '<button class="btn btn-g btn-ic" id="ld-item-add" style="width:100%">' + lucideSVG('plus', 12, 'currentColor') + 'Add ' + nm.toLowerCase() + '</button>';
     }
     html += '</div>';
-    if (b && b.id === LDSEL) html += ldSharedHTML(b);
+    if (b && b.id === LDSEL) html += ldMotionHTML(b) + ldSharedHTML(b);
   }
   setHTML('rpc', html);
   var rp = el('rpc');
   rp.querySelectorAll('[data-ld-pw]').forEach(function(bt) {
     bt.onclick = function() { var pg = ldPage(); if (!pg) return; if (pg.password != null && pg.password !== false) { delete pg.password; delete pg.pwSalt; } else pg.password = ''; markDirty(); renderLandingEditor(); renderLandingList(); };
   });
+  (function() { var bk = ldBlock(); if (!bk || LDSEL !== bk.id) return; if (el('ld-art-svg')) ldArtBind(rp, bk); if (rp.querySelector('[data-ix-add]')) ldMotionBind(rp, bk); })();
   rp.querySelectorAll('[data-ld-share]').forEach(function(bt) {
     bt.onclick = function() { var bb = ldBlock(); if (!bb) return; if (bt.dataset.ldShare === 'on') bb.syncId = 'sy' + Date.now().toString(36); else delete bb.syncId; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
   });
@@ -13105,7 +13724,7 @@ function renderStyleEditor() {
     + '<div class="f"><label class="fl">Text size <span id="st-tk-v">' + (+S.textScale || 100) + '%</span></label><input type="range" min="80" max="130" step="5" data-s="style" data-k="textScale" data-num="1" value="' + (+S.textScale || 100) + '"/></div>'
     + '<div class="lr"><span class="ll">Uppercase labels</span><button class="tg' + (S.caps ? ' on' : '') + '" id="st-caps"></button></div>'
     + '<p style="font-size:10.5px;color:var(--ghost);margin-top:6px;line-height:1.5">Off: small labels such as “Public consultation” stay in sentence case.</p></div>'
-    + stAnimHTML();
+    + stAnimHTML() + stPtHTML();
   setHTML('rpc', html);
   var rp = el('rpc'), done = function() { markDirty(); ldRefresh(); };
   rp.querySelectorAll('[data-s="style"]').forEach(function(inp) {
@@ -13174,6 +13793,7 @@ function stAnimBind(rp, done) {
   var sp = rp.querySelector('[data-anim-speed]'); if (sp) sp.onchange = function() { A.speed = sp.value; markDirty(); replay(); };
   rp.querySelectorAll('[data-anim-tg]').forEach(function(b) { b.onclick = function() { A[b.dataset.animTg] = !A[b.dataset.animTg]; b.classList.toggle('on', A[b.dataset.animTg]); markDirty(); replay(); }; });
   var spl = el('st-splash'); if (spl) spl.onclick = function() { P.splash = P.splash === false; spl.classList.toggle('on', P.splash !== false); markDirty(); };
+  stPtBind(rp);
   var pl = el('st-anim-play'); if (pl) pl.onclick = function() { if (P.layout !== 'landing') { mtToast('Animations are for pages: switch them on in the Pages tab.'); return; } replay(); };
 }
 /** Guess family, weight and italic from a font file's name (e.g. "Brand-SemiBoldItalic.woff2"). */

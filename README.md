@@ -201,6 +201,29 @@ editor, Resolve removes it from the preview too. The preview isn't listed by sea
 allto Worker publishes it then (it checks every 10 minutes). Keep editing meanwhile; changes made after scheduling wait
 for the next publish. Cancel any time. If it fails the panel says why.
 
+**Artwork block (SVG and Lottie).** Import an SVG from Illustrator (Export As, SVG, Object IDs: Layer Names) and it
+goes into the page as live artwork, not a flat picture: scripts, event handlers, outside links and SMIL are stripped,
+ids and classes are made unique to it, and each colour in it is listed so it can be swapped for a brand colour.
+Illustrator's layer names come through for Motion. Or import a Lottie animation (a Bodymovin .json from After Effects,
+or a .json or .lottie from LottieFiles; pictures inside a .lottie are kept) and choose how it plays: once in view, once
+as the page opens, on a loop with a pause button, on hover (backwards when the pointer leaves), on click, or scrubbed by
+scrolling. Published sites carry lottie-web themselves (`/js/`, MIT licence; `public/shared/lottie_svg.min.js`) and
+each animation as its own file under `/anim/`, loaded only by pages that have one.
+
+**Motion (any block's settings).** Interactions in the manner of Figma prototyping: when (scrolls into view, the page
+opens, while scrolling, hover, click), what moves (the section, heading, text, picture, buttons, each card or item in
+turn, the artwork, each SVG layer in turn or one named layer) and what it does (animate in from a move, scale, rotation,
+opacity and blur; animate to them on hover or click and back; move as it scrolls past, for parallax; draw an SVG's lines
+on, then fade its fills in; float, pulse, sway or spin). Easing is Figma's: ease out, in and out, in, linear, the
+gentle, quick, bouncy and slow springs (exported as CSS `linear()` curves) or a custom curve, with duration, delay and
+stagger. Presets start the common ones. The preview plays them. Looping forever adds a pause button, and Site check
+flags loops faster than three a second.
+
+**Page transitions and Smart Animate (Style tab, Animation).** Dissolve, Smart Animate, slide in, push or zoom between
+pages, with any easing, using the browser's View Transitions (Chrome, Edge and Safari; others change page as before).
+Push and slide go back the other way. Give a part the same Smart Animate name on two pages and it glides from one place
+and size to the other. People who ask their device for less motion get none of it.
+
 **Accessibility (Site check).** Adds checks marked as accessibility: text and white-on-accent colour contrast against
 the 4.5:1 minimum (also for gradients, lightly darkened pictures behind words and an accent announcement bar), buttons
 that only say "Read more" or "Click here", headings in the text that skip a level, lists of cards without a heading,
