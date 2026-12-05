@@ -607,6 +607,8 @@ var LUCIDE_PATHS = {
   'maximize': '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
   'square': '<rect width="18" height="18" x="3" y="3" rx="2"/>',
   'columns-2': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
+  'megaphone': '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   'list': '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
   'eraser': '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
   'eye': '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
@@ -9427,7 +9429,16 @@ function buildLanding(preview) {
   var hasFb = story && feedbackSceneIndexes().length > 0;
   var pages = (L.pages || []).filter(function(pg) { return pg.title && (preview || !pg.draft); });
   // The menu: pages, then blocks on the home page given a menu label, then the map story and Have your say.
-  var nav = pages.filter(function(pg) { return pg.nav !== false && !pg.post; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; });
+  // A page set to sit under another (pg.parent) goes in that page's drop-down instead of the menu bar.
+  var navPages = pages.filter(function(pg) { return pg.nav !== false && !pg.post; });
+  var navA = function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; };
+  var navTop = function(pg) { return !pg.parent || pg.parent === pg.id || !navPages.some(function(x) { return x.id === pg.parent && !x.parent; }); };
+  var nav = navPages.filter(navTop).map(function(pg) {
+    var kids = navPages.filter(function(x) { return x.parent === pg.id && x.id !== pg.id && !x.post; });
+    if (!kids.length) return navA(pg);
+    return '<div class="ld-dd">' + navA(pg) + '<button type="button" class="ld-dd-b" aria-expanded="false" aria-label="' + h(pg.title) + ': more pages"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+      + '<div class="ld-dd-m">' + kids.map(navA).join('') + '</div></div>';
+  });
   nav = nav.concat(L.blocks.filter(function(b) { return b.nav; }).map(function(b) { return '<a href="#ld-' + h(b.id) + '">' + h(b.nav) + '</a>'; }));
   // The story's own menu item, unless it sits on a page that's already in the menu.
   var spg = ldStoryPage();
@@ -9448,8 +9459,30 @@ function buildLanding(preview) {
   var top = L.logoPos === 'top' && L.logo, pad = top ? 0 : Math.max(0, Math.min(60, L.headPad != null ? +L.headPad : 14));
   var hh = top ? 76 : Math.max(76, lh + pad * 2), side = L.headWidth === 'content' ? 'max(' + (+L.headSide || 48) + 'px,calc(50vw - 590px))' : (L.headSide != null ? +L.headSide : 48) + 'px';
   var headVars = '--hh:' + hh + 'px;--hp:' + pad + 'px;--hs:' + side + ';--lh:' + (top ? lh : hh) + 'px';
+  var dOk = function(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : ''; };
+  var keyOf = function(t) { var k = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) k = (k * 31 + t.charCodeAt(i)) | 0; return (k >>> 0).toString(36); };
+  // The announcement bar: across the top of every page, above the header; it scrolls away with the page.
+  var A = L.announce || {}, ann = '';
+  if (A.on && A.text) {
+    var aCol = A.tone === 'dark' ? 'background:var(--dark);color:#fff' : A.tone === 'paper' ? 'background:#fff;color:var(--ink);box-shadow:inset 0 -1px 0 var(--mid)' : A.tone === 'custom' && /^#[0-9a-f]{6}$/i.test(A.color || '') ? 'background:' + A.color + ';color:' + ldInkFor(A.color) : 'background:var(--accent);color:#fff';
+    var aL = A.link && A.linkLabel ? ldLinkHref(A.link) : null;
+    ann = '<div class="ld-ann" id="ld-ann" role="region" aria-label="Announcement" data-key="' + keyOf(A.text + '|' + (A.linkLabel || '')) + '"' + (dOk(A.from) ? ' data-vfrom="' + dOk(A.from) + '"' : '') + (dOk(A.until) ? ' data-vuntil="' + dOk(A.until) + '"' : '') + ' style="' + aCol + '">'
+      + '<div class="ld-ann-in"><span' + ldEd('ann|text') + '>' + h(A.text) + '</span>' + (aL ? '<a href="' + h(aL.href) + '"' + (aL.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(A.linkLabel) + '</a>' : '') + '</div>'
+      + (A.dismiss !== false ? '<button type="button" class="ld-ann-x" aria-label="Close the announcement"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' : '') + '</div>';
+  }
+  // The pop-up: once per visitor (until the chosen time has passed), after a delay, on scroll or on leaving.
+  var Pp = L.popup || {}, pop = '';
+  if (Pp.on && (Pp.heading || Pp.text)) {
+    var pNow = preview && LDSEL === 'popup', pT = Pp.target || (ldBtnTargets()[0] || [''])[0];
+    var pBtn = Pp.button && pT && !(/^(story|feedback)$/.test(pT) && L.story === false) ? '<p class="ld-pop-act"><a' + ldBtnA(Pp.btnSt, 'fill') + ldBtnHref(pT, Pp.url) + '>' + h(Pp.button) + '</a></p>' : '';
+    pop = '<div class="ld-pop' + (pNow ? ' show' : '') + '" id="ld-pop"' + (pNow ? '' : ' hidden') + ' data-key="' + keyOf((Pp.heading || '') + '|' + (Pp.text || '')) + '" data-trigger="' + h(Pp.trigger || 'time') + '" data-delay="' + Math.max(0, Math.min(120, Pp.delay != null ? +Pp.delay : 8)) + '" data-again="' + h(Pp.again || '30') + '" data-where="' + h(Pp.where || 'all') + '"'
+      + (dOk(Pp.from) ? ' data-vfrom="' + dOk(Pp.from) + '"' : '') + (dOk(Pp.until) ? ' data-vuntil="' + dOk(Pp.until) + '"' : '') + '><div class="ld-pop-bg" data-pop-x></div>'
+      + '<div class="ld-pop-box" role="dialog" aria-modal="true"' + (Pp.heading ? ' aria-labelledby="ld-pop-h"' : ' aria-label="Message"') + '><button type="button" class="ld-pop-x" data-pop-x aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+      + (Pp.image ? '<img class="ld-pop-img" src="' + h(Pp.image) + '" alt="' + h(Pp.imageAlt || '') + '"/>' : '')
+      + '<div class="ld-pop-in">' + (Pp.heading ? '<h2 id="ld-pop-h"' + ldEd('pop|heading') + '>' + h(Pp.heading) + '</h2>' : '') + (Pp.text ? '<div class="ld-body"' + ldEd('pop|text', 1) + '>' + ldFmt(Pp.text) + '</div>' : '') + pBtn + '</div></div></div>';
+  }
   var html = '<div id="landing" class="' + (dark ? 'ld-dark-hero' : '') + (L.headStyle === 'solid' ? ' ld-head-solid' : '') + '" style="' + headVars + '">'
-    + '<header class="ld-head' + (top ? ' lp-top' : '') + (top && L.logoShrink === false ? ' ns' : '') + (L.headMove === 'hide' || L.headMove === 'static' ? ' mv-' + L.headMove : '') + '" id="ld-head"><a class="ld-logo" href="#/">' + logo + '</a>'
+    + ann + '<header class="ld-head' + (top ? ' lp-top' : '') + (top && L.logoShrink === false ? ' ns' : '') + (L.headMove === 'hide' || L.headMove === 'static' ? ' mv-' + L.headMove : '') + '" id="ld-head"><a class="ld-logo" href="#/">' + logo + '</a>'
     + '<button class="ld-burger" id="ld-burger" aria-label="Menu" aria-expanded="false" aria-controls="ld-nav"><span></span><span></span><span></span></button>'
     + '<nav class="ld-nav" id="ld-nav" aria-label="Main">' + nav.join('') + '</nav></header>'
     + '<section class="ld-hero' + (dark ? ' has-bg' : '') + '"' + (bgImg ? ' style="--ld-ov:' + (H.overlay != null ? +H.overlay : 0.45) + '"' : '') + '>'
@@ -9462,7 +9495,7 @@ function buildLanding(preview) {
     + (H.note ? '<p class="ld-hero-note"' + ldEd('hero|note') + '>' + h(H.note) + '</p>' : '') + '</div>'
     + '<a class="ld-scroll" href="#ld-main" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="6 9 12 15 18 9"/></svg></a>'
     + (H.bg === 'map' && bgImg ? '<div class="ld-attr">© Mapbox © OpenStreetMap</div>' : '') + '</section>'
-    + '<main id="ld-main">' + L.blocks.map(ldBlockHTML).join('') + '</main>';
+    + '<main id="ld-main">' + ldBlocksHTML(L.blocks) + '</main>';
   // The home page is everything above; each other page follows, hidden until its address (#/slug) is opened.
   html = html.replace('<header class="ld-head"', '<header class="ld-head"').replace('<section class="ld-hero', '<div class="ld-page" id="pg-home"><section class="ld-hero') + '</div>'
     + pages.map(function(pg) {
@@ -9473,12 +9506,12 @@ function buildLanding(preview) {
             + '<section class="ld-ptop ld-post-top"><div class="ld-in"><div class="ld-narrow"><p class="ld-post-meta"><time datetime="' + h(pg.date || '') + '">' + h(ldDate(pg.date)) + '</time>' + (pg.tags ? ' · ' + h(pg.tags) : '') + (pg.author ? ' · ' + h(pg.author) : '') + (preview && pg.draft ? ' · <b>Draft: not published</b>' : '') + '</p>'
             + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.summary ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|summary', 1) + '>' + ldFmt(pg.summary) + '</div>' : '') + '</div>'
             + (pg.image ? '<img class="ld-post-img" src="' + h(pg.image) + '" alt="' + h(pg.imageAlt || '') + '"/>' : '') + '</div></section>'
-            + '<main>' + (pg.blocks || []).map(ldBlockHTML).join('') + '</main>'
+            + '<main>' + ldBlocksHTML(pg.blocks) + '</main>'
             + '<div class="ld-post-back"><div class="ld-in"><a href="#/' + (back ? h(ldPagePath(back)) : '') + '">' + lucideSVG('arrow-left', 16, 'currentColor') + h(back ? back.title : 'Home') + '</a></div></div></div>';
         }
         return '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden><section class="ld-ptop"><div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
           + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.intro ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|intro', 1) + '>' + ldFmt(pg.intro) + '</div>' : '') + '</div></section>'
-          + '<main>' + (pg.blocks || []).map(ldBlockHTML).join('') + '</main></div>';
+          + '<main>' + ldBlocksHTML(pg.blocks) + '</main></div>';
       }).join('')
     // Page not found: shown for an address the site doesn't have (404.html when published).
     + '<div class="ld-page" id="pg-404" data-title="' + h((L.nfTitle || 'Page not found') + ' · ' + (P.seoTitle || P.name || 'Consultation')) + '" hidden><section class="ld-ptop ld-nf"><div class="ld-in">'
@@ -9486,15 +9519,27 @@ function buildLanding(preview) {
       + '<p style="margin-top:30px"><a href="#/"' + ldBtnA(L.nfBtnSt, 'fill') + ' data-ctx="land|nfBtn">' + h(L.nfButton || 'Go to the home page') + '</a></p></div></section><div style="min-height:30vh"></div></div>'
     + (L.toTop ? '<button type="button"' + ldBtnA(L.toTopSt, 'fill', 'ld-totop' + (L.toTopPos === 'left' ? ' left' : '') + (L.toTopLabel ? ' lab' : '') + (_LD_PREVIEW ? ' show' : '')) + ' data-ctx="land|toTop" aria-label="Back to top">'
       + '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>' + (L.toTopLabel ? '<span>' + h(L.toTopLabel) + '</span>' : '') + '</button>' : '')
-    + '</div>';
+    + pop + '</div>';
   // The footer, on every page: about, contact, links, logos and the allto mark.
-  var links = String(L.footLinks || '').split('\n').map(function(x) { var q = x.split('|'); return q.length > 1 ? { t: q[0].trim(), u: q.slice(1).join('|').trim() } : null; }).filter(function(x) { return x && x.t && x.u; });
+  // Footer links: label | address, one per line; a line starting with # begins another column with that heading.
+  var fcols = [{ t: L.footLinksTitle || 'Links', items: [] }];
+  String(L.footLinks || '').split('\n').forEach(function(x) {
+    x = x.trim(); if (!x) return;
+    if (x.charAt(0) === '#') { fcols.push({ t: x.replace(/^#+\s*/, ''), items: [] }); return; }
+    var q = x.split('|'), c = fcols[fcols.length - 1];
+    if (q.length > 1 && q[0].trim() && q.slice(1).join('|').trim()) c.items.push({ t: q[0].trim(), u: q.slice(1).join('|').trim() });
+    else if (fcols.length > 1) c.items.push({ t: x });
+  });
+  var links = fcols[0].items, fA = function(x) { if (!x.u) return '<span>' + h(x.t) + '</span>'; var lk = /^\//.test(x.u) && !/^\/\//.test(x.u) ? ldLinkHref(x.u) : { href: x.u, ext: /^https?:/.test(x.u) }; return '<a href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.t) + '</a>'; };
+  var fExtra = fcols.slice(1).filter(function(c) { return c.t || c.items.length; });
   var logos = [L.footLogo1, L.footLogo2, L.footLogo3].filter(Boolean);
   var contact = [L.footEmail ? '<a href="mailto:' + h(L.footEmail) + '">' + h(L.footEmail) + '</a>' : '', L.footPhone ? '<a href="tel:' + h(String(L.footPhone).replace(/[^+\d]/g, '')) + '">' + h(L.footPhone) + '</a>' : '', L.footAddress ? '<span>' + h(L.footAddress).replace(/\n/g, '<br>') + '</span>' : ''].filter(Boolean);
-  var foot = '<footer class="ld-foot2"><div class="ld-foot-in">'
+  var fcn = (contact.length ? 1 : 0) + (links.length || pages.some(function(pg) { return !pg.post; }) ? 1 : 0) + fExtra.length;
+  var foot = '<footer class="ld-foot2"><div class="ld-foot-in' + (fcn > 3 ? ' many' : '') + '" style="--fcn:' + Math.max(1, fcn) + '">'
     + '<div class="ld-fc ld-fc-about"><div class="ld-foot-name">' + h(P.siteTitle || P.name || '') + '</div>' + ldFmt(L.footer || ((P.companyName && P.companyName !== 'Your Company' ? P.companyName : '') + (P.companyTagline && P.companyName !== 'Your Company' ? ' · ' + P.companyTagline : ''))) + '</div>'
     + (contact.length ? '<div class="ld-fc"><h4>Contact</h4>' + contact.join('') + '</div>' : '')
-    + (links.length || pages.some(function(pg) { return !pg.post; }) ? '<div class="ld-fc"><h4>Links</h4>' + pages.filter(function(pg) { return !pg.post; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; }).join('') + links.map(function(x) { return '<a href="' + h(x.u) + '"' + (/^https?:/.test(x.u) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.t) + '</a>'; }).join('') + '</div>' : '')
+    + (links.length || pages.some(function(pg) { return !pg.post; }) ? '<div class="ld-fc"><h4>' + h(fcols[0].t) + '</h4>' + pages.filter(function(pg) { return !pg.post; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; }).join('') + links.map(fA).join('') + '</div>' : '')
+    + fExtra.map(function(c) { return '<div class="ld-fc">' + (c.t ? '<h4>' + h(c.t) + '</h4>' : '') + c.items.map(fA).join('') + '</div>'; }).join('')
     + '</div><div class="ld-foot-bar">' + (logos.length ? '<div class="ld-foot-logos">' + logos.map(function(u) { return '<img src="' + h(u) + '" alt=""/>'; }).join('') + '</div>' : '<span></span>')
     + (L.madeWith !== false ? '<a class="ld-made"' + (L.madeWithUrl ? ' href="' + h(L.madeWithUrl) + '" target="_blank" rel="noopener"' : '') + ' aria-label="allto by Turley"><img src="' + LOGO_ON_DARK() + '" alt="allto"/><span>by Turley</span></a>' : '') + '</div></footer>';
   var css = ''
@@ -9527,8 +9572,8 @@ function buildLanding(preview) {
     + '.ld-hero.has-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,14,13,calc(var(--ld-ov) * .6)) 0%,rgba(15,14,13,var(--ld-ov)) 55%,rgba(15,14,13,calc(var(--ld-ov) + .25)) 100%)}'
     + '.ld-hero-in{position:relative;z-index:1;width:100%;max-width:1180px;margin:0 auto}.ld-hero-in>*{max-width:860px}'
     + '.ld-tag{display:inline-flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:20px}.ld-tag i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}.ld-tag span{opacity:.8}'
-    + '.ld-hero h1{font-size:clamp(40px,6.2vw,88px);font-weight:600;line-height:1.02;letter-spacing:-.02em;margin:0 0 22px}'
-    + '.ld-hero-text{font-size:clamp(16px,1.5vw,20px);line-height:1.6;max-width:620px;opacity:.9}.ld-hero-text p+p{margin-top:12px}'
+    + '.ld-hero h1{font-size:calc(clamp(40px,6.2vw,88px) * var(--hk,1));font-weight:600;line-height:1.02;letter-spacing:-.02em;margin:0 0 22px}'
+    + '.ld-hero-text{font-size:calc(clamp(16px,1.5vw,20px) * var(--tk,1));line-height:1.6;max-width:620px;opacity:.9}.ld-hero-text p+p{margin-top:12px}'
     + '.ld-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}'
     + '.ld-btn{display:inline-flex;align-items:center;justify-content:center;padding:16px 24px;border-radius:4px;background:var(--accent);color:#fff;text-decoration:none;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;border:1.5px solid var(--accent)}'
     + '.ld-btn:hover{filter:brightness(1.07)}.ld-btn-ghost{background:transparent;color:inherit;border-color:currentColor}'
@@ -9546,7 +9591,7 @@ function buildLanding(preview) {
     + '.ld-scr .ld-ms-text{align-items:stretch;padding-top:0;padding-bottom:0}.ld-scr .ld-ms-map{min-height:0}.ld-scr-pin{position:sticky;top:0;height:100vh}.ld-scr-pin .ld-map{position:absolute;inset:0;height:auto!important;margin:0;border-radius:0}'
     + '.ld-scr-intro{padding:var(--pt,96px) 0 0;min-height:40vh;display:flex;flex-direction:column;justify-content:flex-end}.ld-sstep{min-height:85vh;display:flex;align-items:center;padding:8vh 0}.ld-sstep-in{opacity:.28;transition:opacity .5s var(--ease),transform .5s var(--ease);transform:translateY(10px)}.ld-sstep.on .ld-sstep-in{opacity:1;transform:none}.ld-scr-end{padding:0 0 var(--pb,96px)}'
     + '@media(max-width:900px){.ld-scr .ld-ms-map{position:sticky;top:0;z-index:2;height:55vh;min-height:0;background:var(--mid,#ddd)}.ld-scr-pin{height:55vh}.ld-scr .ld-ms-text{position:relative;z-index:1;padding:0 16px}.ld-scr-intro{min-height:0;padding:40px 4px 8px}.ld-sstep{min-height:70vh;align-items:flex-end;padding:0 0 12vh}.ld-sstep-in{width:100%;background:var(--bg,#fff);color:var(--ink,#111);padding:20px 22px;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.18);opacity:1;transform:none}.ld-scr-end{padding:0 4px 48px}}'
-    + '.ld-steps{margin-top:28px}.ld-step-tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.65;margin-bottom:10px}.ld-step h3{font-family:var(--f-head);font-weight:var(--head-w,600);font-size:clamp(20px,1.9vw,26px);line-height:1.2;margin:0 0 12px}'
+    + '.ld-steps{margin-top:28px}.ld-step-tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.65;margin-bottom:10px}.ld-step h3{font-family:var(--f-head);font-weight:var(--head-w,600);font-size:calc(clamp(20px,1.9vw,26px) * var(--hk,1));line-height:1.2;margin:0 0 12px}'
     + '.ld-step-body{font-size:16px;line-height:1.7;opacity:.85}.ld-step-body p+p{margin-top:12px}.ld-step-body img{max-width:100%;height:auto}.ld-step{animation:ldStep .45s var(--ease)}@keyframes ldStep{from{opacity:0;transform:translateY(8px)}}'
     + '.ld-steps-bar{display:flex;align-items:center;gap:12px;margin-top:26px}.ld-steps-bar>button{width:40px;height:40px;border-radius:50%;border:1.5px solid currentColor;background:none;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.85}'
     + '.ld-steps-bar>button:disabled{opacity:.25;cursor:default}.ld-steps-dots{display:flex;gap:6px}.ld-steps-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:currentColor;opacity:.25;cursor:pointer}.ld-steps-dots button.on{opacity:1;background:var(--accent)}'
@@ -9556,8 +9601,8 @@ function buildLanding(preview) {
     + '.ld-lt-logo img{display:block;max-width:100%;width:auto;height:auto;object-fit:contain}.ld-lt-text>h2{margin-top:0}.ld-lt-ph{height:120px;display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.6}'
     + '@media(max-width:900px){.ld-lt,.ld-lt.right{grid-template-columns:1fr;gap:28px}.ld-lt.right .ld-lt-logo{order:0}.ld-lt-logo img{max-height:min(90px,var(--lth,90px))!important}}'
     + '.ld-narrow{max-width:760px}'
-    + '.ld-block h2{font-size:clamp(28px,3.2vw,46px);font-weight:600;line-height:1.08;letter-spacing:-.015em;margin:0 0 22px}'
-    + '.ld-body{font-size:17px;line-height:1.75;color:inherit;opacity:.88}.ld-body p+p{margin-top:16px}.ld-body>*+*{margin-top:16px}'
+    + '.ld-block h2{font-size:calc(clamp(28px,3.2vw,46px) * var(--hk,1));font-weight:600;line-height:1.08;letter-spacing:-.015em;margin:0 0 22px}'
+    + '.ld-body{font-size:calc(17px * var(--tk,1));line-height:1.75;color:inherit;opacity:.88}.ld-body p+p{margin-top:16px}.ld-body>*+*{margin-top:16px}'
     + '.ld-rt{font-family:var(--f-head);font-weight:var(--head-w,600);line-height:1.15;letter-spacing:-.01em;margin:1.3em 0 .45em;color:inherit}.ld-rt:first-child{margin-top:0}*+.ld-rt{margin-top:1.3em!important}'
     + '.ld-rt1{font-size:clamp(30px,3.4vw,46px);letter-spacing:-.02em}.ld-rt2{font-size:clamp(24px,2.5vw,32px)}.ld-rt3{font-size:clamp(19px,1.7vw,23px)}.ld-rt4{font-size:17px;letter-spacing:0}'
     + '.ld-lead{font-size:1.24em;line-height:1.55}.ld-small{font-size:.82em;line-height:1.6;opacity:.82}.ld-ul,[data-ed] ul,[data-ed] ol,.ld-body ul,.ld-body ol{margin:0;padding-left:1.3em}.ld-ul li+li,.ld-body li+li{margin-top:6px}.ld-ul li::marker,.ld-body li::marker{color:var(--accent)}'
@@ -9586,7 +9631,7 @@ function buildLanding(preview) {
     + '.ld-logos{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px 56px;margin-top:32px}.ld-logos img{height:var(--lgh,48px);width:auto;max-width:200px;object-fit:contain;display:block;filter:grayscale(1);opacity:.75;transition:filter .2s,opacity .2s}.ld-logos.col img,.ld-logos a:hover img{filter:none;opacity:1}'
     + '.ld-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:24px}.ld-btns.c{justify-content:center}.ld-b-buttons .ld-narrow+.ld-btns{margin-top:28px}'
     + '.ld-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin-top:36px;align-items:stretch}.ld-plan{border:1px solid rgba(127,127,127,.35);border-radius:var(--rad,6px);padding:28px;display:flex;flex-direction:column;gap:14px}.ld-plan.hi{border:2px solid var(--accent);box-shadow:0 12px 32px rgba(0,0,0,.08)}'
-    + '.ld-plan h3{margin:0;font-size:20px}.ld-plan-m{margin:0;font-size:26px;font-weight:600}.ld-plan ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;flex:1}.ld-plan li{padding-left:24px;position:relative;line-height:1.5}.ld-plan li::before{content:"";position:absolute;left:2px;top:7px;width:10px;height:6px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}.ld-plan .ld-btn{align-self:flex-start}'
+    + '.ld-plan h3{margin:0;font-size:calc(20px * var(--hk,1))}.ld-plan-m{margin:0;font-size:26px;font-weight:600}.ld-plan ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;flex:1}.ld-plan li{padding-left:24px;position:relative;line-height:1.5}.ld-plan li::before{content:"";position:absolute;left:2px;top:7px;width:10px;height:6px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}.ld-plan .ld-btn{align-self:flex-start}'
     + '.ld-embed{margin-top:28px}.ld-embed iframe{display:block;width:100%;border:0;border-radius:var(--rad,4px);background:#fff}.ld-embed-c{width:100%}'
     + '@media(max-width:900px){.ld-post-back{padding:8px 20px 56px}}'
     + '.ld-reg-go{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:22px}.ld-reg-go .ld-btn{border:0;cursor:pointer;font:inherit}.ld-reg-st{font-size:14px;margin:0}.ld-reg-st.bad{color:#c0392b}.ld-reg.done .ld-reg-row,.ld-reg.done fieldset,.ld-reg.done .ld-reg-c,.ld-reg.done .ld-btn{display:none}.ld-reg.done .ld-reg-st{font-size:17px;font-weight:600}'
@@ -9599,11 +9644,11 @@ function buildLanding(preview) {
     + '.ld-fact b{display:block;font-size:clamp(34px,3.6vw,54px);font-weight:600;line-height:1;letter-spacing:-.02em}.ld-fact span{display:block;margin-top:10px;font-size:14px;opacity:.75}'
     + '.ld-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:40px}.ld-card{background:#fff;border:1px solid var(--mid);border-radius:6px;padding:28px 26px}'
     + '.t-white .ld-card{background:var(--paper)}.t-dark .ld-card{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}.t-accent .ld-card{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}'
-    + '.ld-card h3{font-size:19px;font-weight:600;margin:0 0 10px}.ld-card p{font-size:15px;line-height:1.65;opacity:.85}'
+    + '.ld-card h3{font-size:calc(19px * var(--hk,1));font-weight:600;margin:0 0 10px}.ld-card p{font-size:15px;line-height:1.65;opacity:.85}'
     + '.ld-tl{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0}'
     + '.ld-tl li{position:relative;padding:30px 28px 0 0;border-top:1.5px solid currentColor}.ld-tl li::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--paper)}'
     + '.t-white .ld-tl li::before{box-shadow:0 0 0 4px #fff}.t-dark .ld-tl li::before{box-shadow:0 0 0 4px #0f0e0d}.t-accent .ld-tl li::before{background:#fff;box-shadow:0 0 0 4px var(--accent)}'
-    + '.ld-tl small{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.7;margin-bottom:8px}.ld-tl h3{font-size:18px;font-weight:600;margin:0 0 8px}.ld-tl p{font-size:14.5px;line-height:1.6;opacity:.8}'
+    + '.ld-tl small{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.7;margin-bottom:8px}.ld-tl h3{font-size:calc(18px * var(--hk,1));font-weight:600;margin:0 0 8px}.ld-tl p{font-size:14.5px;line-height:1.6;opacity:.8}'
     + '.ld-quote blockquote{margin:0;font-size:clamp(24px,2.6vw,38px);line-height:1.3;font-weight:500;letter-spacing:-.01em}.ld-quote blockquote::before{content:"“";display:block;font-size:80px;line-height:.6;color:var(--accent);margin-bottom:12px}'
     + '.t-accent .ld-quote blockquote::before{color:#fff}.ld-quote cite{display:block;margin-top:22px;font-style:normal;font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.7}'
     + '.ld-cta{display:flex;align-items:center;justify-content:space-between;gap:40px;flex-wrap:wrap}.ld-cta h2{margin-bottom:12px}.t-accent .ld-btn{background:#fff;color:var(--accent);border-color:#fff}'
@@ -9616,23 +9661,23 @@ function buildLanding(preview) {
     + '.ld-cards.s-icon{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px}'
     + '.ld-ic-card{display:flex;flex-direction:column;min-height:340px;padding:30px 30px 28px;border-radius:var(--radius,8px);background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.08);transition:transform .5s cubic-bezier(.22,.8,.24,1),box-shadow .5s cubic-bezier(.22,.8,.24,1)}'
     + '.ld-ic-card.outline{background:transparent;border:1.5px solid currentColor;box-shadow:none}.ld-cw:hover .ld-ic-card{transform:translate3d(0,-6px,0);box-shadow:0 22px 44px rgba(0,0,0,.13)}.ld-cw:hover .ld-ic-card.outline{box-shadow:none}'
-    + '.ld-ic{margin-bottom:auto;padding-bottom:40px}.ld-ic-card h3{font-size:24px;line-height:1.2;font-weight:600;margin:0}.ld-cm{margin-top:18px;font-size:12px;letter-spacing:.04em;opacity:.8}'
+    + '.ld-ic{margin-bottom:auto;padding-bottom:40px}.ld-ic-card h3{font-size:calc(24px * var(--hk,1));line-height:1.2;font-weight:600;margin:0}.ld-cm{margin-top:18px;font-size:12px;letter-spacing:.04em;opacity:.8}'
     + '.ld-cards.s-fan{display:flex;justify-content:center;align-items:flex-end;gap:0;padding:30px 0 40px;margin-top:30px}'
     + '.ld-cw-fan{flex:none;width:230px;height:310px;margin:0 -28px;transform:translate3d(0,var(--y),0) rotate(var(--r));transform-origin:50% 120%}.ld-cw-fan:hover{z-index:50!important}'
     + '.ld-fan-card{border-radius:calc(var(--radius,8px) + 8px);padding:18px;display:flex;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.16);transform-origin:50% 120%;transition:transform .6s cubic-bezier(.22,.8,.24,1),box-shadow .6s cubic-bezier(.22,.8,.24,1)}'
     + '.ld-cw-fan:hover .ld-fan-card{transform:translate3d(0,-28px,0) rotate(calc(var(--r) * -1));box-shadow:0 26px 56px rgba(0,0,0,.24)}'
     + '.ld-fan-img,.ld-fan-art{flex:1;border-radius:calc(var(--radius,8px) + 2px);overflow:hidden;display:flex;align-items:center;justify-content:center;opacity:.95}.ld-fan-img img{width:100%;height:100%;object-fit:cover;display:block}'
-    + '.ld-fan-card h3{font-family:var(--f-head);font-size:22px;line-height:1.08;font-weight:500;margin:16px 4px 4px}'
+    + '.ld-fan-card h3{font-family:var(--f-head);font-size:calc(22px * var(--hk,1));line-height:1.08;font-weight:500;margin:16px 4px 4px}'
     + '.ld-cards.s-panel{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}'
     + '.ld-pn-card{display:flex;flex-direction:column;clip-path:polygon(64px 0,100% 0,100% calc(100% - 64px),calc(100% - 96px) 100%,0 100%,0 64px);border-radius:var(--radius,8px);overflow:hidden;transition:transform .5s cubic-bezier(.22,.8,.24,1)}.ld-cw:hover .ld-pn-card{transform:translate3d(0,-6px,0)}.ld-pn-img img{transition:transform .8s cubic-bezier(.22,.8,.24,1)}.ld-cw:hover .ld-pn-img img{transform:scale(1.04)}'
     + '.ld-pn-img{aspect-ratio:1/1}.ld-pn-img img{width:100%;height:100%;object-fit:cover;display:block}'
-    + '.ld-pn-body{padding:28px 30px 70px;min-height:170px}.ld-pn-body h3{font-size:22px;line-height:1.25;font-weight:400;margin:0 0 18px}.ld-pn-btn{display:inline-block;border:1.5px solid currentColor;border-radius:4px;padding:8px 14px;font-size:12px;font-weight:600}'
+    + '.ld-pn-body{padding:28px 30px 70px;min-height:170px}.ld-pn-body h3{font-size:calc(22px * var(--hk,1));line-height:1.25;font-weight:400;margin:0 0 18px}.ld-pn-btn{display:inline-block;border:1.5px solid currentColor;border-radius:4px;padding:8px 14px;font-size:12px;font-weight:600}'
     + '.ld-cards.s-photo{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px}'
     + '.ld-ph-media{position:relative;margin-bottom:18px}.ld-ph-img{aspect-ratio:5/4;border-radius:calc(var(--radius,8px) + 8px);overflow:hidden;transform:translateZ(0)}.ld-ph-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.22,.8,.24,1)}'
     + '.ld-cw:hover .ld-ph-img img{transform:scale(1.05)}'
     + '.ld-ph-btn{position:absolute;right:-2px;bottom:-2px;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px var(--paper);transition:transform .5s cubic-bezier(.22,.8,.24,1)}.ld-cw:hover .ld-ph-btn{transform:rotate(45deg)}'
     + '.t-white .ld-ph-btn{box-shadow:0 0 0 10px #fff}.t-dark .ld-ph-btn{box-shadow:0 0 0 10px var(--dark,#0f0e0d)}.t-accent .ld-ph-btn{box-shadow:0 0 0 10px var(--accent)}'
-    + '.ld-ph-card h3{font-size:24px;font-weight:500;margin:0 0 8px}.ld-ph-card .ld-cb p{font-size:14.5px;line-height:1.6;opacity:.75}.ld-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.ld-tags span{font-size:11px;font-weight:600;padding:4px 8px;border-radius:4px}'
+    + '.ld-ph-card h3{font-size:calc(24px * var(--hk,1));font-weight:500;margin:0 0 8px}.ld-ph-card .ld-cb p{font-size:14.5px;line-height:1.6;opacity:.75}.ld-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.ld-tags span{font-size:11px;font-weight:600;padding:4px 8px;border-radius:4px}'
     + '.ld-ph{background:linear-gradient(135deg,rgba(127,127,127,.18),rgba(127,127,127,.08))}'
     + '@media(max-width:900px){.ld-cards.s-fan{flex-wrap:wrap;gap:14px;padding:0}.ld-cw-fan{margin:0;width:calc(50% - 7px);height:240px;transform:none}.ld-cw-fan:hover .ld-fan-card{transform:translate3d(0,-6px,0)}.ld-pn-card{clip-path:polygon(40px 0,100% 0,100% calc(100% - 40px),calc(100% - 60px) 100%,0 100%,0 40px)}}'
     + '@media(max-width:900px){.ld-head{padding:0 20px;height:min(var(--hh,64px),88px);min-height:64px}.ld-burger{display:flex}.ld-logo img{max-height:min(56px,calc(var(--hh,64px) - 16px))}'
@@ -9645,7 +9690,7 @@ function buildLanding(preview) {
     // pages, header options, footer, and the newer blocks
     + '.ld-logo-sep{width:1px;align-self:stretch;margin:4px 14px;background:currentColor;opacity:.3}'
     + '.ld-head-solid .ld-head,html.ld-on-page .ld-head{background:var(--paper);color:var(--ink);box-shadow:0 1px 0 var(--mid)}.ld-head-solid .ld-logo img,html.ld-on-page .ld-logo img{filter:none!important}'
-    + '.ld-ptop{padding:max(170px,calc(var(--lh,76px) + 94px)) 48px 40px}.ld-ptop h1{font-size:clamp(36px,5vw,68px);font-weight:600;line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;max-width:900px}.ld-ptop-text{font-size:clamp(16px,1.4vw,19px);line-height:1.65;max-width:700px;opacity:.85}.ld-ptop-text p+p{margin-top:12px}'
+    + '.ld-ptop{padding:max(170px,calc(var(--lh,76px) + 94px)) 48px 40px}.ld-ptop h1{font-size:calc(clamp(36px,5vw,68px) * var(--hk,1));font-weight:600;line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;max-width:900px}.ld-ptop-text{font-size:calc(clamp(16px,1.4vw,19px) * var(--tk,1));line-height:1.65;max-width:700px;opacity:.85}.ld-ptop-text p+p{margin-top:12px}'
     + '.ld-map{position:relative;width:100%;border-radius:6px;overflow:hidden;background:var(--mid);margin-top:28px}.ld-it .ld-map{margin-top:0}.ld-map-st{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
     + '.ld-map-note{position:absolute;left:12px;bottom:12px;background:rgba(15,14,13,.78);color:#fff;font-size:11px;padding:6px 10px;border-radius:4px}.ld-map-foot{margin-top:18px}.ld-map-btn{margin-top:22px}.ld-map-foot .ld-map-btn{margin-top:0}'
     + '.ld-faq{margin-top:30px;border-top:1px solid currentColor}.ld-faq details{border-bottom:1px solid rgba(127,127,127,.35)}'
@@ -9658,7 +9703,7 @@ function buildLanding(preview) {
     + '.ld-lightbox{position:fixed;inset:0;z-index:300;background:rgba(15,14,13,.92);display:flex;align-items:center;justify-content:center;padding:40px;cursor:zoom-out}.ld-lightbox img{max-width:100%;max-height:100%;border-radius:4px}'
     + '.ld-video{position:relative;aspect-ratio:16/9;margin-top:28px;border-radius:6px;overflow:hidden;background:#000}.ld-video iframe,.ld-video video{position:absolute;inset:0;width:100%;height:100%;border:0}.ld-cap{font-size:13px;opacity:.7;margin-top:10px}'
     + '.ld-ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:30px}.ld-ev-c{padding:24px;border-radius:6px;background:#fff;border:1px solid var(--mid);color:var(--ink);border-top:3px solid var(--accent)}'
-    + '.ld-ev-c small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:8px}.ld-ev-c h3{font-size:20px;font-weight:600;margin:0 0 10px}.ld-ev-c p{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.8}'
+    + '.ld-ev-c small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:8px}.ld-ev-c h3{font-size:calc(20px * var(--hk,1));font-weight:600;margin:0 0 10px}.ld-ev-c p{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.8}'
     + '.ld-ev-cal{display:inline-block;margin-top:14px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-decoration:none}'
     + '.ld-people{margin-top:30px}' + KC_CSS
     // full-width split: the image fills its half; the text lines up with the site's 1180px column
@@ -9666,7 +9711,7 @@ function buildLanding(preview) {
     + '.ld-split-text{display:flex;align-items:center;padding:var(--pt,112px) 64px var(--pb,112px) max(48px,calc(50vw - 590px))}.ld-split.left .ld-split-text{order:2;padding:var(--pt,112px) max(48px,calc(50vw - 590px)) var(--pb,112px) 64px}'
     + '.ld-split-in{max-width:560px}.ld-split-btn{margin-top:30px}.ld-split-img{position:relative;min-height:320px;background:var(--mid)}.ld-split-img img,.ld-split-img a{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.ld-split-img .ld-it-ph{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}'
     + '.ld-zoom{cursor:zoom-in;display:block}.ld-img-cap{font-size:13px;opacity:.75;margin-top:10px}'
-    + '.ld-plain-card{padding:6px 4px}.ld-plain-ic{margin-bottom:18px}.ld-plain-ic svg,.ld-plain-ic img{width:64px;height:64px}.ld-plain-card h3{font-size:18px;font-weight:600;margin:0 0 8px}.ld-plain-card .ld-cb p{font-size:15px;line-height:1.65;opacity:.8}'
+    + '.ld-plain-card{padding:6px 4px}.ld-plain-ic{margin-bottom:18px}.ld-plain-ic svg,.ld-plain-ic img{width:64px;height:64px}.ld-plain-card h3{font-size:calc(18px * var(--hk,1));font-weight:600;margin:0 0 8px}.ld-plain-card .ld-cb p{font-size:15px;line-height:1.65;opacity:.8}'
     + '.ld-cards.s-plain{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 48px}'
     + '.ld-hero-note{margin-top:22px;font-size:12px;opacity:.8}video.ld-hero-bg{object-fit:cover}'
     // animations (classes added by the page's script, so without it everything simply shows)
@@ -9684,6 +9729,38 @@ function buildLanding(preview) {
     + '.ld-foot-logos{display:flex;align-items:center;gap:28px}.ld-foot-logos img{height:34px;width:auto;filter:brightness(0) invert(1);opacity:.85}'
     + '.ld-made{display:inline-flex;align-items:center;gap:7px;color:#d9d5cd;font-size:14px;font-weight:500;letter-spacing:0;text-decoration:none;line-height:1}.ld-made img{height:20px;width:auto;display:block}.ld-made span{position:relative;top:2px}'
     + 'html.ld-no-story #shell{display:none!important}'
+    // Columns: blocks given a width sit side by side in a 12-part grid; they stack on phones.
+    + '.ld-cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));max-width:1276px;margin:0 auto;padding:0 24px}.ld-cols>.ld-block{padding-left:24px;padding-right:24px;min-width:0}'
+    + '.ld-cols>.ld-block .ld-in,.ld-cols>.ld-block .ld-narrow{max-width:none}.ld-cols>.ld-drop{grid-column:1/-1}'
+    // Section backgrounds: a picture or a looping video behind the words, darkened (or lightened) to keep them readable.
+    + '.ld-block.t-media{position:relative;isolation:isolate}.ld-bg-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}.ld-bg-ov{position:absolute;inset:0;z-index:-1;pointer-events:none}'
+    + '@media(prefers-reduced-motion:reduce){video.ld-bg-media{display:none}}'
+    // Drop-down menus: open on hover or focus on larger screens, or with the arrow; listed under their page on phones.
+    + '.ld-dd{position:relative;display:flex;align-items:center;gap:2px}.ld-dd-b{background:none;border:0;color:inherit;padding:4px;margin:0;cursor:pointer;display:flex;opacity:.85}.ld-dd-b svg{transition:transform .2s}'
+    + '.ld-dd-m{position:absolute;top:100%;left:-20px;min-width:230px;padding:10px 0;margin-top:12px;background:var(--paper);color:var(--ink);border-radius:var(--radius,0);box-shadow:0 14px 40px rgba(0,0,0,.16);opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .18s,transform .18s,visibility 0s .18s;z-index:5}'
+    + '.ld-dd-m::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px}'
+    + '.ld-dd-r .ld-dd-m{left:auto;right:-20px}'
+    + '.ld-dd:hover .ld-dd-m,.ld-dd:focus-within .ld-dd-m,.ld-dd.open .ld-dd-m{opacity:1;visibility:visible;transform:none;transition:opacity .18s,transform .18s}.ld-dd:hover .ld-dd-b svg,.ld-dd.open .ld-dd-b svg{transform:rotate(180deg)}'
+    + '.ld-nav .ld-dd-m a{display:block;padding:10px 20px;font-size:14px;letter-spacing:0;text-transform:none;font-weight:500;white-space:nowrap}.ld-nav .ld-dd-m a:hover{background:rgba(127,127,127,.09)}'
+    // The announcement bar above the header; the fixed header sits below it until it scrolls away.
+    + '.ld-ann{position:relative;z-index:61;display:flex;align-items:center;justify-content:center;padding:10px 56px;font-size:14px;line-height:1.45;text-align:center}.ld-ann[hidden]{display:none}'
+    + '.ld-ann-in a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;margin-left:10px;white-space:nowrap}'
+    + '.ld-ann-x{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:none;color:inherit;cursor:pointer;opacity:.8;display:flex;align-items:center;justify-content:center}.ld-ann-x:hover{opacity:1}'
+    + '.ld-head{top:var(--htop,0px)}.ld-head.mv-static{top:var(--ah,0px)}'
+    // The page snaps to the top of the bar, not the hero below it.
+    + '.ld-ann{scroll-snap-align:start}#landing:has(> .ld-ann:not([hidden]):not(.ld-vis-off)) .ld-hero{scroll-snap-align:none}'
+    // The pop-up.
+    + '.ld-pop{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .25s}.ld-pop.show{opacity:1}.ld-pop[hidden]{display:none}'
+    + '.ld-pop-bg{position:absolute;inset:0;background:rgba(15,14,13,.55)}'
+    + '.ld-pop-box{position:relative;width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--paper);color:var(--ink);border-radius:var(--radius,0);box-shadow:0 24px 60px rgba(0,0,0,.3);transform:translateY(14px);transition:transform .3s var(--ease)}.ld-pop.show .ld-pop-box{transform:none}'
+    + '.ld-pop-img{display:block;width:100%;max-height:260px;object-fit:cover}.ld-pop-in{padding:36px 36px 32px}.ld-pop-act{margin-top:24px}'
+    + '.ld-pop-in h2{font-family:var(--f-head);font-weight:var(--head-w,600);font-size:calc(clamp(24px,2.4vw,32px) * var(--hk,1));line-height:1.15;margin:0 0 14px;padding-right:30px}'
+    + '.ld-pop-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#0f0e0d;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}'
+    // Footer columns: about, then contact, links and any extra columns.
+    + '.ld-foot-in{grid-template-columns:minmax(0,1.4fr) repeat(var(--fcn,2),minmax(0,1fr))}@media(max-width:1100px){.ld-foot-in.many{grid-template-columns:repeat(3,minmax(0,1fr))}}'
+    + '@media(max-width:900px){.ld-cols{display:block;padding:0}.ld-cols>.ld-block{padding-left:20px;padding-right:20px}'
+    + '.ld-dd{display:block}.ld-dd>a{display:block}.ld-dd-b{display:none}.ld-dd-m{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;background:none;padding:0 0 0 16px;margin:0;min-width:0;border-radius:0}.ld-dd-m::before{display:none}.ld-nav .ld-dd-m a{padding:12px 0;font-size:13px}'
+    + '.ld-ann{padding:9px 48px 9px 20px;font-size:13px;text-align:left;justify-content:flex-start}.ld-nav{top:calc(var(--htop,0px) + 64px)}.ld-pop-in{padding:28px 24px 24px}}'
     + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}';
   // Runtime: header state, mobile menu, story hand-off. Runs after the narrative's script in the export.
   var js = function(PREVIEW, FBS, PAGES, STORY, START, SP) {
@@ -10022,10 +10099,17 @@ function buildLanding(preview) {
     var se = document.scrollingElement || document.documentElement;
     var inStory = false;
     var lastY = se.scrollTop, toTop = document.querySelector('.ld-totop');
+    // The announcement bar: the header sits under it until it scrolls away; closing it is remembered.
+    var ann = document.getElementById('ld-ann'), annH = 0, landEl = document.getElementById('landing');
+    var annKey = ann ? 'ld-ann:' + ann.getAttribute('data-key') : '';
+    try { if (ann && !PREVIEW && localStorage.getItem(annKey)) ann.hidden = true; } catch (e) {}
+    var annM = function() { annH = ann && !ann.hidden && ann.offsetParent !== null ? ann.offsetHeight : 0; if (landEl) landEl.style.setProperty('--ah', annH + 'px'); };
+    if (ann) { var annX = ann.querySelector('.ld-ann-x'); if (annX) annX.addEventListener('click', function() { ann.hidden = true; try { if (!PREVIEW) localStorage.setItem(annKey, '1'); } catch (e) {} check(); }); }
     if (toTop && !PREVIEW) toTop.addEventListener('click', function() { se.scrollTo({ top: 0, behavior: 'smooth' }); });
     var check = function() {
       // On another page, or with no map story, the story isn't there to scroll into.
       var sh = curPage !== SP || !STORY ? null : shell, y = se.scrollTop;
+      if (ann) { annM(); if (landEl) landEl.style.setProperty('--htop', Math.max(0, annH - y) + 'px'); }
       if (head && head.classList.contains('mv-hide')) {
         var open = menu && menu.classList.contains('open');
         if (y < 80 || open || y < lastY - 6) head.classList.remove('hid'); else if (y > lastY + 6) head.classList.add('hid');
@@ -10040,6 +10124,62 @@ function buildLanding(preview) {
     window.addEventListener('scroll', check, { passive: true }); window.addEventListener('resize', check); check();
     if (PREVIEW) showPage(START, true); else { window.addEventListener('hashchange', route); if (CLEAN) window.addEventListener('popstate', route); route(); }
     if (burger) burger.onclick = function() { var o = menu.classList.toggle('open'); burger.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+    // Drop-down menus: hover or focus opens them on larger screens; the arrow opens one by tap or keyboard.
+    var ddClose = function(x) { x.classList.remove('open'); var bb = x.querySelector('.ld-dd-b'); if (bb) bb.setAttribute('aria-expanded', 'false'); };
+    document.querySelectorAll('.ld-dd').forEach(function(dd) {
+      var b = dd.querySelector('.ld-dd-b'), m = dd.querySelector('.ld-dd-m');
+      // Near the right edge, the menu lines up with the page's right-hand side instead.
+      var side = function() { if (m) dd.classList.toggle('ld-dd-r', dd.getBoundingClientRect().left + Math.max(250, m.offsetWidth) > innerWidth - 16); };
+      dd.addEventListener('mouseenter', side); dd.addEventListener('focusin', side); side();
+      if (b) b.addEventListener('click', function(e) { e.stopPropagation(); var o = !dd.classList.contains('open'); document.querySelectorAll('.ld-dd.open').forEach(ddClose); dd.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+      dd.querySelectorAll('.ld-dd-m a').forEach(function(a) { a.addEventListener('click', function() { ddClose(dd); setTimeout(function() { var f = document.activeElement; if (f && dd.contains(f) && f.blur) f.blur(); }, 0); }); });
+    });
+    document.addEventListener('click', function(e) { if (!(e.target.closest && e.target.closest('.ld-dd'))) document.querySelectorAll('.ld-dd.open').forEach(ddClose); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') document.querySelectorAll('.ld-dd.open').forEach(function(x) { ddClose(x); var bb = x.querySelector('.ld-dd-b'); if (bb) bb.focus(); }); });
+    // The pop-up: shown once (until the chosen time has passed) after a delay, on scrolling down, or on going to leave.
+    var pop = document.getElementById('ld-pop');
+    if (pop) {
+      var pk = 'ld-pop:' + pop.getAttribute('data-key'), again = pop.getAttribute('data-again') || '30', popLast = null, popDone = false;
+      var popSeen = function() {
+        try {
+          if (again === 'session') return !!sessionStorage.getItem(pk);
+          var t = +localStorage.getItem(pk); if (!t) return false;
+          return again === 'never' || Date.now() - t < (+again || 30) * 864e5;
+        } catch (e) { return false; }
+      };
+      var popClose = function() {
+        if (pop.hidden) return;
+        pop.classList.remove('show'); setTimeout(function() { pop.hidden = true; }, 260);
+        if (!PREVIEW) { try { if (again === 'session') sessionStorage.setItem(pk, '1'); else localStorage.setItem(pk, String(Date.now())); } catch (e) {} }
+        if (popLast && popLast.focus) try { popLast.focus(); } catch (e) {}
+      };
+      var popShow = function() {
+        if (popDone || popSeen() || document.body.classList.contains('in-story') || pop.classList.contains('ld-vis-off')) return;
+        if (pop.getAttribute('data-where') === 'home' && curPage) return;
+        popDone = true; popLast = document.activeElement; pop.hidden = false;
+        requestAnimationFrame(function() { pop.classList.add('show'); var c = pop.querySelector('.ld-pop-x'); if (c) c.focus(); });
+      };
+      pop.querySelectorAll('[data-pop-x], .ld-pop-act a').forEach(function(x) { x.addEventListener('click', popClose); });
+      document.addEventListener('keydown', function(e) {
+        if (pop.hidden) return;
+        if (e.key === 'Escape') { popClose(); return; }
+        if (e.key !== 'Tab') return;
+        // Keep the keyboard inside the pop-up while it's open.
+        var f = [].slice.call(pop.querySelectorAll('a[href],button,input,select,textarea')).filter(function(x) { return x.offsetParent !== null; });
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      });
+      if (!PREVIEW) {
+        var trig = pop.getAttribute('data-trigger');
+        if (trig === 'scroll') window.addEventListener('scroll', function() { if (se.scrollTop > Math.max(300, (se.scrollHeight - innerHeight) * 0.4)) popShow(); }, { passive: true });
+        else if (trig === 'exit') {
+          document.addEventListener('mouseout', function(e) { if (!e.relatedTarget && e.clientY < 12) popShow(); });
+          // Phones have no pointer leaving the page: show it after a while instead.
+          if (window.matchMedia && matchMedia('(hover: none)').matches) setTimeout(popShow, 30000);
+        } else setTimeout(popShow, (+pop.getAttribute('data-delay') || 0) * 1000);
+      }
+    }
     var goStory = function(scene) {
       if (menu) menu.classList.remove('open');
       if (PREVIEW || !shell) return;
@@ -10358,6 +10498,8 @@ function ldSiteCheck(quick) {
       if (b.type === 'cta' && !b.button) add('tip', w + ': a call to action with no button.', pid, b.id);
       if (b.showUntil && b.showUntil < today) add('tip', w + ': its show-until date has passed, so it’s hidden.', pid, b.id);
       if (b.showFrom && b.showUntil && b.showFrom > b.showUntil) add('fix', w + ': shows from a date after its show-until date, so it never appears.', pid, b.id);
+      if ((b.tone === 'image' && !b.bgImage) || (b.tone === 'video' && !b.bgVideo && !b.bgImage)) add('fix', w + ': choose its background ' + (b.tone === 'video' ? 'video' : 'picture') + '.', pid, b.id);
+      if (b.tone === 'video' && b.bgVideo && !/^https?:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(b.bgVideo)) add('tip', w + ': the background video should be a link straight to an MP4 or WebM file.', pid, b.id);
       if (b.tone === 'custom' && b.btnSt && b.btnSt.color && String(b.btnSt.color).toLowerCase() === String(b.toneColor || '').toLowerCase()) add('fix', w + ': the button is the same colour as the background.', pid, b.id);
     });
   });
@@ -10727,10 +10869,47 @@ function ldBtnHTML(b) {
   if (!url && !pg && ldEnsure().story === false) return '';
   return '<a' + ldBtnA(b.btnSt, 'fill') + ldBtnHref(t, b.url) + ldEd('block|' + b.id + '|button') + '>' + h(b.button) + '</a>';
 }
+/** Column widths, in twelfths; blocks given one sit side by side until a row is full. */
+var LD_COLW = { '1/2': 6, '1/3': 4, '2/3': 8, '1/4': 3, '3/4': 9 }, _LD_COL = 0;
+/** Whether a block can sit in a column: not the ones that run edge to edge. */
+function ldColOk(b) { return b.type !== 'split' && !(b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '')); }
+/** A list of blocks, with consecutive column blocks grouped into rows. */
+function ldBlocksHTML(list) {
+  var out = '', row = [], n = 0;
+  var flush = function() {
+    if (!row.length) return;
+    out += '<div class="ld-cols">' + row.map(function(b) { _LD_COL = LD_COLW[b.col]; try { return ldBlockHTML(b); } finally { _LD_COL = 0; } }).join('') + '</div>';
+    row = []; n = 0;
+  };
+  (list || []).forEach(function(b) {
+    var w = ldColOk(b) ? LD_COLW[b.col] || 0 : 0;
+    if (!w) { flush(); out += ldBlockHTML(b); return; }
+    if (n + w > 12) flush();
+    row.push(b); n += w;
+    if (n >= 12) flush();
+  });
+  flush();
+  return out;
+}
+/** A section background: a picture, a video (the picture shows while it loads) or a gradient. */
+function ldBgOf(b) {
+  var hx = /^#[0-9a-f]{6}$/i;
+  if (b.tone === 'gradient' && hx.test(b.g1 || '') && hx.test(b.g2 || '')) {
+    var mix = '#' + [1, 3, 5].map(function(i) { return ('0' + Math.round((parseInt(b.g1.substr(i, 2), 16) + parseInt(b.g2.substr(i, 2), 16)) / 2).toString(16)).slice(-2); }).join('');
+    var ink = ldInkFor(mix), g = b.gAngle === 'radial' ? 'radial-gradient(circle at 50% 40%,' + b.g1 + ',' + b.g2 + ')' : 'linear-gradient(' + (+b.gAngle || 135) + 'deg,' + b.g1 + ',' + b.g2 + ')';
+    return { cls: ink === '#ffffff' ? ' t-dark t-custom' : ' t-white t-custom', st: 'background:' + g + ';color:' + ink + ';', html: '' };
+  }
+  if (b.tone !== 'image' && b.tone !== 'video') return null;
+  var light = b.bgInk === 'dark', ov = Math.max(0, Math.min(95, b.bgOv != null ? +b.bgOv : 50)) / 100;
+  var m = (b.bgImage ? '<img class="ld-bg-media" src="' + h(b.bgImage) + '" alt=""/>' : '')
+    + (b.tone === 'video' && /^https?:\/\/\S+$/i.test(b.bgVideo || '') ? '<video class="ld-bg-media" src="' + h(b.bgVideo) + '" autoplay muted loop playsinline aria-hidden="true"></video>' : '');
+  return { cls: (light ? ' t-white' : ' t-dark') + ' t-media', st: light ? 'color:var(--ink);' : 'color:#fff;', html: m + '<span class="ld-bg-ov" style="background:' + (light ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + ov + ')"></span>' };
+}
 function ldBlockHTML(b) {
   // A custom background colour reads as a light or dark section, so cards, timelines and buttons follow it.
   var custom = b.tone === 'custom' && /^#[0-9a-f]{6}$/i.test(b.toneColor || '');
-  var tone = custom ? (ldInkFor(b.toneColor) === '#ffffff' ? ' t-dark t-custom' : ' t-white t-custom') : b.tone && b.tone !== 'paper' && b.tone !== 'custom' ? ' t-' + b.tone : '', B = 'block|' + b.id + '|';
+  var tone = custom ? (ldInkFor(b.toneColor) === '#ffffff' ? ' t-dark t-custom' : ' t-white t-custom') : b.tone && /^(white|dark|accent)$/.test(b.tone) ? ' t-' + b.tone : '', B = 'block|' + b.id + '|';
+  var bg = ldBgOf(b); if (bg) tone = bg.cls;
   var tag = b.showTag !== false && b.eyebrow ? ldTag(b.eyebrow, B + 'eyebrow') : '';
   var head = tag + (b.heading ? '<h2' + ldEd(B + 'heading') + '>' + h(b.heading) + '</h2>' : '');
   var body = function(cls) { return '<div class="ld-body' + (cls ? ' ' + cls : '') + '"' + ldEd(B + 'body', 1) + '>' + ldFmt(b.body) + '</div>'; };
@@ -10905,7 +11084,8 @@ function ldBlockHTML(b) {
       + (b.button ? '<a' + ldBtnA(b.btnSt, 'fill') + ' href="' + href + '"' + go + (b.target === 'url' ? ' target="_blank" rel="noopener"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '') + '</div>';
   }
   var sp = b.spaceTop != null || b.spaceBottom != null;
-  var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '');
+  var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '') + (bg ? bg.st : '') + (_LD_COL ? 'grid-column:span ' + _LD_COL + ';' : '');
+  if (bg && bg.html) inner = bg.html + inner;
   var anim = b.anim || ldAnimCfg().style;
   // Shown on phones only, or larger screens only; and from or until a date (checked in the visitor's browser).
   var dv = b.showOn === 'desk' ? ' ld-only-desk' : b.showOn === 'mob' ? ' ld-only-mob' : '';
@@ -11506,7 +11686,7 @@ function lbPillImage(m) {
   x.fill();
   m.addImage('lb-pill', x.getImageData(0, 0, 24, 24), { sdf: true, stretchX: [[6, 18]], stretchY: [[6, 18]], content: [6, 6, 18, 18], pixelRatio: 1 });
 }
-function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : ldBlock(); }
+function ldScope(s) { var L = ldEnsure(); return s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : ldBlock(); }
 
 function renderLandingList() {
   var L = ldEnsure(), box = el('ld-list');
@@ -11523,7 +11703,8 @@ function renderLandingList() {
     + '<div class="si' + (LDPAGE === 'home' ? ' on' : '') + '" data-ld-page="home"><span class="in">' + lucideSVG('home', 12, 'currentColor') + '</span><span class="nm">Home</span></div>'
     + L.pages.map(function(pg, i) {
         if (pg.post) return '';
-        return '<div class="si' + (LDPAGE === pg.id ? ' on' : '') + '" data-ld-page="' + h(pg.id) + '"><span class="in">' + lucideSVG('file-text', 12, 'currentColor') + '</span><span class="nm">' + h(pg.title || 'Untitled page') + (pg.nav === false ? ' <span style="color:var(--ghost)">· not in the menu</span>' : '') + '</span>'
+        var kid = pg.parent && L.pages.some(function(x) { return x.id === pg.parent && !x.parent && x !== pg; });
+        return '<div class="si' + (LDPAGE === pg.id ? ' on' : '') + '" data-ld-page="' + h(pg.id) + '"' + (kid ? ' style="padding-left:22px"' : '') + '><span class="in">' + lucideSVG(kid ? 'corner-down-right' : 'file-text', 12, 'currentColor') + '</span><span class="nm">' + h(pg.title || 'Untitled page') + (pg.nav === false ? ' <span style="color:var(--ghost)">· not in the menu</span>' : '') + '</span>'
           + '<div class="ia"><button class="ib" data-pg-a="up" data-i="' + i + '" title="Move up">' + lucideSVG('arrow-up', 12, 'currentColor') + '</button><button class="ib" data-pg-a="dn" data-i="' + i + '" title="Move down">' + lucideSVG('arrow-down', 12, 'currentColor') + '</button>'
           + '<button class="ib d" data-pg-a="del" data-i="' + i + '" title="Delete the page">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div></div>';
       }).join('')
@@ -11539,6 +11720,8 @@ function renderLandingList() {
   html += '<div class="ps"><div class="st">Site</div>'
     + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and menu')
     + item('foot', lucideSVG('panel-bottom', 12, 'currentColor'), 'Footer')
+    + item('announce', lucideSVG('megaphone', 12, 'currentColor'), 'Announcement bar' + ((L.announce || {}).on ? ' <span style="color:var(--ghost);font-size:10.5px">· on</span>' : ''))
+    + item('popup', lucideSVG('message-square', 12, 'currentColor'), 'Pop-up' + ((L.popup || {}).on ? ' <span style="color:var(--ghost);font-size:10.5px">· on</span>' : ''))
     + (L.story !== false ? item('story', lucideSVG('map', 12, 'currentColor'), 'Map story') : '')
     + item('nf', lucideSVG('file-x', 12, 'currentColor'), 'Page not found')
     + item('links', lucideSVG('search', 12, 'currentColor'), 'Search and links')
@@ -11553,7 +11736,8 @@ function renderLandingList() {
   html += '<div class="ps"><div class="st">Blocks</div>';
   ldBlocks().forEach(function(b, i) {
     var t = LD_TYPES[b.type] || { label: b.type };
-    html += item(b.id, String(i + 1).padStart(2, '0'), '<span style="color:var(--ghost)">' + h(t.label) + '</span> ' + h(b.heading || (b.body || '').slice(0, 40) || ''),
+    var bTag = (b.col && LD_COLW[b.col] && ldColOk(b) ? ' <span style="color:var(--ghost);font-size:10.5px">· ' + ({ '1/2': 'half', '1/3': 'third', '2/3': 'two thirds', '1/4': 'quarter', '3/4': 'three quarters' })[b.col] + '</span>' : '') + (b.syncId ? ' <span title="Shared section" style="color:var(--ghost)">' + lucideSVG('link', 10, 'currentColor').replace('display:block', 'display:inline-block;vertical-align:-1px') + '</span>' : '');
+    html += item(b.id, String(i + 1).padStart(2, '0'), '<span style="color:var(--ghost)">' + h(t.label) + '</span> ' + h(b.heading || (b.body || '').slice(0, 40) || '') + bTag,
       '<div class="ia"><button class="ib" data-ld-a="up" data-i="' + i + '" title="Move up">' + lucideSVG('arrow-up', 12, 'currentColor') + '</button>'
       + '<button class="ib" data-ld-a="dn" data-i="' + i + '" title="Move down">' + lucideSVG('arrow-down', 12, 'currentColor') + '</button>'
       + '<button class="ib" data-ld-a="dup" data-i="' + i + '" title="Duplicate">' + lucideSVG('copy', 12, 'currentColor') + '</button>'
@@ -11562,6 +11746,16 @@ function renderLandingList() {
   html += '<div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">' + Object.keys(LD_TYPES).map(function(k) {
     return '<button class="btn btn-g btn-ic" data-ld-add="' + k + '" style="font-size:11px;justify-content:flex-start;padding:7px 9px">' + lucideSVG('plus', 11, 'currentColor') + LD_TYPES[k].label + '</button>';
   }).join('') + '</div>'
+    + (function() {
+        // Shared sections in use anywhere on the site: add another copy here.
+        var seen = {}, cur = ldBlocks();
+        var list = ldAllBlocks().filter(function(b) { if (!b.syncId || seen[b.syncId]) return false; seen[b.syncId] = 1; return true; });
+        if (!list.length) return '';
+        return '<div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ghost);margin:10px 0 5px">Shared sections</div>' + list.map(function(b) {
+          var here = cur.some(function(x) { return x.syncId === b.syncId; });
+          return '<button class="btn btn-g btn-ic" data-ld-add-sync="' + h(b.syncId) + '" style="width:100%;margin-bottom:4px;font-size:11px;justify-content:flex-start;padding:7px 9px">' + lucideSVG('link', 11, 'currentColor') + h(b.heading || (LD_TYPES[b.type] || { label: b.type }).label) + (here ? ' <span style="color:var(--ghost)">· on this page</span>' : '') + '</button>';
+        }).join('');
+      })()
     + '<button class="btn btn-g btn-ic" data-ld-add-lib="1" style="width:100%;margin-top:5px;font-size:11px;justify-content:center">' + lucideSVG('book-open', 11, 'currentColor') + 'From the library</button>';
   if (L.story !== false && (pgEd ? pgEd.id : null) === ldStoryPage()) html += '<div class="si' + (LDSEL === 'story' ? ' on' : '') + '" data-ld-sel="story" style="margin-top:10px"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the map story (' + ldStoryScenes().length + ' of ' + P.scenes.length + ' scenes)</span></span></div>';
   html += '</div>';
@@ -11576,16 +11770,23 @@ function renderLandingList() {
         ldBlockAct(+a.dataset.i, a.dataset.ldA);
         return;
       }
-      var wasNf = LDSEL === 'nf';
+      var wasNf = LDSEL === 'nf', wasPop = LDSEL === 'popup';
       LDSEL = d.dataset.ldSel;
-      // Page not found is drawn in the preview in place of the page; leaving it brings the page back.
-      if (wasNf !== (LDSEL === 'nf')) { renderLandingList(); renderLandingEditor(); ldRefresh(); return; }
+      // Page not found is drawn in the preview in place of the page; leaving it brings the page back. The pop-up shows while its panel is open.
+      if (wasNf !== (LDSEL === 'nf') || wasPop !== (LDSEL === 'popup')) { renderLandingList(); renderLandingEditor(); ldRefresh(); return; }
       // The map story: show the page it's on.
       if (LDSEL === 'story' && (ldStoryPage() || 'home') !== LDPAGE) { LDPAGE = ldStoryPage() || 'home'; renderLandingList(); renderLandingEditor(); ldRefresh(true); return; }
       renderLandingList(); renderLandingEditor(); ldScrollPreview();
     });
   });
   box.querySelectorAll('[data-ld-add-lib]').forEach(function(b) { b.onclick = function() { LDSEL = 'lib'; renderLandingList(); renderLandingEditor(); }; });
+  box.querySelectorAll('[data-ld-add-sync]').forEach(function(bt) {
+    bt.onclick = function() {
+      var src = ldAllBlocks().filter(function(x) { return x.syncId === bt.dataset.ldAddSync; })[0]; if (!src) return;
+      var nb = JSON.parse(JSON.stringify(src)); nb.id = 'lb' + Date.now() + Math.floor(Math.random() * 1000); nb.nav = ''; delete nb.col;
+      ldBlocks().push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true);
+    };
+  });
   box.querySelectorAll('[data-ld-add]').forEach(function(b) {
     b.onclick = function() { var nb = ldNewBlock(b.dataset.ldAdd); ldBlocks().push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true); };
   });
@@ -11678,7 +11879,8 @@ function renderLandingEditor() {
       + ldField('Email', 'land', 'footEmail', L.footEmail, 'e.g. consultation@thesite.co.uk')
       + ldField('Phone', 'land', 'footPhone', L.footPhone, 'e.g. 0161 000 0000')
       + ldArea('Address', 'land', 'footAddress', L.footAddress, 'Freepost address, if there is one', 3)
-      + ldArea('Links', 'land', 'footLinks', L.footLinks, 'Privacy notice | https://…\nAccessibility | https://…', 3, 'One per line: the label, a bar ( | ), then the address. Your pages are listed automatically.')
+      + ldField('Links heading', 'land', 'footLinksTitle', L.footLinksTitle, 'Links')
+      + ldArea('Links', 'land', 'footLinks', L.footLinks, 'Privacy notice | https://…\nAccessibility | https://…\n# Get involved\nEvents | /events/\nNewsletter | /register/', 6, 'One per line: the label, a bar ( | ), then the address. Your pages are listed first. For another column, start a line with # and its heading, then its links (or plain lines of text) below.')
       + '</div><div class="rs"><div class="st">Logos</div>'
       + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
       + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
@@ -11710,6 +11912,38 @@ function renderLandingEditor() {
   } else if (LDSEL === 'history') {
     ldHistoryPanel();
     return;
+  } else if (LDSEL === 'announce') {
+    var An = L.announce || (L.announce = {});
+    var dates = function(s, o) { return '<div class="f"><label class="fl">Show between dates' + infoBtn('Optional, by the visitor’s own date: from the first day and until the end of the second. Leave either blank.') + '</label><div style="display:flex;gap:6px;align-items:center"><input type="date" data-s="' + s + '" data-k="from" value="' + ldEsc(o.from || '') + '" style="flex:1;min-width:0"/><span style="font-size:11px;color:var(--ghost)">to</span><input type="date" data-s="' + s + '" data-k="until" value="' + ldEsc(o.until || '') + '" style="flex:1;min-width:0"/></div></div>'; };
+    html = '<div class="rh"><div class="re">Site</div><div class="rt">Announcement bar</div></div><div class="rs"><div class="st">Bar' + infoBtn('A strip across the top of every page, above the header: an event coming up, a closing date, a change of plan. It scrolls away with the page.') + '</div>'
+      + '<div class="lr" style="margin-bottom:10px"><span class="ll">Show the bar</span><button class="tg' + (An.on ? ' on' : '') + '" data-flag-s="ann" data-flag-k="on" data-flag-on="1"></button></div>'
+      + ldField('Message', 'ann', 'text', An.text, 'e.g. Drop-in exhibition this Thursday, 4pm to 7pm')
+      + ldField('Link text', 'ann', 'linkLabel', An.linkLabel, 'Optional, e.g. Find out more')
+      + ldField('Link goes to', 'ann', 'link', An.link, '/events/ or https://…', 'A page’s address, such as /events/, or a full web address.')
+      + ldSelect('Colour', 'ann', 'tone', An.tone || 'accent', [['accent', 'Accent colour'], ['dark', 'Dark'], ['paper', 'White'], ['custom', 'Custom colour']], true)
+      + (An.tone === 'custom' ? '<div class="f"><label class="fl">Bar colour</label><div class="cr"><input type="color" data-s="ann" data-k="color" value="' + (/^#[0-9a-f]{6}$/i.test(An.color || '') ? An.color : '#1f4d3a') + '"/><input type="text" data-s="ann" data-k="color" value="' + ldEsc(An.color || '#1f4d3a') + '" style="flex:1"/></div></div>' : '')
+      + '<div class="lr" style="margin-bottom:10px"><span class="ll">People can close it' + infoBtn('Shows a close button. Once closed it stays closed for that visitor, until you change the message.') + '</span><button class="tg' + (An.dismiss !== false ? ' on' : '') + '" data-flag-s="ann" data-flag-k="dismiss"></button></div>'
+      + dates('ann', An) + '</div>'
+      + (An.on && !An.text ? '<div class="rs"><div style="font-size:11px;color:#b45309;line-height:1.5">Add a message to show the bar.</div></div>' : '');
+  } else if (LDSEL === 'popup') {
+    var Po = L.popup || (L.popup = {}), poT = Po.target || (ldBtnTargets()[0] || [''])[0];
+    var dates2 = function(s, o) { return '<div class="f"><label class="fl">Show between dates' + infoBtn('Optional, by the visitor’s own date. Leave either blank.') + '</label><div style="display:flex;gap:6px;align-items:center"><input type="date" data-s="' + s + '" data-k="from" value="' + ldEsc(o.from || '') + '" style="flex:1;min-width:0"/><span style="font-size:11px;color:var(--ghost)">to</span><input type="date" data-s="' + s + '" data-k="until" value="' + ldEsc(o.until || '') + '" style="flex:1;min-width:0"/></div></div>'; };
+    var dl = Po.delay != null ? +Po.delay : 8;
+    html = '<div class="rh"><div class="re">Site</div><div class="rt">Pop-up</div></div><div class="rs"><div class="st">Message' + infoBtn('A box over the page, to point people at something they shouldn’t miss: an exhibition, a closing date, a sign-up. It’s shown in the preview while this panel is open.') + '</div>'
+      + '<div class="lr" style="margin-bottom:10px"><span class="ll">Show the pop-up</span><button class="tg' + (Po.on ? ' on' : '') + '" data-flag-s="pop" data-flag-k="on" data-flag-on="1"></button></div>'
+      + ldField('Heading', 'pop', 'heading', Po.heading, 'e.g. Come and meet the team')
+      + ldArea('Text', 'pop', 'text', Po.text, '', 3, LD_BODY_HINT)
+      + ldImage('Picture', 'pop', 'image', Po.image, 'Optional, across the top.')
+      + (Po.image ? ldField('Picture description (for screen readers)', 'pop', 'imageAlt', Po.imageAlt, '') : '')
+      + ldField('Button', 'pop', 'button', Po.button, 'Optional, e.g. See the dates')
+      + (Po.button ? ldSelect('Button goes to', 'pop', 'target', poT, ldBtnTargets(), true) + (poT === 'url' ? ldField('Web address', 'pop', 'url', Po.url, 'https://…') : '') : '') + '</div>'
+      + '<div class="rs"><div class="st">When it appears</div>'
+      + ldSelect('Appears', 'pop', 'trigger', Po.trigger || 'time', [['time', 'After a few seconds'], ['scroll', 'Once they scroll down the page'], ['exit', 'When they go to leave (computers; after 30 seconds on phones)']], true)
+      + ((Po.trigger || 'time') === 'time' ? '<div class="f"><label class="fl">Delay <span data-ldv="delay" data-unit=" s" style="font-family:var(--mono);color:var(--ink)">' + dl + ' s</span></label><input type="range" data-s="pop" data-k="delay" data-num="1" min="0" max="60" step="1" value="' + dl + '"/></div>' : '')
+      + ldSelect('On', 'pop', 'where', Po.where || 'all', [['all', 'Any page'], ['home', 'The home page only']])
+      + ldSelect('Once closed, show it again', 'pop', 'again', Po.again || '30', [['session', 'On their next visit'], ['7', 'After a week'], ['30', 'After 30 days'], ['never', 'Never']])
+      + dates2('pop', Po)
+      + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost)">Pop-ups that cover the page straight away annoy people, and Google ranks pages lower on phones for them. A delay of ten seconds or more, or on scrolling, is kinder.</div></div>';
   } else if (LDSEL === 'nf') {
     html = '<div class="rh"><div class="re">Site</div><div class="rt">Page not found</div></div><div class="rs"><div class="st">Words' + infoBtn('Shown when someone opens an address the published site doesn’t have, such as an old link or a typing mistake, with the header and footer around it.') + '</div>'
       + ldField('Title', 'land', 'nfTitle', L.nfTitle, 'Page not found')
@@ -11757,6 +11991,15 @@ function renderLandingEditor() {
       + ldField('Title', 'page', 'title', pgE.title, 'e.g. Frequently asked questions')
       + '<div class="f"><label class="fl">Web address' + infoBtn('The end of this page’s address: yoursite.co.uk/<b>' + h(pgE.slug || ldSlug(pgE.title)) + '</b>/ once published. In an exported file it opens at #/' + h(pgE.slug || ldSlug(pgE.title)) + '. Changing it after publishing breaks old links: add the old address under Site, Search and links, Redirects.') + '</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">/</code><input type="text" data-s="page" data-k="slug" value="' + ldEsc(pgE.slug || ldSlug(pgE.title)) + '"/><code style="font-size:11px;color:var(--ghost)">/</code></div></div>'
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">In the menu</span><button class="tg' + (pgE.nav !== false ? ' on' : '') + '" data-flag-s="page" data-flag-k="nav"></button></div>'
+      + (function() {
+          // Drop-down menus: a page can sit under a top-level page, one level deep.
+          if (pgE.nav === false) return '';
+          var kids = L.pages.filter(function(x) { return x.parent === pgE.id && !x.post && x !== pgE; });
+          if (kids.length) return '<div style="font-size:11px;line-height:1.55;color:var(--ghost);margin:-2px 0 10px">In its drop-down: ' + kids.map(function(x) { return h(x.title || 'Untitled'); }).join(', ') + '.</div>';
+          var tops = L.pages.filter(function(x) { return x !== pgE && !x.post && x.title && x.nav !== false && !x.parent; });
+          if (!tops.length) return '';
+          return ldSelect('Sits under' + infoBtn('Puts this page in a drop-down under another page in the menu, instead of in the menu bar itself. On phones it’s listed below that page.'), 'page', 'parent', pgE.parent || '', [['', 'Nothing: its own menu item']].concat(tops.map(function(x) { return [x.id, h(x.title)]; })), true);
+        })()
       + ldField('Small label', 'page', 'eyebrow', pgE.eyebrow, 'Optional, above the title')
       + ldArea('Introduction', 'page', 'intro', pgE.intro, 'Optional', 4, LD_BODY_HINT) + '</div>'
       + '<div class="rs"><div class="st">Search and browser tab' + infoBtn('What the browser tab, bookmarks and history show while this page is open. A site published from allto (Site, Publish) also gives each page its own address, so links shared on social media and messaging apps show this title, description and share image. An exported file uses the site’s own share settings.') + '</div>'
@@ -11773,7 +12016,15 @@ function renderLandingEditor() {
     var t = LD_TYPES[b.type] || { label: b.type };
     html = '<div class="rh"><div class="re">Block</div><div class="rt">' + h(t.label) + '</div>' + (TEXT_ONLY ? '' : '<button class="ib" data-lib-save="block" title="Save this section to the library, to reuse on other sites" style="margin-left:auto;align-self:center">' + lucideSVG('bookmark', 14, 'currentColor') + '</button>') + '</div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
-      + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour']], true)
+      + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour'], ['gradient', 'Gradient'], ['image', 'Picture'], ['video', 'Video']], true)
+      + (b.tone === 'image' || b.tone === 'video' ? ldImage(b.tone === 'video' ? 'Picture (while the video loads)' : 'Picture', 'block', 'bgImage', b.bgImage, b.tone === 'video' ? 'Also shown instead of the video to people who’ve asked their device for less motion.' : '')
+        + (b.tone === 'video' ? ldField('Video file', 'block', 'bgVideo', b.bgVideo, 'https://…/clip.mp4', 'A direct link to an MP4 file (not a YouTube page): short, silent and ideally under 10 MB. It plays muted, on a loop.') : '')
+        + ldSelect('Text', 'block', 'bgInk', b.bgInk || 'light', [['light', 'White, on a darkened picture'], ['dark', 'Black, on a lightened picture']], true)
+        + ldRange(b.bgInk === 'dark' ? 'Lighten' : 'Darken', 'bgOv', b.bgOv != null ? b.bgOv : 50, 0, 90, 5, '%') : '')
+      + (b.tone === 'gradient' ? '<div class="f"><label class="fl">From</label><div class="cr"><input type="color" data-s="block" data-k="g1" value="' + (/^#[0-9a-f]{6}$/i.test(b.g1 || '') ? b.g1 : '#1f4d3a') + '"/><input type="text" data-s="block" data-k="g1" value="' + ldEsc(b.g1 || '') + '" placeholder="#1f4d3a" style="flex:1"/></div></div>'
+        + '<div class="f"><label class="fl">To</label><div class="cr"><input type="color" data-s="block" data-k="g2" value="' + (/^#[0-9a-f]{6}$/i.test(b.g2 || '') ? b.g2 : '#0f0e0d') + '"/><input type="text" data-s="block" data-k="g2" value="' + ldEsc(b.g2 || '') + '" placeholder="#0f0e0d" style="flex:1"/></div></div>'
+        + ldSelect('Direction', 'block', 'gAngle', b.gAngle || '135', [['180', 'Top to bottom'], ['90', 'Left to right'], ['135', 'Diagonal'], ['radial', 'From the middle']]) : '')
+      + (ldColOk(b) ? ldSelect('Width' + infoBtn('Blocks next to each other with widths that add up to a whole sit side by side: two halves, three thirds, or a third and two thirds. On phones they stack.'), 'block', 'col', b.col || '', [['', 'Full width'], ['1/2', 'Half'], ['1/3', 'A third'], ['2/3', 'Two thirds'], ['1/4', 'A quarter'], ['3/4', 'Three quarters']], true) : '')
       + ldSelect('Animation', 'block', 'anim', b.anim || '', [['', 'Same as the site (' + (LD_ANIMS.filter(function(a) { return a[0] === ldAnimCfg().style; })[0] || LD_ANIMS[0])[1].toLowerCase() + ')']].concat(LD_ANIMS))
       + (b.tone === 'custom' ? '<div class="f"><label class="fl">Background colour</label><div class="cr"><input type="color" data-s="block" data-k="toneColor" value="' + (/^#[0-9a-f]{6}$/i.test(b.toneColor || '') ? b.toneColor : '#1f4d3a') + '"/><input type="text" data-s="block" data-k="toneColor" value="' + ldEsc(b.toneColor || '#1f4d3a') + '" style="flex:1"/></div><div style="font-size:10.5px;color:var(--ghost);margin-top:5px">The text turns white or black to suit the colour.</div></div>' : '')
       + ldSelect('Show on', 'block', 'showOn', b.showOn || 'all', [['all', 'All screens'], ['desk', 'Larger screens only'], ['mob', 'Phones only']])
@@ -11897,9 +12148,13 @@ function renderLandingEditor() {
       html += '<button class="btn btn-g btn-ic" id="ld-item-add" style="width:100%">' + lucideSVG('plus', 12, 'currentColor') + 'Add ' + nm.toLowerCase() + '</button>';
     }
     html += '</div>';
+    if (b && b.id === LDSEL) html += ldSharedHTML(b);
   }
   setHTML('rpc', html);
   var rp = el('rpc');
+  rp.querySelectorAll('[data-ld-share]').forEach(function(bt) {
+    bt.onclick = function() { var bb = ldBlock(); if (!bb) return; if (bt.dataset.ldShare === 'on') bb.syncId = 'sy' + Date.now().toString(36); else delete bb.syncId; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
+  });
   rp.querySelectorAll('[data-s]').forEach(function(inp) {
     var ev = inp.tagName === 'SELECT' ? 'change' : 'input';
     inp.addEventListener(ev, function() {
@@ -11940,7 +12195,7 @@ function renderLandingEditor() {
   var rdA = rp.querySelector('[data-s="pub"][data-k="redirects"]'), rdN = el('ld-rd-n');
   if (rdA && rdN) rdA.addEventListener('input', function() { var n = ldRedirects(rdA.value).length, t = rdA.value.split('\n').filter(function(x) { return x.trim(); }).length; rdN.textContent = t ? n + ' of ' + t + ' line' + (t > 1 ? 's' : '') + ' will work' + (n < t ? ': check the others start with / and have a new address after a space.' : '.') : 'Used once the site is published.'; });
   rp.querySelectorAll('[data-flag-s]').forEach(function(t) {
-    t.onclick = function() { var o = ldScope(t.dataset.flagS); if (!o) return; var k = t.dataset.flagK; o[k] = t.dataset.flagOn ? !o[k] : o[k] === false; markDirty(); renderLandingEditor(); ldRefresh(); };
+    t.onclick = function() { var o = ldScope(t.dataset.flagS); if (!o) return; var k = t.dataset.flagK; o[k] = t.dataset.flagOn ? !o[k] : o[k] === false; markDirty(); renderLandingEditor(); ldRefresh(); if (/^(ann|pop)$/.test(t.dataset.flagS) || k === 'nav') renderLandingList(); };
   });
   rp.querySelectorAll('[data-tag-s]').forEach(function(t) {
     t.onclick = function() { var o = ldScope(t.dataset.tagS); if (!o) return; o.showTag = o.showTag === false; if (o.showTag && !o.eyebrow) o.eyebrow = t.dataset.tagS === 'hero' ? 'Public consultation' : 'Label'; markDirty(); renderLandingEditor(); ldRefresh(); };
@@ -11984,8 +12239,10 @@ window.__ldInline = function(ref, v) {
   var p = ref.split('|'), L = ldEnsure(), b;
   if (p[0] === 'hero') L.hero[p[1]] = v;
   else if (p[0] === 'land') L[p[1]] = v;
-  else if (p[0] === 'block') { b = ldFindBlock(p[1]); if (b) b[p[2]] = v; }
-  else if (p[0] === 'item') { b = ldFindBlock(p[1]); if (b && b.items && b.items[+p[2]]) b.items[+p[2]][p[3]] = v; }
+  else if (p[0] === 'block') { b = ldFindBlock(p[1]); if (b) { b[p[2]] = v; ldSyncShared(b); } }
+  else if (p[0] === 'item') { b = ldFindBlock(p[1]); if (b && b.items && b.items[+p[2]]) { b.items[+p[2]][p[3]] = v; ldSyncShared(b); } }
+  else if (p[0] === 'ann') (L.announce || (L.announce = {}))[p[1]] = v;
+  else if (p[0] === 'pop') (L.popup || (L.popup = {}))[p[1]] = v;
   else if (p[0] === 'page') { var pg0 = L.pages.filter(function(x) { return x.id === p[1]; })[0]; if (pg0) pg0[p[2]] = v; }
   markDirty();
   var src = document.activeElement;
@@ -12072,7 +12329,7 @@ window.__ldBtnSet = function(ref, k, v) {
 };
 window.__ldInlineFocus = function(ref) {
   if (mainTab !== 'landing') return;
-  var p = ref.split('|'), sel = p[0] === 'hero' ? 'hero' : p[0] === 'page' ? 'page' : p[0] === 'land' && /^nf/.test(p[1]) ? 'nf' : p[1];
+  var p = ref.split('|'), sel = p[0] === 'hero' ? 'hero' : p[0] === 'page' ? 'page' : p[0] === 'land' && /^nf/.test(p[1]) ? 'nf' : p[0] === 'ann' ? 'announce' : p[0] === 'pop' ? 'popup' : p[1];
   if (sel !== LDSEL) { LDSEL = sel; renderLandingList(); renderLandingEditor(); }
 };
 /** The preview frames showing now: the desktop (or phone) one, plus the phone beside it in Both. */
@@ -12080,8 +12337,28 @@ function ldFrames() { var a = [el('ld-frame')]; if (LD_DEVICE === 'both' && el('
 /** Redraw the preview (debounced), keeping its scroll position; jump: scroll to the selected block after.
  *  skip: a frame to leave alone (the one being typed in, when the other one catches up). */
 var _ldPendFull = false;
+/** Shared sections: copies of one block (same syncId) on several pages. The one being edited is copied to the
+ *  others, all but each copy's own id, menu label and width. */
+function ldSyncShared(src) {
+  if (!src || !src.syncId) return;
+  var own = { id: 1, nav: 1, col: 1, syncId: 1 };
+  ldAllBlocks().forEach(function(b) {
+    if (b === src || b.syncId !== src.syncId) return;
+    Object.keys(b).forEach(function(k) { if (!own[k]) delete b[k]; });
+    Object.keys(src).forEach(function(k) { if (!own[k]) b[k] = JSON.parse(JSON.stringify(src[k])); });
+  });
+}
+function ldSharedHTML(b) {
+  if (TEXT_ONLY) return '';
+  var n = b.syncId ? ldAllBlocks().filter(function(x) { return x !== b && x.syncId === b.syncId; }).length : 0;
+  return '</div><div class="rs"><div class="st">Shared section' + infoBtn('Use one section, such as a contact strip or a call to action, on several pages. The copies stay the same: change any one and the others follow. Add a copy to another page from Shared sections, under the block buttons.') + '</div>'
+    + (b.syncId ? '<div style="font-size:11px;line-height:1.55;color:var(--ghost);margin-bottom:8px">' + (n ? 'Changes here also change ' + n + ' other cop' + (n > 1 ? 'ies' : 'y') + '. Each copy keeps its own width and menu label.' : 'Shared, with no copies yet: open another page and add it from Shared sections, under the block buttons.') + '</div>'
+      + '<button class="btn btn-g btn-ic" data-ld-share="off" style="width:100%;justify-content:center">' + lucideSVG('x', 12, 'currentColor') + 'Stop sharing this copy</button>'
+      : '<button class="btn btn-g btn-ic" data-ld-share="on" style="width:100%;justify-content:center">' + lucideSVG('link', 12, 'currentColor') + 'Share this section</button>') + '</div>';
+}
 function ldRefresh(jump, skip) {
   clearTimeout(_ldTimer);
+  if (/^lb/.test(LDSEL || '')) try { ldSyncShared(ldFindBlock(LDSEL)); } catch (e) {}
   try { ldLogoCheck(); } catch (e) {}
   if (!skip) _ldPendFull = true;
   var sk = _ldPendFull ? null : skip;
@@ -12236,7 +12513,9 @@ function styleCSS(baseCss) {
   var S = styleEnsure(), head = S.headFont || P.fontFamily || 'tt-commons-pro', hi = fontInfo(head);
   var hw = hi && hi.w && hi.w.indexOf('600') < 0 ? 400 : Math.min(600, +S.headWeight || 600);
   var css = ':root{--f-body:' + fontStack(P.fontFamily) + ';--f-head:' + fontStack(head) + ';--ink:' + S.ink + ';--dark:' + S.dark + ';--radius:' + (+S.radius || 0) + 'px;--head-w:' + hw
-    + (P.accentColor ? ';--accent:' + P.accentColor + ';--red:' + P.accentColor : '') + (P.paperColor ? ';--paper:' + P.paperColor : '') + (P.progressColor ? ';--teal:' + P.progressColor : '') + '}'
+    + (P.accentColor ? ';--accent:' + P.accentColor + ';--red:' + P.accentColor : '') + (P.paperColor ? ';--paper:' + P.paperColor : '') + (P.progressColor ? ';--teal:' + P.progressColor : '')
+    // Text sizes: headings and body text scaled together (80–130%), from the Style tab.
+    + (S.headScale && +S.headScale !== 100 ? ';--hk:' + Math.max(.7, Math.min(1.4, +S.headScale / 100)) : '') + (S.textScale && +S.textScale !== 100 ? ';--tk:' + Math.max(.7, Math.min(1.4, +S.textScale / 100)) : '') + '}'
     + 'body{color:var(--ink)}'
     + '.chapter h1,.chapter h2,.ld-hero h1,.ld-block h2,.ld-card h3,.ld-tl h3,.ld-quote blockquote,.ld-wordmark,.v-title,.r-left h1,.thanks h2,.sheet h2,.pc .nm,.kpi b,.r-count b,.dn-n,.pw h1,.sp h1,.sp h2{font-family:var(--f-head)}'
     + '.chapter h1,.chapter h2,.ld-hero h1,.ld-block h2,.v-title,.r-left h1,.thanks h2,.pw h1,.sp h1,.sp h2{font-weight:var(--head-w)}'
@@ -12356,8 +12635,10 @@ function renderStyleEditor() {
     + stColour('Dark', 'dark', S.dark, 'The narrative’s side bar and dark sections')
     + stColour('Positive', 'teal', P.progressColor || '#2a7c6b', 'Progress bar, “pays back” and other good news') + '</div>'
     + stBrandHTML()
-    + '<div class="rs"><div class="st">Shape and labels</div>'
+    + '<div class="rs"><div class="st">Shape, sizes and labels</div>'
     + '<div class="f"><label class="fl">Corner rounding <span id="st-rad-v">' + (+S.radius || 0) + 'px</span></label><input type="range" min="0" max="20" step="1" data-s="style" data-k="radius" data-num="1" value="' + (+S.radius || 0) + '"/></div>'
+    + '<div class="f"><label class="fl">Heading size <span id="st-hk-v">' + (+S.headScale || 100) + '%</span>' + infoBtn('Makes every heading on the site bigger or smaller together, keeping their sizes in proportion. Headings still shrink on phones.') + '</label><input type="range" min="80" max="130" step="5" data-s="style" data-k="headScale" data-num="1" value="' + (+S.headScale || 100) + '"/></div>'
+    + '<div class="f"><label class="fl">Text size <span id="st-tk-v">' + (+S.textScale || 100) + '%</span></label><input type="range" min="80" max="130" step="5" data-s="style" data-k="textScale" data-num="1" value="' + (+S.textScale || 100) + '"/></div>'
     + '<div class="lr"><span class="ll">Uppercase labels</span><button class="tg' + (S.caps ? ' on' : '') + '" id="st-caps"></button></div>'
     + '<p style="font-size:10.5px;color:var(--ghost);margin-top:6px;line-height:1.5">Off: small labels such as “Public consultation” stay in sentence case.</p></div>'
     + stAnimHTML();
@@ -12367,6 +12648,8 @@ function renderStyleEditor() {
     inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', function() {
       S[inp.dataset.k] = inp.dataset.num || inp.tagName === 'SELECT' ? +inp.value : inp.value;
       if (inp.dataset.k === 'radius') el('st-rad-v').textContent = inp.value + 'px';
+      if (inp.dataset.k === 'headScale') el('st-hk-v').textContent = inp.value + '%';
+      if (inp.dataset.k === 'textScale') el('st-tk-v').textContent = inp.value + '%';
       done();
     });
   });

@@ -148,6 +148,36 @@ colour, each optionally linked), Buttons (a row of buttons to any page, section 
 with a price, what's included and a button; one can be highlighted), and Embed (a Google Form, calendar, booking page or
 any embed code or address; code with scripts runs only on the published site).
 
+**Columns.** Give blocks a width (half, a third, two thirds, a quarter or three quarters) and the ones next to each
+other sit side by side until a row adds up to the full width; on phones they stack. Blocks that run edge to edge (full
+width image and text, side-by-side maps) stay full width.
+
+**Section backgrounds.** Besides paper, white, dark, accent and a custom colour, a block's background can be a gradient
+(two colours, four directions), a picture or a looping MP4 video (muted; the picture shows while it loads and to
+people who've asked for less motion), with white text on a darkened picture or black text on a lightened one.
+
+**Drop-down menus.** A page's settings have Sits under: the page then appears in a drop-down under that page in the
+menu (hover, keyboard focus or the arrow opens it), and indented below it in the phone menu.
+
+**Footer columns.** In the footer's Links, a line starting with `#` begins another column with that heading, followed
+by its links (`label | address`) or plain lines of text. The first column's heading can be renamed.
+
+**Announcement bar (Pages tab, Site).** A strip above the header on every page, with an optional link, in the accent,
+dark, white or a custom colour, between two dates if wanted. It scrolls away with the page; visitors can close it and
+it stays closed until the message changes.
+
+**Pop-up (Pages tab, Site).** A heading, text, picture and button in a box over the page, after a delay, on scrolling
+down, or when someone goes to leave (computers; after 30 seconds on phones), on any page or the home page only. Once
+closed it stays away for the visit, a week, 30 days or for good. Escape or the backdrop closes it and the keyboard stays
+inside it while open. The preview shows it while its panel is open.
+
+**Shared sections.** Share this section (at the end of a block's settings) lets one block, such as a contact strip or
+a call to action, appear on several pages: add a copy from Shared sections under the block buttons. Changing any copy
+changes them all; each keeps its own width and menu label. Stop sharing turns a copy back into an ordinary block.
+
+**Text sizes (Style tab).** Heading size and Text size scale every heading and paragraph together, from 80% to 130%,
+keeping their proportions and how they shrink on phones.
+
 **Images.** Every image button opens a chooser: upload from your computer, reuse a picture already in the site, or
 pick from the team's images (bookmark a picture to add it).
 
