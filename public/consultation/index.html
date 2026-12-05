@@ -478,6 +478,13 @@ var LUCIDE_PATHS = {
   'navigation': '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
   'file-x': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m14.5 12.5-5 5"/><path d="m9.5 12.5 5 5"/>',
   'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  'newspaper': '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
+  'clipboard-list': '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  'award': '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  'code': '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+  'mouse-pointer-click': '<path d="m9 9 5 12 1.8-5.2L21 14Z"/><path d="M7.2 2.2 8 5.1"/><path d="m5.1 8-2.9-.8"/><path d="M14 4.1 12 6"/><path d="m6 12-1.9 2"/>',
+  'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  'pen-line': '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
   'history': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
   'bar-chart-3': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   'home': '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
@@ -9248,8 +9255,17 @@ var LD_TYPES = {
   events:    { label: 'Events',          icon: 'calendar' },
   people:    { label: 'Contacts',        icon: 'users' },
   compare:   { label: 'Before and after', icon: 'columns-2' },
-  register:  { label: 'Register for updates', icon: 'mail' }
+  register:  { label: 'Register for updates', icon: 'mail' },
+  posts:     { label: 'News posts',      icon: 'newspaper' },
+  form:      { label: 'Form',            icon: 'clipboard-list' },
+  tabs:      { label: 'Tabs',            icon: 'panel-top' },
+  quotes:    { label: 'Testimonials',    icon: 'quote' },
+  logos:     { label: 'Logos',           icon: 'award' },
+  buttons:   { label: 'Buttons',         icon: 'mouse-pointer-click' },
+  plans:     { label: 'Services or prices', icon: 'tag' },
+  embed:     { label: 'Embed',           icon: 'code' }
 };
+var LD_FORM_KINDS = [['text', 'Short answer'], ['textarea', 'Long answer'], ['email', 'Email address'], ['tel', 'Phone number'], ['postcode', 'Postcode'], ['number', 'Number'], ['date', 'Date'], ['select', 'Drop-down'], ['radio', 'One of several choices'], ['checkboxes', 'Tick boxes']];
 var LD_ITEM_FIELDS = {
   facts:    [['value', 'Figure', 'e.g. 240'], ['label', 'Label', 'e.g. new homes']],
   cards:    [['title', 'Title', ''], ['body', 'Text', '']],
@@ -9258,11 +9274,17 @@ var LD_ITEM_FIELDS = {
   documents:[['title', 'Title', 'e.g. Site location plan'], ['link', 'Link to the file', 'https://…'], ['meta', 'Details', 'e.g. PDF, 2.4 MB']],
   events:   [['date', 'When', 'e.g. Thursday 12 March, 4pm to 7pm'], ['title', 'What', 'e.g. Drop-in exhibition'], ['place', 'Where', 'e.g. Flixton Village Hall'], ['start', 'Calendar start', 'YYYY-MM-DD HH:MM'], ['end', 'Calendar end', 'YYYY-MM-DD HH:MM']],
   people:   [['title', 'Name', ''], ['role', 'Role', ''], ['email', 'Email', ''], ['phone', 'Phone', '']],
-  gallery:  [['title', 'Caption', '']]
+  gallery:  [['title', 'Caption', '']],
+  form:     [['label', 'Question', 'e.g. Your name'], ['kind', 'Answer', '', 'select', LD_FORM_KINDS], ['options', 'Choices (drop-down, choices or tick boxes)', 'One per line', 'area'], ['required', 'Required', '', 'select', [['', 'Optional'], ['yes', 'Required']]], ['help', 'Hint', 'Optional, under the question']],
+  tabs:     [['title', 'Tab', 'e.g. Homes'], ['body', 'Text', '']],
+  quotes:   [['body', 'What they said', ''], ['title', 'Name', ''], ['role', 'Who they are', 'e.g. Local resident']],
+  logos:    [['title', 'Name (for screen readers)', 'e.g. Trafford Council'], ['link', 'Link (optional)', 'https://…']],
+  buttons:  [['title', 'Label', 'e.g. Read the plans'], ['link', 'Goes to', 'https://…, /faq/ or #section'], ['style', 'Style', '', 'select', [['fill', 'Filled'], ['outline', 'Outline'], ['link', 'Text link']]]],
+  plans:    [['title', 'Name', 'e.g. Pre-application advice'], ['meta', 'Price or detail', 'e.g. From £950'], ['body', 'What’s included (one per line)', ''], ['button', 'Button', 'Optional, e.g. Get in touch'], ['link', 'Button goes to', 'https://… or /contact/'], ['featured', 'Highlight', '', 'select', [['', 'No'], ['yes', 'Yes: stands out']]]]
 };
 /** Item kinds whose items carry an image (uploaded with the same picker as card images). */
-var LD_ITEM_IMAGES = { gallery: 1, people: 1 };
-var LD_ITEM_NAMES = { facts: 'Figure', cards: 'Card', timeline: 'Stage', faq: 'Question', documents: 'Document', events: 'Event', people: 'Contact', gallery: 'Image' };
+var LD_ITEM_IMAGES = { gallery: 1, people: 1, quotes: 1, logos: 1 };
+var LD_ITEM_NAMES = { facts: 'Figure', cards: 'Card', timeline: 'Stage', faq: 'Question', documents: 'Document', events: 'Event', people: 'Contact', gallery: 'Image', form: 'Question', tabs: 'Tab', quotes: 'Testimonial', logos: 'Logo', buttons: 'Button', plans: 'Option' };
 function ldNewBlock(type) {
   var b = { id: 'lb' + Date.now() + Math.floor(Math.random() * 1000), type: type, nav: '', tone: 'paper', eyebrow: '', heading: '', body: '' };
   if (type === 'imageText') { b.image = ''; b.side = 'right'; }
@@ -9282,6 +9304,15 @@ function ldNewBlock(type) {
   if (type === 'events') { b.heading = 'Come and see us'; b.items = [{ date: 'Thursday 12 March, 4pm to 7pm', title: 'Drop-in exhibition', place: 'The village hall', start: '', end: '' }]; }
   if (type === 'people') { b.heading = 'Contact us'; b.items = [{ title: '', role: '', email: '', phone: '' }]; }
   if (type === 'register') { b.heading = 'Stay up to date'; b.body = 'Sign up for news about the proposals, events and what happens next.'; b.askName = true; b.askPostcode = true; b.topics = ''; b.consent = 'I agree to be contacted by email about this consultation. I can unsubscribe at any time.'; b.privacyUrl = ''; b.button = 'Sign up'; b.thanks = 'Thank you. We’ll be in touch with updates.'; b.tone = 'white'; }
+  if (type === 'posts') { b.heading = 'Latest news'; b.count = 3; b.postStyle = 'cards'; b.button = ''; b.target = ''; }
+  if (type === 'form') { b.heading = 'Get in touch'; b.body = 'Send us a question or a comment and we’ll get back to you.'; b.formName = 'Contact'; b.button = 'Send'; b.thanks = 'Thank you: we’ll be in touch.'; b.consent = ''; b.privacyUrl = '';
+    b.items = [{ label: 'Your name', kind: 'text', required: 'yes' }, { label: 'Email address', kind: 'email', required: 'yes' }, { label: 'Your message', kind: 'textarea', required: 'yes' }]; }
+  if (type === 'tabs') { b.heading = 'The proposals in detail'; b.items = [{ title: 'Homes', body: 'A mix of family houses and apartments.' }, { title: 'Open space', body: 'A new park at the heart of the site.' }, { title: 'Getting around', body: 'Safer routes for walking and cycling.' }]; }
+  if (type === 'quotes') { b.heading = 'What people say'; b.items = [{ body: 'A quote from someone who knows the area or the team.', title: 'Name', role: 'Local resident' }, { body: 'Another view, in their own words.', title: 'Name', role: 'Business owner' }]; }
+  if (type === 'logos') { b.heading = 'Working with'; b.logoTone = 'grey'; b.items = []; }
+  if (type === 'buttons') { b.heading = ''; b.align = 'left'; b.items = [{ title: 'Read the plans', link: '', style: 'fill' }, { title: 'Contact us', link: '', style: 'outline' }]; }
+  if (type === 'plans') { b.heading = 'What we offer'; b.items = [{ title: 'Option one', meta: 'From £500', body: 'What’s included\nAnother thing', button: 'Get in touch', link: '' }, { title: 'Option two', meta: 'From £950', body: 'Everything in option one\nAnd more', button: 'Get in touch', link: '', featured: 'yes' }, { title: 'Option three', meta: 'Ask us', body: 'Tailored to you', button: 'Get in touch', link: '' }]; }
+  if (type === 'embed') { b.heading = ''; b.code = ''; b.embedH = 480; b.caption = ''; }
   if (type === 'compare') { b.heading = 'Before and after'; b.body = 'Drag the handle to compare the site today with the proposals.'; b.image = ''; b.image2 = ''; b.beforeLabel = 'Today'; b.afterLabel = 'Proposed'; b.cmpStart = 50; b.cmpRatio = '16/9'; }
   return b;
 }
@@ -9370,6 +9401,22 @@ function ldHeroMapURL() {
   return 'https://api.mapbox.com/styles/v1/' + st + '/static/' + (+c[0]).toFixed(5) + ',' + (+c[1]).toFixed(5) + ',' + z + ',' + bearing + ',' + pitch + '/1280x800@2x?logo=false&attribution=false&access_token=' + encodeURIComponent(P.mapboxToken);
 }
 /** The pages as {css, html, js}. preview: a stand-in replaces the narrative and links stay inert. */
+/** The site's news posts, newest first; all: drafts too (the editor). */
+function ldPosts(all) {
+  return ldEnsure().pages.filter(function(pg) { return pg.post && pg.title && (all || !pg.draft); })
+    .sort(function(a, b) { var x = a.date || '', y = b.date || ''; return x < y ? 1 : x > y ? -1 : 0; });
+}
+/** A page's address in the site: its own (faq), or under the news folder for a post (news/open-day). */
+function ldPagePath(pg) { var s = pg.slug || ldSlug(pg.title); return pg.post ? (ldEnsure().postsPath || 'news') + '/' + s : s; }
+function ldDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? +m[3] + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m[2] - 1] + ' ' + m[1] : (d || ''); }
+/** An address typed for a button or logo: a full web address, a page (/faq/ or faq) or a section (#…). */
+function ldLinkHref(v) {
+  v = String(v || '').trim(); if (!v) return { href: '#', ext: false };
+  if (/^(https?:|mailto:|tel:)/i.test(v)) return { href: v, ext: /^https?:/i.test(v) };
+  if (/^www\./i.test(v)) return { href: 'https://' + v, ext: true };
+  if (v.charAt(0) === '#') return { href: v, ext: false };
+  return { href: '#/' + v.replace(/^\/+|\/+$/g, ''), ext: false };
+}
 var LD_NF_TEXT = 'Sorry, there’s nothing at this address. It may have moved, or the link may have a typing mistake in it.';
 function buildLanding(preview) {
   _LD_PREVIEW = !!preview;
@@ -9378,9 +9425,9 @@ function buildLanding(preview) {
   var dark = !!bgImg;
   var story = L.story !== false;
   var hasFb = story && feedbackSceneIndexes().length > 0;
-  var pages = (L.pages || []).filter(function(pg) { return pg.title; });
+  var pages = (L.pages || []).filter(function(pg) { return pg.title && (preview || !pg.draft); });
   // The menu: pages, then blocks on the home page given a menu label, then the map story and Have your say.
-  var nav = pages.filter(function(pg) { return pg.nav !== false; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; });
+  var nav = pages.filter(function(pg) { return pg.nav !== false && !pg.post; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; });
   nav = nav.concat(L.blocks.filter(function(b) { return b.nav; }).map(function(b) { return '<a href="#ld-' + h(b.id) + '">' + h(b.nav) + '</a>'; }));
   // The story's own menu item, unless it sits on a page that's already in the menu.
   var spg = ldStoryPage();
@@ -9419,6 +9466,16 @@ function buildLanding(preview) {
   // The home page is everything above; each other page follows, hidden until its address (#/slug) is opened.
   html = html.replace('<header class="ld-head"', '<header class="ld-head"').replace('<section class="ld-hero', '<div class="ld-page" id="pg-home"><section class="ld-hero') + '</div>'
     + pages.map(function(pg) {
+        if (pg.post) {
+          // A news post: its date and tags, title, summary and picture, its blocks, then back to the news.
+          var back = pages.filter(function(x) { return !x.post && (x.blocks || []).some(function(bb) { return bb.type === 'posts'; }); })[0] || null;
+          return '<div class="ld-page ld-post" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'News') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '" data-desc="' + h(pg.seoDesc || pg.summary || '') + '" hidden>'
+            + '<section class="ld-ptop ld-post-top"><div class="ld-in"><div class="ld-narrow"><p class="ld-post-meta"><time datetime="' + h(pg.date || '') + '">' + h(ldDate(pg.date)) + '</time>' + (pg.tags ? ' · ' + h(pg.tags) : '') + (pg.author ? ' · ' + h(pg.author) : '') + (preview && pg.draft ? ' · <b>Draft: not published</b>' : '') + '</p>'
+            + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.summary ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|summary', 1) + '>' + ldFmt(pg.summary) + '</div>' : '') + '</div>'
+            + (pg.image ? '<img class="ld-post-img" src="' + h(pg.image) + '" alt="' + h(pg.imageAlt || '') + '"/>' : '') + '</div></section>'
+            + '<main>' + (pg.blocks || []).map(ldBlockHTML).join('') + '</main>'
+            + '<div class="ld-post-back"><div class="ld-in"><a href="#/' + (back ? h(ldPagePath(back)) : '') + '">' + lucideSVG('arrow-left', 16, 'currentColor') + h(back ? back.title : 'Home') + '</a></div></div></div>';
+        }
         return '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden><section class="ld-ptop"><div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
           + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.intro ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|intro', 1) + '>' + ldFmt(pg.intro) + '</div>' : '') + '</div></section>'
           + '<main>' + (pg.blocks || []).map(ldBlockHTML).join('') + '</main></div>';
@@ -9437,7 +9494,7 @@ function buildLanding(preview) {
   var foot = '<footer class="ld-foot2"><div class="ld-foot-in">'
     + '<div class="ld-fc ld-fc-about"><div class="ld-foot-name">' + h(P.siteTitle || P.name || '') + '</div>' + ldFmt(L.footer || ((P.companyName && P.companyName !== 'Your Company' ? P.companyName : '') + (P.companyTagline && P.companyName !== 'Your Company' ? ' · ' + P.companyTagline : ''))) + '</div>'
     + (contact.length ? '<div class="ld-fc"><h4>Contact</h4>' + contact.join('') + '</div>' : '')
-    + (links.length || pages.length ? '<div class="ld-fc"><h4>Links</h4>' + pages.map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; }).join('') + links.map(function(x) { return '<a href="' + h(x.u) + '"' + (/^https?:/.test(x.u) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.t) + '</a>'; }).join('') + '</div>' : '')
+    + (links.length || pages.some(function(pg) { return !pg.post; }) ? '<div class="ld-fc"><h4>Links</h4>' + pages.filter(function(pg) { return !pg.post; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; }).join('') + links.map(function(x) { return '<a href="' + h(x.u) + '"' + (/^https?:/.test(x.u) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.t) + '</a>'; }).join('') + '</div>' : '')
     + '</div><div class="ld-foot-bar">' + (logos.length ? '<div class="ld-foot-logos">' + logos.map(function(u) { return '<img src="' + h(u) + '" alt=""/>'; }).join('') + '</div>' : '<span></span>')
     + (L.madeWith !== false ? '<a class="ld-made"' + (L.madeWithUrl ? ' href="' + h(L.madeWithUrl) + '" target="_blank" rel="noopener"' : '') + ' aria-label="allto by Turley"><img src="' + LOGO_ON_DARK() + '" alt="allto"/><span>by Turley</span></a>' : '') + '</div></footer>';
   var css = ''
@@ -9516,6 +9573,22 @@ function buildLanding(preview) {
     + '.ld-reg input[type=text],.ld-reg input[type=email]{font:inherit;font-size:15px;font-weight:400;padding:12px 14px;border:1.5px solid rgba(127,127,127,.45);border-radius:var(--rad,4px);background:transparent;color:inherit;width:100%}.ld-reg input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}'
     + '.ld-reg [aria-invalid=true]{border-color:#c0392b!important}.ld-reg-tp{border:0;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}.ld-reg-tp legend{font-size:13px;font-weight:600;margin-bottom:8px}.ld-reg-tp label,.ld-reg-c{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.5}'
     + '.ld-reg-c{margin-top:18px;max-width:640px}.ld-reg-c input,.ld-reg-tp input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:var(--accent)}.ld-reg-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0}'
+    + '.ld-form-fs{display:grid;gap:18px}.ld-form .ld-reg-f{font-size:14px}.ld-form-h{font-size:13px;font-weight:400;opacity:.7;margin-top:-2px}.ld-form-ch{margin:0}.ld-form-ch legend{font-size:14px}.ld-form-ch label{font-weight:400}'
+    + '.ld-reg input[type=tel],.ld-reg input[type=number],.ld-reg input[type=date],.ld-reg textarea,.ld-reg select{font:inherit;font-size:15px;font-weight:400;padding:12px 14px;border:1.5px solid rgba(127,127,127,.45);border-radius:var(--rad,4px);background:transparent;color:inherit;width:100%}.ld-reg textarea{resize:vertical;min-height:120px}.ld-reg select{appearance:auto}.ld-reg textarea:focus-visible,.ld-reg select:focus-visible{outline:3px solid var(--accent);outline-offset:1px}'
+    + '.ld-form.done .ld-form-fs{display:none}'
+    + '.ld-posts.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:28px;margin-top:36px}.ld-post-c{display:flex;flex-direction:column;color:inherit;text-decoration:none;gap:14px}.ld-post-c img,.ld-post-ph{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:var(--rad,4px);background:rgba(127,127,127,.15)}'
+    + '.ld-post-b{display:flex;flex-direction:column;gap:6px}.ld-post-b small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.65}.ld-post-b b{font-size:20px;line-height:1.25;font-weight:600}.ld-post-b>span{font-size:15px;line-height:1.55;opacity:.8}.ld-post-c:hover b{text-decoration:underline;text-underline-offset:3px}'
+    + '.ld-posts.list{margin-top:28px;border-top:1px solid rgba(127,127,127,.3)}.ld-posts.list .ld-post-c{padding:20px 0;border-bottom:1px solid rgba(127,127,127,.3)}.ld-posts-more{margin-top:32px}'
+    + '.ld-post-meta{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin:0 0 16px}.ld-post-img{display:block;width:100%;max-height:620px;object-fit:cover;border-radius:var(--rad,4px);margin-top:36px}.ld-post-back{padding:8px 48px 72px}.ld-post main>.ld-block:first-child:not(.ld-sp){padding-top:24px}.ld-post-back a{display:inline-flex;align-items:center;gap:8px;color:inherit;font-weight:600;text-decoration:none}.ld-post-back a:hover{text-decoration:underline}'
+    + '.ld-tabs{margin-top:32px}.ld-tabs-l{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid rgba(127,127,127,.35)}.ld-tabs-l button{font:inherit;font-size:15px;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:12px 16px;color:inherit;opacity:.6;cursor:pointer}.ld-tabs-l button[aria-selected=true]{opacity:1;border-bottom-color:var(--accent)}.ld-tabs-l button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}.ld-tabs-p{padding-top:24px;max-width:760px}'
+    + '.ld-quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;margin-top:36px}.ld-qc{margin:0;padding:28px;border-radius:var(--rad,4px);background:rgba(127,127,127,.08);display:flex;flex-direction:column;gap:20px}.ld-qc blockquote{margin:0;font-size:18px;line-height:1.55}.ld-qc blockquote::before{content:"\\201C"}.ld-qc blockquote::after{content:"\\201D"}'
+    + '.ld-qc figcaption{display:flex;align-items:center;gap:12px;margin-top:auto}.ld-qc figcaption img{width:44px;height:44px;border-radius:50%;object-fit:cover}.ld-qc figcaption span{display:flex;flex-direction:column}.ld-qc figcaption small{font-size:13px;opacity:.7}'
+    + '.ld-logos{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px 56px;margin-top:32px}.ld-logos img{height:var(--lgh,48px);width:auto;max-width:200px;object-fit:contain;display:block;filter:grayscale(1);opacity:.75;transition:filter .2s,opacity .2s}.ld-logos.col img,.ld-logos a:hover img{filter:none;opacity:1}'
+    + '.ld-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:24px}.ld-btns.c{justify-content:center}.ld-b-buttons .ld-narrow+.ld-btns{margin-top:28px}'
+    + '.ld-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin-top:36px;align-items:stretch}.ld-plan{border:1px solid rgba(127,127,127,.35);border-radius:var(--rad,6px);padding:28px;display:flex;flex-direction:column;gap:14px}.ld-plan.hi{border:2px solid var(--accent);box-shadow:0 12px 32px rgba(0,0,0,.08)}'
+    + '.ld-plan h3{margin:0;font-size:20px}.ld-plan-m{margin:0;font-size:26px;font-weight:600}.ld-plan ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;flex:1}.ld-plan li{padding-left:24px;position:relative;line-height:1.5}.ld-plan li::before{content:"";position:absolute;left:2px;top:7px;width:10px;height:6px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}.ld-plan .ld-btn{align-self:flex-start}'
+    + '.ld-embed{margin-top:28px}.ld-embed iframe{display:block;width:100%;border:0;border-radius:var(--rad,4px);background:#fff}.ld-embed-c{width:100%}'
+    + '@media(max-width:900px){.ld-post-back{padding:8px 20px 56px}}'
     + '.ld-reg-go{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:22px}.ld-reg-go .ld-btn{border:0;cursor:pointer;font:inherit}.ld-reg-st{font-size:14px;margin:0}.ld-reg-st.bad{color:#c0392b}.ld-reg.done .ld-reg-row,.ld-reg.done fieldset,.ld-reg.done .ld-reg-c,.ld-reg.done .ld-btn{display:none}.ld-reg.done .ld-reg-st{font-size:17px;font-weight:600}'
     + (_LD_PREVIEW ? '.ld-vis-n{position:relative}.ld-vis-n::before{content:attr(data-vnote);position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;background:#1c1b19;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:20px;white-space:nowrap;pointer-events:none}'
       + '@media(max-width:760px){.ld-only-desk{opacity:.35}}@media(min-width:761px){.ld-only-mob{opacity:.35}}'
@@ -9642,7 +9715,7 @@ function buildLanding(preview) {
     var route = function() {
       var m = /^#\/(.+)$/.exec(location.hash || ''), slug = m ? m[1] : null;
       if (CLEAN && m) history.replaceState(null, '', '/' + (PAGES[slug] ? slug + '/' : '') + location.search);
-      if (!slug && CLEAN) { var pm = /^\/([^\/]+)\/?$/.exec(location.pathname); if (pm && pm[1] !== 'index.html') try { slug = decodeURIComponent(pm[1]); } catch (e) { slug = pm[1]; } }
+      if (!slug && CLEAN) { var pm = /^\/(.+?)\/?(?:index\.html)?$/.exec(location.pathname); if (pm && pm[1] !== 'index.html' && pm[1] !== '404.html') try { slug = decodeURIComponent(pm[1]); } catch (e) { slug = pm[1]; } }
       showPage(slug ? (PAGES[slug] || (has404 ? '404' : null)) : window.__ld404 && has404 ? '404' : null);
     };
     var goPage = function(slug, keep) {
@@ -9651,8 +9724,58 @@ function buildLanding(preview) {
       location.hash = slug ? '#/' + slug : '';
       if (!slug) showPage(null, keep);
     };
+    // Tabs: click or use the arrow keys.
+    document.querySelectorAll('.ld-tabs').forEach(function(tb) {
+      var tabs = Array.prototype.slice.call(tb.querySelectorAll('[role=tab]'));
+      var pick = function(k, focus) {
+        tabs.forEach(function(t, j) { var on = j === k; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; var pn = document.getElementById(t.getAttribute('aria-controls')); if (pn) pn.hidden = !on; });
+        if (focus) tabs[k].focus();
+      };
+      tabs.forEach(function(t, j) {
+        t.addEventListener('click', function() { pick(j); });
+        t.addEventListener('keydown', function(e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (e.key === 'Home') pick(0, true); else if (e.key === 'End') pick(tabs.length - 1, true); else if (d) { e.preventDefault(); pick((j + d + tabs.length) % tabs.length, true); } });
+      });
+    });
+    // Forms: checked here, then sent to the site's response connection with type "form", the form's name and each answer.
+    document.querySelectorAll('.ld-form').forEach(function(fm) {
+      var st = fm.querySelector('.ld-reg-st'), t0 = Date.now();
+      var say = function(t, bad) { st.textContent = t; st.classList.toggle('bad', !!bad); };
+      fm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var ans = {}, bad = null;
+        fm.querySelectorAll('[aria-invalid]').forEach(function(x) { x.removeAttribute('aria-invalid'); });
+        Array.prototype.forEach.call(fm.querySelector('.ld-form-fs').children, function(row) {
+          var lab, v;
+          if (row.tagName === 'FIELDSET') {
+            lab = row.getAttribute('data-label'); v = Array.prototype.slice.call(row.querySelectorAll('input:checked')).map(function(x) { return x.value; }).join('; ');
+            if (row.getAttribute('data-req') && !v) { row.setAttribute('aria-invalid', 'true'); if (!bad) bad = row.querySelector('input'); }
+          } else {
+            var c = row.querySelector('input,textarea,select'); if (!c) return;
+            lab = c.getAttribute('data-label'); v = String(c.value || '').trim();
+            var ok = !c.required || !!v;
+            if (ok && v && c.type === 'email') ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+            if (!ok) { c.setAttribute('aria-invalid', 'true'); if (!bad) bad = c; }
+          }
+          ans[lab] = v;
+        });
+        if (bad) { say('Please check the answers marked in red.', true); bad.focus(); return; }
+        if (fm.elements.consent && !fm.elements.consent.checked) { say('Please tick the box to agree.', true); fm.elements.consent.focus(); return; }
+        // A filled hidden field or an instant send is a robot: thank it and send nothing.
+        if (fm.elements.website.value || Date.now() - t0 < 2500) { fm.classList.add('done'); say(fm.getAttribute('data-thanks')); return; }
+        if (PREVIEW) { say('Answers are sent from the published site.'); return; }
+        var url = (typeof RESP_SUBMIT !== 'undefined' && RESP_SUBMIT) || (typeof SHEETDB_URL !== 'undefined' && SHEETDB_URL) || '';
+        if (!url) { say('This form isn’t switched on yet. Please email the team instead.', true); return; }
+        var em = ''; Object.keys(ans).forEach(function(k) { if (!em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ans[k])) em = ans[k]; });
+        var row = { id: 'form-' + Date.now() + '-' + Math.floor(Math.random() * 1e6), type: 'form', form: fm.getAttribute('data-form'), site: typeof RESP_SITE !== 'undefined' ? RESP_SITE : '', email: em,
+          answers: JSON.stringify(ans), text: Object.keys(ans).map(function(k) { return k + ': ' + ans[k]; }).join('\n'), consent: fm.elements.consent ? 'yes' : '', page: location.pathname + location.hash, timestamp: new Date().toISOString() };
+        var btn = fm.querySelector('button[type=submit]'); btn.disabled = true; say('Sending…');
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [row] }) })
+          .then(function(r) { if (!r.ok) throw new Error(r.status); fm.classList.add('done'); say(fm.getAttribute('data-thanks')); if (typeof track === 'function') try { track('form_send', { form: row.form }); } catch (x) {} })
+          .catch(function() { btn.disabled = false; say('Sorry, that didn’t send. Please try again, or email the team.', true); });
+      });
+    });
     // Register for updates: checked here, then sent to the site's response connection with type "register".
-    document.querySelectorAll('.ld-reg').forEach(function(fm) {
+    document.querySelectorAll('.ld-reg:not(.ld-form)').forEach(function(fm) {
       var st = fm.querySelector('.ld-reg-st');
       var say = function(t, bad) { st.textContent = t; st.classList.toggle('bad', !!bad); };
       fm.addEventListener('submit', function(e) {
@@ -10009,7 +10132,7 @@ function buildLanding(preview) {
     }, true);
   };
   var slugs = {};
-  pages.forEach(function(pg) { slugs[pg.slug || ldSlug(pg.title)] = pg.id; });
+  pages.forEach(function(pg) { slugs[ldPagePath(pg)] = pg.id; });
   return { css: css, html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
     + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');' };
 }
@@ -10186,7 +10309,7 @@ function ldAnimRuntime(A) {
 function ldSiteCheck(quick) {
   var L = ldEnsure(), out = [], add = function(lvl, msg, page, sel) { out.push({ lvl: lvl, msg: msg, page: page || 'home', sel: sel || null }); };
   var today = new Date().toISOString().slice(0, 10), slugs = {}, size = 0;
-  var pagesOk = {}; L.pages.forEach(function(pg) { pagesOk[pg.slug || ldSlug(pg.title)] = 1; });
+  var pagesOk = {}; L.pages.forEach(function(pg) { pagesOk[ldPagePath(pg)] = 1; });
   var nm = function(b) { return '“' + (b.heading || (LD_TYPES[b.type] || {}).label || 'Block') + '”'; };
   var tgt = function(t, url, where, page, sel) {
     t = t || 'story';
@@ -10205,8 +10328,10 @@ function ldSiteCheck(quick) {
     var pid = pg.id, where0 = pid === 'home' ? '' : pg.title + ', ';
     if (pid !== 'home') {
       if (!pg.title) add('fix', 'A page has no title.', pid, 'page');
-      var sl = pg.slug || ldSlug(pg.title); if (slugs[sl]) add('fix', 'Two pages share the web address #/' + sl + '.', pid, 'page'); slugs[sl] = 1;
-      if (!(pg.blocks || []).length) add('tip', pg.title + ': the page has no blocks yet.', pid, 'page');
+      var sl = ldPagePath(pg); if (slugs[sl]) add('fix', 'Two ' + (pg.post ? 'posts' : 'pages') + ' share the web address /' + sl + '/.', pid, 'page'); slugs[sl] = 1;
+      if (!(pg.blocks || []).length && !pg.post) add('tip', pg.title + ': the page has no blocks yet.', pid, 'page');
+      if (pg.post && !pg.draft && !pg.summary) add('tip', pg.title + ': the post has no summary for lists and link previews.', pid, 'page');
+      if (pg.post && !pg.draft && !pg.date) add('fix', pg.title + ': the post has no date.', pid, 'page');
     }
     (pg.blocks || []).forEach(function(b) {
       var w = where0 + nm(b), it = b.items || [];
@@ -10221,6 +10346,12 @@ function ldSiteCheck(quick) {
       if (b.type === 'events') it.forEach(function(x) { var e = String(x.end || x.start || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(e) && e < today) add('tip', w + ': “' + (x.title || 'an event') + '” has passed. Remove it, or set the block to show until a date.', pid, b.id); });
       if (b.type === 'people') it.forEach(function(x) { if (x.title && !x.email && !x.phone) add('tip', w + ': ' + x.title + ' has no email or phone.', pid, b.id); });
       if (b.type === 'register' && !((P.responses || {}).submitUrl || P.sheetdbUrl)) add('fix', w + ': sign-ups have nowhere to go. Add the submit flow (Settings, Responses to SharePoint).', pid, b.id);
+      if (b.type === 'form' && !((P.responses || {}).submitUrl || P.sheetdbUrl)) add('fix', w + ': answers have nowhere to go. Add the submit flow (Settings, Responses to SharePoint).', pid, b.id);
+      if (b.type === 'form' && !(b.items || []).some(function(x) { return String(x.label || '').trim(); })) add('fix', w + ': the form has no questions.', pid, b.id);
+      if (b.type === 'form') it.forEach(function(x) { if (/^(select|radio|checkboxes)$/.test(x.kind || '') && !String(x.options || '').trim()) add('fix', w + ': “' + (x.label || 'a question') + '” needs choices.', pid, b.id); });
+      if (b.type === 'logos' && it.some(function(x) { return x.image && !x.title; })) add('tip', w + ': some logos have no name for screen readers.', pid, b.id);
+      if (b.type === 'embed' && !String(b.code || '').trim()) add('fix', w + ': nothing to embed yet.', pid, b.id);
+      if (b.type === 'posts' && !ldPosts(false).length) add('tip', w + ': there are no news posts to list yet (News, Write a post).', pid, b.id);
       if (b.type === 'register' && !b.privacyUrl) add('tip', w + ': link to the privacy notice, so people know how their details are used.', pid, b.id);
       if (b.type === 'map' && (b.mapSide === 'scrollR' || b.mapSide === 'scrollL') && (b.mapSteps || []).length < 2) add('fix', w + ': a scrolling map needs two or more scenes ticked.', pid, b.id);
       if (b.button && b.type !== 'map' && b.type !== 'register') tgt(b.target, b.url, w, pid, b.id);
@@ -10316,7 +10447,7 @@ function ldPageDoc(html, o) {
 }
 /** The redirects typed under Search and links, as Pages' _redirects lines: "/old /new 301". Bad lines are left out. */
 function ldRedirects(text) {
-  var L = ldEnsure(), slugs = L.pages.map(function(pg) { return pg.slug || ldSlug(pg.title); });
+  var L = ldEnsure(), slugs = L.pages.map(ldPagePath);
   return String(text || '').split('\n').map(function(line) {
     var q = line.replace(/\s+(->|→|=>)\s+/, ' ').trim().split(/\s+/); if (q.length < 2 || !q[0]) return null;
     var from = q[0].replace(/^https?:\/\/[^\/]+/i, ''), to = q[1];
@@ -10353,15 +10484,26 @@ function ldBuildSite(base, rum, onStep) {
   home.t = home.t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
   if (P.layout === 'landing') {
     L.pages.forEach(function(pg) {
-      var slug = pg.slug || ldSlug(pg.title); if (!pg.title || !slug || /^(share|img|index\.html|404\.html|sitemap\.xml|robots\.txt)$/.test(slug) || !/^[a-z0-9][a-z0-9._-]{0,80}$/.test(slug)) return;
-      var url = base + '/' + slug + '/';
-      docs.push({ path: slug + '/index.html', o: { home: home, title: pg.seoTitle || ((pg.title || 'Page') + ' · ' + title0), desc: pg.seoDesc || '', img: shareOf(pg.seoImage, slug) || siteImg, url: url, noindex: noindex || pg.noindex } });
-      if (!pg.noindex) urls.push(url);
+      var slug = ldPagePath(pg); if (!pg.title || pg.draft || !slug || /^(share|img|index\.html|404\.html|sitemap\.xml|robots\.txt|rss\.xml)$/.test(slug) || !/^([a-z0-9][a-z0-9._-]{0,80}\/)?[a-z0-9][a-z0-9._-]{0,80}$/.test(slug)) return;
+      var url = base + '/' + slug + '/', img = pg.seoImage || (pg.post ? pg.image : '');
+      docs.push({ path: slug + '/index.html', o: { home: home, title: pg.seoTitle || ((pg.title || 'Page') + ' · ' + title0), desc: pg.seoDesc || (pg.post ? pg.summary : '') || '', img: shareOf(img, slug.replace(/\//g, '-')) || siteImg, url: url, noindex: noindex || pg.noindex } });
+      if (!pg.noindex && !(pg.post && pg.date && pg.date > new Date().toISOString().slice(0, 10))) urls.push(url);
     });
     docs.push({ path: '404.html', o: { noindex: true, nf: true } });
   }
+  // News: an RSS feed of the posts (newest 30), linked from every page.
+  var feed = P.layout === 'landing' ? ldPosts(false).slice(0, 30) : [];
+  if (feed.length && !noindex) html = html.replace('<meta charset="UTF-8"/>\n', '<meta charset="UTF-8"/>\n<link rel="alternate" type="application/rss+xml" title="' + h(P.siteTitle || P.name || 'News') + '" href="' + h(base + '/rss.xml') + '"/>\n');
   return ldImagesToFiles([html], files, onStep).then(function(out) {
     var page = out[0];
+    if (feed.length && !noindex) {
+      var x = function(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+      var rfc = function(d) { var t = new Date((d || '1970-01-01') + 'T09:00:00Z'); return isNaN(t) ? new Date().toUTCString() : t.toUTCString(); };
+      var today = new Date().toISOString().slice(0, 10);
+      files.push({ path: 'rss.xml', type: 'application/xml', b64: ldB64Text('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>' + x(P.siteTitle || P.name || 'News') + '</title><link>' + x(base + '/') + '</link><description>' + x(P.seoDescription || 'News') + '</description><language>en-gb</language>\n'
+        + feed.filter(function(pg) { return !pg.date || pg.date <= today; }).map(function(pg) { var u = base + '/' + ldPagePath(pg) + '/'; return '<item><title>' + x(pg.title) + '</title><link>' + x(u) + '</link><guid>' + x(u) + '</guid><pubDate>' + rfc(pg.date) + '</pubDate>' + (pg.summary ? '<description>' + x(pg.summary) + '</description>' : '') + '</item>'; }).join('\n')
+        + '\n</channel></rss>\n') });
+    }
     docs.forEach(function(d) { files.push({ path: d.path, type: 'text/html', b64: ldB64Text(ldPageDoc(page, d.o)) }); });
     var day = new Date().toISOString().slice(0, 10);
     if (!noindex) files.push({ path: 'sitemap.xml', type: 'application/xml', b64: ldB64Text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(function(u) { return '  <url><loc>' + h(u) + '</loc><lastmod>' + day + '</lastmod></url>'; }).join('\n') + '\n</urlset>\n') });
@@ -10489,8 +10631,21 @@ var LD_PAGE_TEMPLATES = [
   { k: 'faq', name: 'Questions and answers', sub: 'Questions, documents and a contact', title: 'Questions and answers', make: function() { return [ldNewBlock('faq'), ldNewBlock('documents'), ldNewBlock('people')]; } },
   { k: 'involved', name: 'Get involved', sub: 'Events, sign up for updates, a call to action', title: 'Get involved', make: function() { return [ldNewBlock('events'), ldNewBlock('register'), ldNewBlock('cta')]; } },
   { k: 'docs', name: 'Documents', sub: 'Plans and reports to download', title: 'Documents', make: function() { var d = ldNewBlock('documents'); d.items.push({ title: 'Design and access statement', link: '', meta: 'PDF' }); return [d]; } },
+  { k: 'news', name: 'News', sub: 'Every news post, newest first', title: 'News', make: function() { var b = ldNewBlock('posts'); b.heading = ''; b.count = 0; return [b]; } },
+  { k: 'contact', name: 'Contact us', sub: 'A contact form and the team’s details', title: 'Contact us', make: function() { return [ldNewBlock('form'), ldNewBlock('people')]; } },
   { k: 'team', name: 'About the team', sub: 'Who is behind the proposals and how to reach them', title: 'About the team', make: function() { return [ldNewBlock('logoText'), ldNewBlock('people')]; } }
 ];
+/** A new news post, dated today, with a text block to write in. */
+function ldAddPost() {
+  var L = ldEnsure(), t = ldNewBlock('text'), n = 1, slug = 'new-post';
+  t.eyebrow = ''; t.showTag = false; t.heading = ''; t.body = 'Write the post here.\n\nAdd pictures, a gallery, documents or a map with the blocks below.';
+  while (L.pages.some(function(pg) { return pg.post && (pg.slug || ldSlug(pg.title)) === slug; })) slug = 'new-post-' + (++n);
+  var pg = { id: 'pg' + Date.now(), post: true, nav: false, title: 'New post', slug: slug, date: new Date().toISOString().slice(0, 10), summary: '', image: '', tags: '', author: '', blocks: [t] };
+  L.pages.push(pg); LDPAGE = pg.id; LDSEL = 'page';
+  if (!L.blocks.concat.apply([], L.pages.map(function(p) { return p.post ? [] : p.blocks || []; })).some(function(b) { return b.type === 'posts'; }) && !L.blocks.some(function(b) { return b.type === 'posts'; }))
+    mtToast('Add a News posts block to a page (or a News page from Add a page) to list your posts.');
+  markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+}
 function ldAddPage(title, blocks, extra) {
   var L = ldEnsure(), slug = ldSlug(title), base = slug, n = 2;
   while (L.pages.some(function(pg) { return (pg.slug || ldSlug(pg.title)) === slug; })) slug = base + '-' + n++;
@@ -10676,6 +10831,74 @@ function ldBlockHTML(b) {
         return '<div class="kc-card">' + (x.it.image ? '<img src="' + h(x.it.image) + '" alt="">' : '<i class="kc-av" aria-hidden="true">' + h(ini) + '</i>') + '<div><b' + I(x.i, 'title') + '>' + h(nm) + '</b>' + (x.it.role ? '<span' + I(x.i, 'role') + '>' + h(x.it.role) + '</span>' : '')
           + (x.it.email ? '<a href="mailto:' + h(x.it.email) + '">' + h(x.it.email) + '</a>' : '') + (x.it.phone ? '<a href="tel:' + h(String(x.it.phone).replace(/[^+\d]/g, '')) + '">' + h(x.it.phone) + '</a>' : '') + '</div></div>';
       }).join('') + '</div></div>';
+  else if (b.type === 'posts') {
+    var pcnt = b.count == null ? 3 : +b.count, ptg = String(b.tag || '').trim().toLowerCase(), ptoday = new Date().toISOString().slice(0, 10);
+    var ps = ldPosts(false).filter(function(pg) { return !ptg || String(pg.tags || '').toLowerCase().split(',').map(function(t) { return t.trim(); }).indexOf(ptg) >= 0; });
+    if (pcnt > 0) ps = ps.slice(0, pcnt);
+    var pbtn = b.button && b.target ? '<div class="ld-posts-more"><a' + ldBtnA(b.btnSt, 'outline') + ldBtnHref(b.target) + ldEd(B + 'button') + '>' + h(b.button) + '</a></div>' : '';
+    inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
+      + (ps.length ? '<div class="ld-posts ' + (b.postStyle === 'list' ? 'list' : 'cards') + '">' + ps.map(function(pg) {
+          var fut = pg.date && pg.date > ptoday;
+          return '<a class="ld-post-c" href="#/' + h(ldPagePath(pg)) + '"' + (pg.date && !_LD_PREVIEW ? ' data-vfrom="' + h(pg.date) + '"' : '') + '>'
+            + (b.postStyle !== 'list' ? (pg.image ? '<img src="' + h(pg.image) + '" alt="" loading="lazy"/>' : '<span class="ld-post-ph"></span>') : '')
+            + '<span class="ld-post-b"><small>' + h(ldDate(pg.date)) + (pg.tags ? ' · ' + h(pg.tags) : '') + (fut && _LD_PREVIEW ? ' · goes live then' : '') + '</small><b>' + h(pg.title) + '</b>' + (pg.summary ? '<span>' + h(pg.summary) + '</span>' : '') + '</span></a>';
+        }).join('') + '</div>' : _LD_PREVIEW ? '<div class="ld-it-ph">No posts yet: write one under News in the list on the left</div>' : '')
+      + pbtn + '</div>';
+  }
+  else if (b.type === 'form') {
+    var fqs = (b.items || []).filter(function(it) { return String(it.label || '').trim(); });
+    inner = '<div class="ld-in"><div class="ld-narrow">' + head + (b.body ? body() : '')
+      + '<form class="ld-reg ld-form" novalidate data-thanks="' + h(b.thanks || 'Thank you.') + '" data-form="' + h(b.formName || b.heading || 'Form') + '"><div class="ld-form-fs">'
+      + fqs.map(function(it, i) {
+          var nm = 'q' + i, req = it.required === 'yes', lab = h(it.label) + (req ? '' : ' <em>(optional)</em>'), hint = it.help ? '<small class="ld-form-h">' + h(it.help) + '</small>' : '', k = it.kind || 'text';
+          var opts = String(it.options || '').split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
+          var at = ' name="' + nm + '" data-label="' + h(it.label) + '"' + (req ? ' required' : '');
+          if (k === 'radio' || k === 'checkboxes') return '<fieldset class="ld-reg-tp ld-form-ch"' + (req ? ' data-req="1"' : '') + ' data-label="' + h(it.label) + '"><legend>' + lab + '</legend>' + hint
+            + opts.map(function(o) { return '<label><input type="' + (k === 'radio' ? 'radio' : 'checkbox') + '" name="' + nm + '" value="' + h(o) + '"/><span>' + h(o) + '</span></label>'; }).join('') + '</fieldset>';
+          var ctl = k === 'textarea' ? '<textarea' + at + ' rows="5" maxlength="5000"></textarea>'
+            : k === 'select' ? '<select' + at + '><option value="">Choose…</option>' + opts.map(function(o) { return '<option>' + h(o) + '</option>'; }).join('') + '</select>'
+            : '<input type="' + ({ email: 'email', tel: 'tel', number: 'number', date: 'date' }[k] || 'text') + '"' + at
+              + (k === 'email' ? ' autocomplete="email"' : k === 'tel' ? ' autocomplete="tel"' : k === 'postcode' ? ' autocomplete="postal-code" maxlength="10"' : /name/i.test(it.label || '') ? ' autocomplete="name"' : '') + (k === 'postcode' ? '' : ' maxlength="500"') + '/>';
+          return '<label class="ld-reg-f"><span>' + lab + '</span>' + hint + ctl + '</label>';
+        }).join('') + '</div>'
+      + (b.consent ? '<label class="ld-reg-c"><input type="checkbox" name="consent" required/><span>' + h(b.consent) + (b.privacyUrl ? ' <a href="' + h(b.privacyUrl) + '" target="_blank" rel="noopener">Privacy notice</a>' : '') + '</span></label>' : '')
+      + '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="ld-reg-hp"/>'
+      + '<div class="ld-reg-go"><button type="submit"' + ldBtnA(b.btnSt, 'fill') + ' data-ctx="block|' + h(b.id) + '|button">' + h(b.button || 'Send') + '</button><p class="ld-reg-st" role="status" aria-live="polite"></p></div></form></div></div>';
+  }
+  else if (b.type === 'tabs') {
+    var tid = 'tb-' + h(b.id);
+    inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '')
+      + (items.length ? '<div class="ld-tabs"><div class="ld-tabs-l" role="tablist">' + items.map(function(x, k) { return '<button type="button" role="tab" id="' + tid + '-t' + k + '" aria-controls="' + tid + '-p' + k + '" aria-selected="' + (k ? 'false' : 'true') + '"' + (k ? ' tabindex="-1"' : '') + '><span' + I(x.i, 'title') + '>' + h(x.it.title) + '</span></button>'; }).join('') + '</div>'
+        + items.map(function(x, k) { return '<div class="ld-tabs-p" role="tabpanel" id="' + tid + '-p' + k + '" aria-labelledby="' + tid + '-t' + k + '"' + (k ? ' hidden' : '') + '><div class="ld-body"' + I(x.i, 'body', 1) + '>' + ldFmt(x.it.body) + '</div></div>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  else if (b.type === 'quotes') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
+    + '<div class="ld-quotes">' + items.map(function(x) { return '<figure class="ld-qc"><blockquote' + I(x.i, 'body', 1) + '>' + h(x.it.body) + '</blockquote><figcaption>' + (x.it.image ? '<img src="' + h(x.it.image) + '" alt="" loading="lazy"/>' : '') + '<span><b' + I(x.i, 'title') + '>' + h(x.it.title) + '</b>' + (x.it.role ? '<small' + I(x.i, 'role') + '>' + h(x.it.role) + '</small>' : '') + '</span></figcaption></figure>'; }).join('') + '</div></div>';
+  else if (b.type === 'logos') {
+    var lgs = items.filter(function(x) { return x.it.image; });
+    inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '')
+      + (lgs.length ? '<div class="ld-logos' + (b.logoTone === 'colour' ? ' col' : '') + '" style="--lgh:' + Math.max(24, Math.min(120, +b.logoH || 48)) + 'px">' + lgs.map(function(x) {
+          var lk = x.it.link ? ldLinkHref(x.it.link) : null, im = '<img src="' + h(x.it.image) + '" alt="' + h(x.it.title || '') + '" loading="lazy"/>';
+          return lk ? '<a href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + im + '</a>' : '<span>' + im + '</span>';
+        }).join('') + '</div>' : _LD_PREVIEW ? '<div class="ld-it-ph">Add logos under Logos on the right</div>' : '') + '</div>';
+  }
+  else if (b.type === 'buttons') inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '')
+    + '<div class="ld-btns' + (b.align === 'center' ? ' c' : '') + '">' + items.filter(function(x) { return x.it.title; }).map(function(x) { var lk = ldLinkHref(x.it.link); return '<a' + ldBtnA({ style: x.it.style || 'fill' }, 'fill') + ' href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + I(x.i, 'title') + '>' + h(x.it.title) + '</a>'; }).join('') + '</div></div>';
+  else if (b.type === 'plans') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
+    + '<div class="ld-plans">' + items.map(function(x) {
+        var lk = x.it.button ? ldLinkHref(x.it.link) : null;
+        return '<div class="ld-plan' + (x.it.featured === 'yes' ? ' hi' : '') + '"><h3' + I(x.i, 'title') + '>' + h(x.it.title) + '</h3>' + (x.it.meta ? '<p class="ld-plan-m"' + I(x.i, 'meta') + '>' + h(x.it.meta) + '</p>' : '')
+          + '<ul>' + String(x.it.body || '').split('\n').map(function(l) { return l.trim(); }).filter(Boolean).map(function(l) { return '<li>' + h(l) + '</li>'; }).join('') + '</ul>'
+          + (lk ? '<a' + ldBtnA({ style: x.it.featured === 'yes' ? 'fill' : 'outline' }) + ' href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.it.button) + '</a>' : '') + '</div>';
+      }).join('') + '</div></div>';
+  else if (b.type === 'embed') {
+    var ecode = String(b.code || '').trim(), eh = Math.max(160, Math.min(1200, +b.embedH || 480)), em = '';
+    var eurl = /^https?:\/\/\S+$/i.test(ecode) ? ecode : (/^<iframe\b[^>]*\ssrc="(https?:[^"]+)"[^>]*>\s*<\/iframe>$/i.exec(ecode) || [])[1];
+    if (!ecode) em = _LD_PREVIEW ? '<div class="ld-it-ph" style="height:' + Math.min(eh, 300) + 'px">Paste embed code or a web address on the right</div>' : '';
+    else if (eurl) em = '<iframe src="' + h(eurl) + '" style="height:' + eh + 'px" loading="lazy" title="' + h(b.heading || b.caption || 'Embedded content') + '" allow="fullscreen; clipboard-write"></iframe>';
+    else em = _LD_PREVIEW ? '<div class="ld-it-ph" style="height:' + Math.min(eh, 300) + 'px">This embed code runs on the published site</div>' : '<div class="ld-embed-c" style="min-height:' + eh + 'px">' + ecode + '</div>';
+    inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + '<div class="ld-embed">' + em + '</div>'
+      + (b.caption ? '<p class="ld-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '') + '</div>';
+  }
   else if (b.type === 'cta') {
     var href = b.target === 'url' ? h(b.url || '#') : b.target && b.target.indexOf('page:') === 0 ? '#/' + h(b.target.slice(5)) : '#shell', go = b.target === 'url' || (b.target || '').indexOf('page:') === 0 ? '' : ' data-go="' + (b.target === 'feedback' ? 'feedback' : 'story') + '"';
     inner = '<div class="ld-in ld-cta"><div class="ld-narrow">' + head + body() + '</div>'
@@ -11144,7 +11367,7 @@ function ldStatsPanel() {
     };
     box.innerHTML = '<div class="ld-stat-n"><div><b>' + j.visits.toLocaleString('en-GB') + '</b><span>visits</span></div><div><b>' + j.views.toLocaleString('en-GB') + '</b><span>page views</span></div></div>'
       + (j.byDay.length ? '<div class="ld-stat-days" role="img" aria-label="Page views per day">' + j.byDay.map(function(d) { return '<i style="height:' + Math.max(2, Math.round(d.views / max * 100)) + '%" title="' + h(d.date) + ': ' + d.views + ' page views, ' + d.visits + ' visits"></i>'; }).join('') + '</div>' : '')
-      + list('Pages', j.pages, 'requestPath', function(p) { if (p === '/' || !p) return 'Home'; var pg = ldEnsure().pages.filter(function(x) { return '/' + (x.slug || ldSlug(x.title)) + '/' === p || '/' + (x.slug || ldSlug(x.title)) === p; })[0]; return pg ? pg.title : p; })
+      + list('Pages', j.pages, 'requestPath', function(p) { if (p === '/' || !p) return 'Home'; var pg = ldEnsure().pages.filter(function(x) { return '/' + ldPagePath(x) + '/' === p || '/' + ldPagePath(x) === p; })[0]; return pg ? pg.title : p; })
       + list('Came from', j.refs, 'refererHost', function(x) { return x || 'Direct or unknown'; })
       + list('Countries', j.countries, 'countryName') + list('Devices', j.devices, 'deviceType')
       + '<p style="margin:12px 0 0">From Cloudflare Web Analytics. Numbers can take a few minutes to arrive.</p>';
@@ -11299,11 +11522,20 @@ function renderLandingList() {
   html += '<div class="ps"><div class="st">Pages</div>'
     + '<div class="si' + (LDPAGE === 'home' ? ' on' : '') + '" data-ld-page="home"><span class="in">' + lucideSVG('home', 12, 'currentColor') + '</span><span class="nm">Home</span></div>'
     + L.pages.map(function(pg, i) {
+        if (pg.post) return '';
         return '<div class="si' + (LDPAGE === pg.id ? ' on' : '') + '" data-ld-page="' + h(pg.id) + '"><span class="in">' + lucideSVG('file-text', 12, 'currentColor') + '</span><span class="nm">' + h(pg.title || 'Untitled page') + (pg.nav === false ? ' <span style="color:var(--ghost)">· not in the menu</span>' : '') + '</span>'
           + '<div class="ia"><button class="ib" data-pg-a="up" data-i="' + i + '" title="Move up">' + lucideSVG('arrow-up', 12, 'currentColor') + '</button><button class="ib" data-pg-a="dn" data-i="' + i + '" title="Move down">' + lucideSVG('arrow-down', 12, 'currentColor') + '</button>'
           + '<button class="ib d" data-pg-a="del" data-i="' + i + '" title="Delete the page">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div></div>';
       }).join('')
     + '<button class="btn btn-g btn-ic" id="ld-page-add" style="width:100%;margin-top:6px;font-size:11px">' + lucideSVG('plus', 11, 'currentColor') + 'Add a page</button></div>';
+  // News: posts, newest first, each a page of its own under /news/.
+  html += '<div class="ps"><div class="st">News' + infoBtn('Posts with a date, summary, picture and tags, each with its own page (yoursite/' + h(L.postsPath || 'news') + '/…). A News posts block lists the latest on any page, and the published site gets an RSS feed. A post dated in the future shows in lists from that day; a draft isn’t published.') + '</div>'
+    + ldPosts(true).map(function(pg) {
+        var i = L.pages.indexOf(pg);
+        return '<div class="si' + (LDPAGE === pg.id ? ' on' : '') + '" data-ld-page="' + h(pg.id) + '"><span class="in">' + lucideSVG('newspaper', 12, 'currentColor') + '</span><span class="nm">' + h(pg.title) + ' <span style="color:var(--ghost)">· ' + (pg.draft ? 'draft' : h(ldDate(pg.date))) + '</span></span>'
+          + '<div class="ia"><button class="ib d" data-pg-a="del" data-i="' + i + '" title="Delete the post">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div></div>';
+      }).join('')
+    + '<button class="btn btn-g btn-ic" id="ld-post-add" style="width:100%;margin-top:6px;font-size:11px">' + lucideSVG('pen-line', 11, 'currentColor') + 'Write a post</button></div>';
   html += '<div class="ps"><div class="st">Site</div>'
     + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and menu')
     + item('foot', lucideSVG('panel-bottom', 12, 'currentColor'), 'Footer')
@@ -11364,9 +11596,11 @@ function renderLandingList() {
       if (a) {
         e.stopPropagation();
         var i = +a.dataset.i, arr = L.pages;
-        if (a.dataset.pgA === 'up' && i > 0) arr.splice(i - 1, 0, arr.splice(i, 1)[0]);
-        else if (a.dataset.pgA === 'dn' && i < arr.length - 1) arr.splice(i + 1, 0, arr.splice(i, 1)[0]);
-        else if (a.dataset.pgA === 'del') { if (!confirm('Delete the page “' + (arr[i].title || 'Untitled') + '” and its blocks?')) return; if (LDPAGE === arr[i].id) { LDPAGE = 'home'; LDSEL = 'hero'; } arr.splice(i, 1); }
+        // Up and down step over news posts, which aren't in this list.
+        var nb = function(d) { for (var j = i + d; j >= 0 && j < arr.length; j += d) if (!arr[j].post) return j; return -1; }, j0;
+        if (a.dataset.pgA === 'up' && (j0 = nb(-1)) >= 0) arr.splice(j0, 0, arr.splice(i, 1)[0]);
+        else if (a.dataset.pgA === 'dn' && (j0 = nb(1)) >= 0) arr.splice(j0, 0, arr.splice(i, 1)[0]);
+        else if (a.dataset.pgA === 'del') { if (!confirm('Delete the ' + (arr[i].post ? 'post' : 'page') + ' “' + (arr[i].title || 'Untitled') + '” and its blocks?')) return; if (LDPAGE === arr[i].id) { LDPAGE = 'home'; LDSEL = 'hero'; } arr.splice(i, 1); }
         markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
         return;
       }
@@ -11376,6 +11610,8 @@ function renderLandingList() {
   });
   var pgAdd = el('ld-page-add');
   if (pgAdd) pgAdd.onclick = function() { LDSEL = 'newpage'; renderLandingList(); renderLandingEditor(); };
+  var poAdd = el('ld-post-add');
+  if (poAdd) poAdd.onclick = function() { ldAddPost(); };
   var stT = el('ld-story');
   if (stT) stT.onclick = function() { L.story = L.story === false; markDirty(); renderLandingList(); ldRefresh(); };
 }
@@ -11499,6 +11735,24 @@ function renderLandingEditor() {
   } else if (LDSEL === 'page') {
     var pgE = ldPage();
     if (!pgE) { LDSEL = 'hero'; return renderLandingEditor(); }
+    if (pgE.post) {
+      var pPath = (L.postsPath || 'news') + '/';
+      html = '<div class="rh"><div class="re">News post</div><div class="rt">' + h(pgE.title || 'Post') + '</div></div><div class="rs"><div class="st">Post</div>'
+        + ldField('Title', 'page', 'title', pgE.title, 'e.g. Thank you for your comments')
+        + '<div class="f"><label class="fl">Date' + infoBtn('Posts are listed newest first. A date in the future keeps the post out of lists until that day.') + '</label><input type="date" data-s="page" data-k="date" value="' + ldEsc(pgE.date || '') + '"/></div>'
+        + ldArea('Summary', 'page', 'summary', pgE.summary, 'A sentence or two, shown in lists and under the title.', 3)
+        + ldImage('Picture', 'page', 'image', pgE.image, 'Shown in lists and at the top of the post. Also its share image, unless it has its own below.')
+        + (pgE.image ? ldField('Picture description (for screen readers)', 'page', 'imageAlt', pgE.imageAlt, '') : '')
+        + ldField('Tags', 'page', 'tags', pgE.tags, 'e.g. Events, Planning', 'Separate with commas. A News posts block can list only posts with a tag.')
+        + ldField('Written by', 'page', 'author', pgE.author, 'Optional')
+        + '<div class="lr" style="margin-bottom:8px"><span class="ll">Draft' + infoBtn('A draft shows here but isn’t published: it’s left out of the site, lists, the sitemap and the RSS feed.') + '</span><button class="tg' + (pgE.draft ? ' on' : '') + '" data-flag-s="page" data-flag-k="draft" data-flag-on="1"></button></div>'
+        + '<div class="f"><label class="fl">Web address</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">/' + h(pPath) + '</code><input type="text" data-s="page" data-k="slug" value="' + ldEsc(pgE.slug || ldSlug(pgE.title)) + '"/><code style="font-size:11px;color:var(--ghost)">/</code></div></div></div>'
+        + '<div class="rs"><div class="st">Search and sharing</div>'
+        + ldField('Title', 'page', 'seoTitle', pgE.seoTitle, (pgE.title || 'Post') + ' · ' + (P.seoTitle || P.name || 'Consultation'))
+        + ldArea('Description', 'page', 'seoDesc', pgE.seoDesc, pgE.summary || 'The summary is used if this is blank.', 2)
+        + ldImage('Share image', 'page', 'seoImage', pgE.seoImage, 'Optional: the picture is used otherwise.')
+        + '<div class="f"><label class="fl">When shared</label>' + ldShareCard(pgE.seoTitle || ((pgE.title || 'Post') + ' · ' + (P.seoTitle || P.name || 'Consultation')), pgE.seoDesc || pgE.summary || '', pgE.seoImage || pgE.image || P.seoImage, ldHost()) + '</div></div>';
+    } else
     html = '<div class="rh"><div class="re">Page</div><div class="rt">' + h(pgE.title || 'Page') + '</div></div><div class="rs"><div class="st">Page</div>'
       + ldField('Title', 'page', 'title', pgE.title, 'e.g. Frequently asked questions')
       + '<div class="f"><label class="fl">Web address' + infoBtn('The end of this page’s address: yoursite.co.uk/<b>' + h(pgE.slug || ldSlug(pgE.title)) + '</b>/ once published. In an exported file it opens at #/' + h(pgE.slug || ldSlug(pgE.title)) + '. Changing it after publishing breaks old links: add the old address under Site, Search and links, Redirects.') + '</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">/</code><input type="text" data-s="page" data-k="slug" value="' + ldEsc(pgE.slug || ldSlug(pgE.title)) + '"/><code style="font-size:11px;color:var(--ghost)">/</code></div></div>'
@@ -11559,7 +11813,7 @@ function renderLandingEditor() {
       + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'url', ldBtnTargets(), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
     if (b.type === 'split') html += ldSelect('Height', 'block', 'splitH', b.splitH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['auto', 'Fit the text']])
       + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
-      + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
+      + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.filter(function(pg) { return !pg.post; }).map(function(pg) { return ['page:' + ldPagePath(pg), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
     if (b.type === 'map') {
       var msScr = b.mapSide === 'scrollR' || b.mapSide === 'scrollL', msFull = b.mapSide === 'splitR' || b.mapSide === 'splitL', msSteps = (b.mapSteps || []).filter(function(id) { return P.scenes.some(function(sc) { return sc.id === id; }); });
       html += ldSelect('Layout', 'block', 'mapSide', b.mapSide || 'full', [['full', 'Full width, text above'], ['right', 'Text left, map right'], ['left', 'Map left, text right'], ['splitR', 'Full height: text left, map right'], ['splitL', 'Full height: map left, text right'], ['scrollR', 'Scrolling: map pinned right, scenes scroll past'], ['scrollL', 'Scrolling: map pinned left, scenes scroll past']], true)
@@ -11577,9 +11831,31 @@ function renderLandingEditor() {
     if (b.type === 'video') html += ldField('YouTube or Vimeo link (or a video file)', 'block', 'url', b.url, 'https://www.youtube.com/watch?v=…') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
     if (b.type === 'cta') {
       html += ldField('Button', 'block', 'button', b.button, 'Explore the proposals')
-        + ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true)
+        + ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.filter(function(pg) { return !pg.post; }).map(function(pg) { return ['page:' + ldPagePath(pg), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true)
         + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '');
     }
+    if (b.type === 'posts') {
+      var nPosts = ldPosts(true).length;
+      html += ldSelect('How many', 'block', 'count', String(b.count == null ? 3 : b.count), [['3', 'The latest 3'], ['6', 'The latest 6'], ['9', 'The latest 9'], ['0', 'All of them']])
+        + ldSelect('Look', 'block', 'postStyle', b.postStyle || 'cards', [['cards', 'Cards with pictures'], ['list', 'A list']])
+        + ldField('Only posts tagged', 'block', 'tag', b.tag, 'Optional, e.g. Events', 'Leave blank for every post.')
+        + ldField('Button (optional)', 'block', 'button', b.button, 'e.g. All news')
+        + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || '', [['', 'Choose a page']].concat(ldBtnTargets().filter(function(t) { return t[0].indexOf('page:') === 0; })), true) : '')
+        + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-2px 0 10px">' + (nPosts ? nPosts + ' post' + (nPosts > 1 ? 's' : '') + ' so far. ' : 'No posts yet. ') + 'Write posts under News in the list on the left.</div>';
+    }
+    if (b.type === 'form') {
+      var fconn = !!((P.responses || {}).submitUrl || P.sheetdbUrl);
+      html += '</div><div class="rs"><div class="st">Sending' + infoBtn('Answers go to the site’s SharePoint connection (Settings, Responses to SharePoint), like every other response, with type “form”, the form’s name, each answer, and the time. Add a branch for “form” to the flow’s Switch to file them in a list or email them on.') + '</div>'
+        + (fconn ? '' : '<div style="font-size:11px;line-height:1.55;color:#b45309;margin:0 0 10px">Not connected yet: add the submit flow under Settings, Responses to SharePoint, or the form will ask people to email instead.</div>')
+        + ldField('Form name', 'block', 'formName', b.formName, 'e.g. Contact', 'Sent with each response, to tell this form’s answers from others.')
+        + ldField('Button', 'block', 'button', b.button, 'Send') + ldField('Thank you message', 'block', 'thanks', b.thanks, 'Thank you.')
+        + ldArea('Agreement (optional)', 'block', 'consent', b.consent, 'e.g. I agree to Turley keeping my details to reply to me.', 2, 'If filled in, people must tick it to send.')
+        + (b.consent ? ldField('Privacy notice link', 'block', 'privacyUrl', b.privacyUrl, 'https://…') : '');
+    }
+    if (b.type === 'logos') html += ldSelect('Logos shown', 'block', 'logoTone', b.logoTone || 'grey', [['grey', 'In grey, colour on hover'], ['colour', 'In colour']]) + ldRange('Logo height', 'logoH', +b.logoH || 48, 24, 120, 2, 'px');
+    if (b.type === 'buttons') html += ldSelect('Line up', 'block', 'align', b.align || 'left', [['left', 'Left'], ['center', 'Centre']]);
+    if (b.type === 'embed') html += ldArea('Embed code or web address', 'block', 'code', b.code, '<iframe src="…"></iframe>  or  https://…', 4, 'Paste the embed code a service gives you (a Google Form, a calendar, a booking page, a survey) or its web address. Code with scripts runs only on the published site.')
+      + ldRange('Height', 'embedH', +b.embedH || 480, 160, 1200, 10, 'px') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
     if (b.type === 'cards') {
       var CF = LD_CARD_FIELDS[b.cardStyle || 'simple'];
       html += '</div><div class="rs"><div class="st">Cards</div>' + ldSelect('Card style', 'block', 'cardStyle', b.cardStyle || 'simple', LD_CARD_STYLES, true);
@@ -11608,8 +11884,10 @@ function renderLandingEditor() {
         html += '<div style="border:1px solid var(--border);border-radius:6px;padding:10px 10px 2px;margin-bottom:8px;position:relative">'
           + '<button class="ib d" data-ld-item-del="' + i + '" title="Remove" style="position:absolute;top:6px;right:6px">' + lucideSVG('x', 12, 'currentColor') + '</button>'
           + F.map(function(f) {
-            return f[0] === 'body'
-              ? '<div class="f"><label class="fl">' + f[1] + '</label><textarea data-s="item" data-i="' + i + '" data-k="' + f[0] + '" rows="2" style="min-height:44px">' + ldEsc(it[f[0]]) + '</textarea></div>'
+            if (f[3] === 'select') return '<div class="f"><label class="fl">' + f[1] + '</label><select data-s="item" data-i="' + i + '" data-k="' + f[0] + '">' + f[4].map(function(o) { return '<option value="' + o[0] + '"' + (String(it[f[0]] || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+            if (b.type === 'form' && f[0] === 'options' && !/^(select|radio|checkboxes)$/.test(it.kind || '')) return '';
+            return f[0] === 'body' || f[3] === 'area'
+              ? '<div class="f"><label class="fl">' + f[1] + '</label><textarea data-s="item" data-i="' + i + '" data-k="' + f[0] + '" rows="' + (f[3] === 'area' ? 3 : 2) + '" style="min-height:44px" placeholder="' + ldEsc(f[2]) + '">' + ldEsc(it[f[0]]) + '</textarea></div>'
               : '<div class="f"><label class="fl">' + f[1] + '</label><input type="text" data-s="item" data-i="' + i + '" data-k="' + f[0] + '" value="' + ldEsc(it[f[0]]) + '" placeholder="' + ldEsc(f[2]) + '"/></div>';
           }).join('')
           + (LD_ITEM_IMAGES[b.type] ? '<div class="f"><label class="fl">' + (b.type === 'people' ? 'Photo' : 'Image') + '</label>' + (it.image ? '<img src="' + ldEsc(it.image) + '" alt="" style="display:block;width:100%;max-height:90px;object-fit:cover;border-radius:4px;margin-bottom:6px"/>' : '')
@@ -11628,7 +11906,7 @@ function renderLandingEditor() {
       var s = inp.dataset.s, k = inp.dataset.k, v = inp.type === 'number' || inp.dataset.num ? parseFloat(inp.value) : inp.value;
       if (s === 'hero' && k === 'cta') delete ldEnsure().hero.ctaOff;
       if (s === 'land' && k === 'storyPage') { LDPAGE = v || 'home'; setTimeout(function() { renderLandingList(); ldRefresh(true); }, 0); }
-      if (s === 'item') { var bb = ldBlock(); if (bb && bb.items[+inp.dataset.i]) bb.items[+inp.dataset.i][k] = v; }
+      if (s === 'item') { var bb = ldBlock(); if (bb && bb.items[+inp.dataset.i]) bb.items[+inp.dataset.i][k] = v; if (k === 'kind') setTimeout(renderLandingEditor, 0); }
       else { var o = ldScope(s); if (o) o[k] = v; }
       if (k === 'overlay') { var ov = el('ld-ov-v'); if (ov) ov.textContent = Math.round(v * 100) + '%'; }
       var lv = rp.querySelector('[data-ldv="' + k + '"]'); if (lv) lv.textContent = inp.value + lv.dataset.unit;
@@ -11753,13 +12031,13 @@ function ldStoryPage() { var L = ldEnsure(), id = L.storyPage; return id && (L.p
 function ldStoryScenes() { var ids = ldEnsure().storyScenes; return Array.isArray(ids) ? P.scenes.filter(function(sc) { return ids.indexOf(sc.id) >= 0; }) : P.scenes.slice(); }
 /** The hero's main button target (story, feedback, page:slug or url). */
 function ldHeroCtaTarget() {
-  var L = ldEnsure(), H = L.hero, pg = (L.pages || []).filter(function(x) { return x.title; })[0];
+  var L = ldEnsure(), H = L.hero, pg = (L.pages || []).filter(function(x) { return x.title && !x.post; })[0];
   return H.ctaTarget || (L.story !== false ? 'story' : pg ? 'page:' + (pg.slug || ldSlug(pg.title)) : '');
 }
 function ldBtnTargets() {
   var L = ldEnsure();
   return (L.story !== false ? [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']] : [])
-    .concat((L.pages || []).filter(function(pg) { return pg.title; }).map(function(pg) { return ['page:' + (pg.slug || ldSlug(pg.title)), 'Page: ' + pg.title]; }), [['url', 'A web address']]);
+    .concat((L.pages || []).filter(function(pg) { return pg.title && !pg.post; }).map(function(pg) { return ['page:' + ldPagePath(pg), 'Page: ' + pg.title]; }), [['url', 'A web address']]);
 }
 /** Which project fields a preview button's ref (its data-ed) stands for. */
 function ldBtnOwner(ref) {

@@ -133,6 +133,21 @@ site. Needs the analytics permissions on the publishing token (`docs/cloudflare.
 **History (Pages tab, Site).** What changed since the site was last published (click one to go to it), and the
 project's earlier saved versions from team projects (the last 20), any of which can be opened and saved back.
 
+**News (Pages tab, News).** Write a post: a title, date, summary, picture, tags and author, then any blocks. Each post
+has its own page at `/news/<post>/`; a **News posts** block lists the latest (cards or a list, all or by tag) on any
+page, and **Add a page → News** makes a page of every post. A post dated in the future shows in lists from that day; a
+draft isn't published. Published sites get an RSS feed (`rss.xml`) and the posts in the sitemap.
+
+**Form block.** A contact or enquiry form with any questions: short or long answers, email, phone, postcode, number,
+date, a drop-down, one of several choices or tick boxes, each optional or required, with hints. Answers go to the
+site's SharePoint connection with type `form`, the form's name and each answer (`answers` as JSON, `text` as lines).
+A hidden field and a time check keep out most robots. **Add a page → Contact us** starts a page with one.
+
+**More blocks.** Tabs (arrow keys work), Testimonials (quote, name, role, photo), Logos (grey until hovered, or in
+colour, each optionally linked), Buttons (a row of buttons to any page, section or address), Services or prices (cards
+with a price, what's included and a button; one can be highlighted), and Embed (a Google Form, calendar, booking page or
+any embed code or address; code with scripts runs only on the published site).
+
 **Images.** Every image button opens a chooser: upload from your computer, reuse a picture already in the site, or
 pick from the team's images (bookmark a picture to add it).
 
