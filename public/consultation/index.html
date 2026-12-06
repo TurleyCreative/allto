@@ -48,6 +48,17 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);background:var(--b
 .btn-dl:hover{opacity:.88}
 .btn-ic{display:inline-flex;align-items:center;gap:6px}
 .btn-ic svg{flex-shrink:0}
+.ld-pick{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+.ld-pick-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--ink);margin-bottom:7px}.ld-pick-at{font-weight:400;font-size:10.5px;color:var(--ghost)}
+.ld-pick-q{width:100%;box-sizing:border-box;font:inherit;font-size:11.5px;padding:7px 9px;border:1px solid var(--border2);border-radius:6px;background:transparent;color:var(--ink);margin-bottom:4px}.ld-pick-q:focus{outline:none;border-color:var(--ink)}
+.ld-pick-g[hidden],.ld-pick-b[hidden],.ld-pick-none[hidden]{display:none}
+.ld-pick-gt{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ghost);margin:10px 0 5px}
+.ld-pick-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.ld-pick-b{display:flex;align-items:center;gap:7px;height:32px;min-width:0;padding:0 8px;border:1px solid var(--border2);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:11.5px;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.ld-pick-b:hover,.ld-pick-b:focus-visible{border-color:var(--ink);background:var(--bg);outline:none}.ld-pick-b:active{transform:translateY(1px)}
+.ld-pick-i{display:flex;flex-shrink:0;color:var(--ghost)}.ld-pick-b:hover .ld-pick-i{color:var(--accent)}
+.ld-pick-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-pick-none{font-size:11px;color:var(--ghost);margin:8px 0 0}
 .ico-h{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .btn-a{background:var(--accent);color:#fff}
 .btn-a:hover{background:#1a6393}
@@ -639,6 +650,13 @@ var LUCIDE_PATHS = {
   'thumbs-down': '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22h0a3.13 3.13 0 0 1-3-3.88Z"/>'
 };
 
+Object.assign(LUCIDE_PATHS, {
+  'hash': '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
+  'calendar': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  'images': '<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>',
+  'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
+});
 function lucideSVG(name, size, color) {
   size = size || 16;
   color = color || 'currentColor';
@@ -9248,13 +9266,13 @@ var LD_TYPES = {
   logoText:  { label: 'Logo and text',   icon: 'id-card' },
   facts:     { label: 'Key facts',       icon: 'hash' },
   cards:     { label: 'Cards',           icon: 'layout-grid' },
-  timeline:  { label: 'Timeline',        icon: 'calendar' },
+  timeline:  { label: 'Timeline',        icon: 'route' },
   quote:     { label: 'Quote',           icon: 'quote' },
   cta:       { label: 'Call to action',  icon: 'arrow-right' },
   map:       { label: 'Map',             icon: 'map' },
   faq:       { label: 'Questions and answers', icon: 'help-circle' },
   documents: { label: 'Documents',       icon: 'file-text' },
-  gallery:   { label: 'Gallery',         icon: 'image' },
+  gallery:   { label: 'Gallery',         icon: 'images' },
   video:     { label: 'Video',           icon: 'play' },
   events:    { label: 'Events',          icon: 'calendar' },
   people:    { label: 'Contacts',        icon: 'users' },
@@ -9263,7 +9281,7 @@ var LD_TYPES = {
   posts:     { label: 'News posts',      icon: 'newspaper' },
   form:      { label: 'Form',            icon: 'clipboard-list' },
   tabs:      { label: 'Tabs',            icon: 'panel-top' },
-  quotes:    { label: 'Testimonials',    icon: 'quote' },
+  quotes:    { label: 'Testimonials',    icon: 'message-square' },
   logos:     { label: 'Logos',           icon: 'award' },
   buttons:   { label: 'Buttons',         icon: 'mouse-pointer-click' },
   plans:     { label: 'Services or prices', icon: 'tag' },
@@ -9272,6 +9290,15 @@ var LD_TYPES = {
   canvas:    { label: 'Canvas (free layout)', icon: 'move' },
   marquee:   { label: 'Marquee (scrolling words)', icon: 'move-horizontal', lab: 'text' }
 };
+// The Add a block picker: groups, and shorter names where the full one would wrap.
+var LD_PICK = [
+  ['Words', ['text', 'quote', 'quotes', 'cta', 'buttons', 'faq', 'tabs', 'marquee']],
+  ['Pictures and media', ['imageText', 'split', 'logoText', 'gallery', 'video', 'compare', 'logos', 'artwork', 'embed']],
+  ['Lists', ['facts', 'cards', 'timeline', 'documents', 'events', 'people', 'plans', 'posts']],
+  ['Map and forms', ['map', 'register', 'form']],
+  ['Layout', ['canvas']]
+];
+var LD_PICK_NAME = { split: 'Split, full width', faq: 'Questions (FAQ)', register: 'Updates sign-up', artwork: 'SVG or Lottie', canvas: 'Canvas (free layout)', marquee: 'Marquee', plans: 'Services or prices' };
 var LD_FORM_KINDS = [['text', 'Short answer'], ['textarea', 'Long answer'], ['email', 'Email address'], ['tel', 'Phone number'], ['postcode', 'Postcode'], ['number', 'Number'], ['date', 'Date'], ['select', 'Drop-down'], ['radio', 'One of several choices'], ['checkboxes', 'Tick boxes']];
 var LD_ITEM_FIELDS = {
   facts:    [['value', 'Figure', 'e.g. 240'], ['label', 'Label', 'e.g. new homes']],
@@ -9472,7 +9499,7 @@ function buildLanding(preview) {
   // Header spacing: logoPos inline (in the bar) or top (flush to the top edge, hanging over the hero);
   // headPad above and below an inline logo; headWidth full (headSide at the sides) or lined up with the content.
   var top = L.logoPos === 'top' && L.logo, pad = top ? 0 : Math.max(0, Math.min(60, L.headPad != null ? +L.headPad : 14));
-  var hh = top ? 76 : Math.max(76, lh + pad * 2), side = L.headWidth === 'content' ? 'max(' + (+L.headSide || 48) + 'px,calc(50vw - 590px))' : (L.headSide != null ? +L.headSide : 48) + 'px';
+  var hh = top ? 76 : Math.max(76, lh + pad * 2), gut = ldPageDims().g, side = L.headWidth === 'content' ? ldPageEdge(+L.headSide || gut) : (L.headSide != null ? +L.headSide : gut) + 'px';
   var headVars = '--hh:' + hh + 'px;--hp:' + pad + 'px;--hs:' + side + ';--lh:' + (top ? lh : hh) + 'px';
   var dOk = function(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : ''; };
   var keyOf = function(t) { var k = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) k = (k * 31 + t.charCodeAt(i)) | 0; return (k >>> 0).toString(36); };
@@ -14030,9 +14057,21 @@ function renderLandingList() {
       + '<button class="ib" data-ld-a="dup" data-i="' + i + '" title="Duplicate">' + lucideSVG('copy', 12, 'currentColor') + '</button>'
       + '<button class="ib d" data-ld-a="del" data-i="' + i + '" title="Delete">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div>');
   });
-  html += '<div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">' + Object.keys(LD_TYPES).filter(function(k) { return !LD_TYPES[k].lab || ldLab(LD_TYPES[k].lab) || TEXT_ONLY; }).filter(function(k) { return !LD_TYPES[k].lab || !TEXT_ONLY; }).map(function(k) {
-    return '<button class="btn btn-g btn-ic" data-ld-add="' + k + '" style="font-size:11px;justify-content:flex-start;padding:7px 9px">' + lucideSVG('plus', 11, 'currentColor') + LD_TYPES[k].label + '</button>';
-  }).join('') + '</div>'
+  html += (function() {
+    var ok = function(k) { var t = LD_TYPES[k]; return t && (!t.lab || (ldLab(t.lab) && !TEXT_ONLY)); };
+    var seen = {}, groups = LD_PICK.map(function(g) { return [g[0], g[1].filter(function(k) { seen[k] = 1; return ok(k); })]; });
+    var rest = Object.keys(LD_TYPES).filter(function(k) { return !seen[k] && ok(k); });
+    if (rest.length) groups.push(['More', rest]);
+    var sel = LDSEL && ldBlocks().some(function(x) { return x.id === LDSEL; });
+    return '<div class="ld-pick"><div class="ld-pick-h"><span>Add a block</span><span class="ld-pick-at">' + (sel ? 'after the selected block' : 'at the end') + '</span></div>'
+      + '<input type="search" class="ld-pick-q" placeholder="Find a block…" aria-label="Find a block"/>'
+      + groups.filter(function(g) { return g[1].length; }).map(function(g) {
+          return '<div class="ld-pick-g"><div class="ld-pick-gt">' + g[0] + '</div><div class="ld-pick-l">' + g[1].map(function(k) {
+            var t = LD_TYPES[k], nm = LD_PICK_NAME[k] || t.label;
+            return '<button type="button" class="ld-pick-b" data-ld-add="' + k + '" title="' + h(t.label) + '" data-q="' + h((t.label + ' ' + nm + ' ' + k).toLowerCase()) + '"><span class="ld-pick-i">' + lucideSVG(t.icon || 'square', 14, 'currentColor') + '</span><span class="ld-pick-n">' + h(nm) + '</span></button>';
+          }).join('') + '</div></div>';
+        }).join('') + '<p class="ld-pick-none" hidden>No block matches.</p></div>';
+  })()
     + (function() {
         // Shared sections in use anywhere on the site: add another copy here.
         var seen = {}, cur = ldBlocks();
@@ -14077,7 +14116,22 @@ function renderLandingList() {
     };
   });
   box.querySelectorAll('[data-ld-add]').forEach(function(b) {
-    b.onclick = function() { var nb = ldNewBlock(b.dataset.ldAdd); ldBlocks().push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true); };
+    b.onclick = function() {
+      // After the selected block (so it lands where you are working), otherwise at the end of the page.
+      var nb = ldNewBlock(b.dataset.ldAdd), arr = ldBlocks(), at = -1;
+      for (var i = 0; i < arr.length; i++) if (arr[i].id === LDSEL) at = i;
+      if (at >= 0) { if (arr[at].col && nb.col == null) nb.col = ''; arr.splice(at + 1, 0, nb); } else arr.push(nb);
+      LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true);
+    };
+  });
+  box.querySelectorAll('.ld-pick-q').forEach(function(q) {
+    q.addEventListener('input', function() {
+      var v = q.value.trim().toLowerCase(), any = false, pk = q.closest('.ld-pick');
+      pk.querySelectorAll('.ld-pick-b').forEach(function(b) { var on = !v || b.dataset.q.indexOf(v) >= 0; b.hidden = !on; if (on) any = true; });
+      pk.querySelectorAll('.ld-pick-g').forEach(function(g) { g.hidden = !g.querySelector('.ld-pick-b:not([hidden])'); });
+      pk.querySelector('.ld-pick-none').hidden = any;
+    });
+    q.addEventListener('keydown', function(e) { if (e.key === 'Enter') { var f = q.closest('.ld-pick').querySelector('.ld-pick-b:not([hidden])'); if (f) f.click(); } });
   });
   // Pages: pick, add, move, delete; the map story on or off.
   box.querySelectorAll('[data-ld-page]').forEach(function(d) {
@@ -14821,6 +14875,25 @@ function noCapsCSS(css) {
   return out + '*,*::before,*::after{text-transform:none!important}';
 }
 /** The site style as CSS, given the CSS it should override (for the label-case rules). */
+/** Page width and side margins from the Style tab: { w: content column in px (9999 = edge to edge), g: side margin px }. */
+function ldPageDims() {
+  var S = styleEnsure(), w = +S.pageW || 1180, g = S.gutter != null && S.gutter !== '' ? +S.gutter : 48;
+  return { w: Math.max(720, Math.min(9999, w)), g: Math.max(16, Math.min(200, g)) };
+}
+/** The left or right padding that lines text up with the page column, for full-bleed halves and the header. */
+function ldPageEdge(min) { var d = ldPageDims(); return d.w >= 9999 ? min + 'px' : 'max(' + min + 'px,calc(50vw - ' + (d.w / 2) + 'px))'; }
+/** CSS overriding the site's 1180px column and 48px margins on screens wider than phones (phones keep 20px). */
+function ldPageCSS() {
+  var d = ldPageDims(); if (d.w === 1180 && d.g === 48) return '';
+  var W = d.w >= 9999 ? 'none' : d.w + 'px', G = d.g + 'px', E = ldPageEdge(d.g);
+  return '@media(min-width:901px){'
+    + '.ld-in,.ld-hero-in,.ld-foot-in,.ld-foot-bar{max-width:' + W + '}'
+    + '.ld-cols{max-width:' + (d.w >= 9999 ? 'none' : (d.w + 96) + 'px') + ';padding-left:' + Math.max(0, d.g - 24) + 'px;padding-right:' + Math.max(0, d.g - 24) + 'px}'
+    + '.ld-block,.ld-hero,.ld-ptop,.ld-foot,.ld-foot2{padding-left:' + G + ';padding-right:' + G + '}'
+    + '.ld-ms-text{padding-left:' + E + '}.ld-ms.left .ld-ms-text{padding-left:clamp(32px,4vw,64px);padding-right:' + E + '}'
+    + '.ld-split-text{padding-left:' + E + '}.ld-split.left .ld-split-text{padding-left:64px;padding-right:' + E + '}'
+    + '}';
+}
 function styleCSS(baseCss) {
   var S = styleEnsure(), head = S.headFont || P.fontFamily || 'tt-commons-pro', hi = fontInfo(head);
   var hw = hi && hi.w && hi.w.indexOf('600') < 0 ? 400 : Math.min(600, +S.headWeight || 600);
@@ -14828,7 +14901,7 @@ function styleCSS(baseCss) {
     + (P.accentColor ? ';--accent:' + P.accentColor + ';--red:' + P.accentColor : '') + (P.paperColor ? ';--paper:' + P.paperColor : '') + (P.progressColor ? ';--teal:' + P.progressColor : '')
     // Text sizes: headings and body text scaled together (80–130%), from the Style tab.
     + (S.headScale && +S.headScale !== 100 ? ';--hk:' + Math.max(.7, Math.min(1.4, +S.headScale / 100)) : '') + (S.textScale && +S.textScale !== 100 ? ';--tk:' + Math.max(.7, Math.min(1.4, +S.textScale / 100)) : '') + '}'
-    + 'body{color:var(--ink)}'
+    + 'body{color:var(--ink)}' + ldPageCSS()
     + '.chapter h1,.chapter h2,.ld-hero h1,.ld-block h2,.ld-card h3,.ld-tl h3,.ld-quote blockquote,.ld-wordmark,.v-title,.r-left h1,.thanks h2,.sheet h2,.pc .nm,.kpi b,.r-count b,.dn-n,.pw h1,.sp h1,.sp h2{font-family:var(--f-head)}'
     + '.chapter h1,.chapter h2,.ld-hero h1,.ld-block h2,.v-title,.r-left h1,.thanks h2,.pw h1,.sp h1,.sp h2{font-weight:var(--head-w)}'
     + '#navbar,#drawer,.ld-block.t-dark{background:var(--dark)}'
@@ -14949,6 +15022,13 @@ function renderStyleEditor() {
     + stBrandHTML()
     + '<div class="rs"><div class="st">Shape, sizes and labels</div>'
     + '<div class="f"><label class="fl">Corner rounding <span id="st-rad-v">' + (+S.radius || 0) + 'px</span></label><input type="range" min="0" max="20" step="1" data-s="style" data-k="radius" data-num="1" value="' + (+S.radius || 0) + '"/></div>'
+    + (function() {
+        var d = ldPageDims(), ws = [[960, 'Narrow (960px)'], [1080, 'Snug (1080px)'], [1180, 'Standard (1180px)'], [1320, 'Wide (1320px)'], [1440, 'Extra wide (1440px)'], [1600, 'Widest (1600px)'], [9999, 'Edge to edge']];
+        if (!ws.some(function(o) { return o[0] === d.w; })) ws.push([d.w, d.w + 'px']);
+        return '<div class="f"><label class="fl">Page width' + infoBtn('How wide the content of every page can get on large screens: text, cards, canvases, the footer and a header lined up with the content. Full-width pictures and backgrounds still run edge to edge. Phones are unchanged.') + '</label><select data-s="style" data-k="pageW">'
+          + ws.map(function(o) { return '<option value="' + o[0] + '"' + (o[0] === d.w ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+          + '<div class="f"><label class="fl">Side margins <span id="st-gut-v">' + d.g + 'px</span>' + infoBtn('The space kept at the left and right of every section, the hero, the footer and the header, on screens wider than a phone. Phones keep 20px.') + '</label><input type="range" min="16" max="160" step="4" data-s="style" data-k="gutter" data-num="1" value="' + d.g + '"/></div>';
+      })()
     + '<div class="f"><label class="fl">Heading size <span id="st-hk-v">' + (+S.headScale || 100) + '%</span>' + infoBtn('Makes every heading on the site bigger or smaller together, keeping their sizes in proportion. Headings still shrink on phones.') + '</label><input type="range" min="80" max="130" step="5" data-s="style" data-k="headScale" data-num="1" value="' + (+S.headScale || 100) + '"/></div>'
     + '<div class="f"><label class="fl">Text size <span id="st-tk-v">' + (+S.textScale || 100) + '%</span></label><input type="range" min="80" max="130" step="5" data-s="style" data-k="textScale" data-num="1" value="' + (+S.textScale || 100) + '"/></div>'
     + '<div class="lr"><span class="ll">Uppercase labels</span><button class="tg' + (S.caps ? ' on' : '') + '" id="st-caps"></button></div>'
@@ -14961,6 +15041,7 @@ function renderStyleEditor() {
       S[inp.dataset.k] = inp.dataset.num || inp.tagName === 'SELECT' ? +inp.value : inp.value;
       if (inp.dataset.k === 'radius') el('st-rad-v').textContent = inp.value + 'px';
       if (inp.dataset.k === 'headScale') el('st-hk-v').textContent = inp.value + '%';
+      if (inp.dataset.k === 'gutter') el('st-gut-v').textContent = inp.value + 'px';
       if (inp.dataset.k === 'textScale') el('st-tk-v').textContent = inp.value + '%';
       done();
     });

@@ -178,6 +178,15 @@ changes them all; each keeps its own width and menu label. Stop sharing turns a 
 **Text sizes (Style tab).** Heading size and Text size scale every heading and paragraph together, from 80% to 130%,
 keeping their proportions and how they shrink on phones.
 
+**Page width and side margins (Style tab).** Page width sets how wide content can get on large screens: Narrow
+(960px), Snug, Standard (1180px, the default), Wide, Extra wide, Widest (1600px) or Edge to edge. Side margins (16 to
+160px, default 48px) set the space at the left and right of every section, the hero, the footer and the header. A header
+lined up with the content, full-width halves and columns follow both. Phones keep their 20px margins.
+
+**Adding blocks.** The Add a block picker groups blocks under Words, Pictures and media, Lists, Map and forms, and
+Layout, each with its icon, and has a Find box (Enter adds the first match). A new block goes after the selected block,
+or at the end of the page when none is selected.
+
 **Site templates (Pages tab, Site, Website).** Start a whole site from a template: Consultation, Company website (About,
 Services, News, Contact), Event, or Blank. It replaces the pages, news posts, header, footer and blocks; the map story's
 scenes and the settings stay. Save the current site as a template for the team (shared like the library, or kept in the
