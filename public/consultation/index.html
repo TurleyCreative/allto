@@ -9569,8 +9569,8 @@ function buildLanding(preview) {
             + '<div class="ld-post-back"><div class="ld-in"><a href="#/' + (back ? h(ldPagePath(back)) : '') + '">' + lucideSVG('arrow-left', 16, 'currentColor') + h(back ? back.title : 'Home') + '</a></div></div></div>';
         }
         // A page with a password: marked, so the published site can leave its content out of every other page's file.
-        var lk = pg.password ? h(pg.id) : '';
-        return ldLockWrap(lk, '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden><section class="ld-ptop"><div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
+        var lk = pg.password ? h(pg.id) : '', ts = ldTopStyle(pg);
+        return ldLockWrap(lk, '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden' + (ts.over ? ' data-over="' + ts.over + '"' : '') + '><section class="ld-ptop' + ts.cls + '"' + (ts.st ? ' style="' + ts.st + '"' : '') + '>' + ts.html + '<div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
           + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.intro ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|intro', 1) + '>' + ldFmt(pg.intro) + '</div>' : '') + '</div></section>'
           + '<main>' + ldBlocksHTML(pg.blocks) + '</main></div>');
       }).join('')
@@ -9822,6 +9822,12 @@ function buildLanding(preview) {
     + '@media(max-width:900px){.ld-cols{display:block;padding:0}.ld-cols>.ld-block{padding-left:20px;padding-right:20px}'
     + '.ld-dd{display:block}.ld-dd>a{display:block}.ld-dd-b{display:none}.ld-dd-m{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;background:none;padding:0 0 0 16px;margin:0;min-width:0;border-radius:0}.ld-dd-m::before{display:none}.ld-nav .ld-dd-m a{padding:12px 0;font-size:13px}'
     + '.ld-ann{padding:9px 48px 9px 20px;font-size:13px;text-align:left;justify-content:flex-start}.ld-nav{top:calc(var(--htop,0px) + 64px)}.ld-pop-in{padding:28px 24px 24px}}'
+    + '.ld-ptop.t-dark{background:var(--dark,#0f0e0d);color:#f8f6f1}.ld-ptop.t-accent{background:var(--accent);color:#fff}.ld-ptop.t-white{background:#fff}'
+    + '.ld-ptop.t-media{position:relative;isolation:isolate;overflow:hidden}.ld-ptop>.ld-in{width:100%}'
+    + '.ld-ptop.h-m,.ld-ptop.h-l,.ld-ptop.h-full{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:64px}.ld-ptop.v-c{justify-content:center}'
+    + '.ld-ptop.h-m{min-height:48vh}.ld-ptop.h-l{min-height:68vh}.ld-ptop.h-full{min-height:100vh;min-height:100svh}'
+    + '.ld-ptop.al-c{text-align:center}.ld-ptop.al-c h1,.ld-ptop.al-c .ld-ptop-text{margin-left:auto;margin-right:auto}'
+    + '@media(max-width:900px){.ld-ptop.h-m,.ld-ptop.h-l,.ld-ptop.h-full{padding-bottom:36px}.ld-ptop.h-m{min-height:40vh}.ld-ptop.h-l{min-height:56vh}}'
     + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}';
   // Runtime: header state, mobile menu, story hand-off. Runs after the narrative's script in the export.
   var js = function(PREVIEW, FBS, PAGES, STORY, START, SP) {
@@ -9853,7 +9859,10 @@ function buildLanding(preview) {
         var dsc = (pe && pe.getAttribute('data-desc')) || home0.d;
         if (dsc) { if (!md) { md = document.createElement('meta'); md.name = 'description'; document.head.appendChild(md); } md.content = dsc; }
       }
-      root.classList.toggle('ld-on-page', !!id);
+      // A page whose top is styled with the menu bar over it keeps the bar clear (light or dark words) until it scrolls.
+      var pov = id && document.getElementById('pg-' + id), over = pov ? pov.getAttribute('data-over') : '', lnd = document.getElementById('landing');
+      root.classList.toggle('ld-on-page', !!id && !over);
+      if (lnd) { if (lnd.__dh == null) lnd.__dh = lnd.classList.contains('ld-dark-hero'); lnd.classList.toggle('ld-dark-hero', id ? over === 'dark' : lnd.__dh); }
       if (shell) shell.style.display = (id || null) !== SP || !STORY ? 'none' : '';
       if (!keep) se0.scrollTo(0, 0);
       mapBlocks();
@@ -11352,7 +11361,10 @@ function ldAddPost() {
 function ldAddPage(title, blocks, extra) {
   var L = ldEnsure(), slug = ldSlug(title), base = slug, n = 2;
   while (L.pages.some(function(pg) { return (pg.slug || ldSlug(pg.title)) === slug; })) slug = base + '-' + n++;
-  var pg = Object.assign({ eyebrow: '', intro: '' }, extra || {}, { id: 'pg' + Date.now(), title: title, slug: slug, nav: true, blocks: blocks });
+  // A new page looks like the site's other pages: it takes the header style of the last one, unless it brings its own.
+  var like = {}, prev = L.pages.filter(function(x) { return !x.post && x.title; }).pop();
+  if (prev && !(extra && extra.topBg != null)) LD_TOP_KEYS.forEach(function(k) { if (prev[k] != null && prev[k] !== '') like[k] = prev[k]; });
+  var pg = Object.assign({ eyebrow: '', intro: '' }, like, extra || {}, { id: 'pg' + Date.now(), title: title, slug: slug, nav: true, blocks: blocks });
   L.pages.push(pg); LDPAGE = pg.id; LDSEL = 'page';
   markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
 }
@@ -11380,7 +11392,7 @@ function ldLibPanel(pagesOnly) {
         b.disabled = true;
         ldLibGet(b.dataset.lib, r.where).then(function(x) {
           var d = x.data || {};
-          if (pagesOnly) { ldAddPage(d.title || x.name || 'New page', (d.blocks || []).map(ldFreshBlock), { eyebrow: d.eyebrow || '', intro: d.intro || '' }); return; }
+          if (pagesOnly) { ldAddPage(d.title || x.name || 'New page', (d.blocks || []).map(ldFreshBlock), Object.assign({ eyebrow: d.eyebrow || '', intro: d.intro || '' }, LD_TOP_KEYS.reduce(function(o, k) { if (d[k] != null) o[k] = d[k]; return o; }, {}))); return; }
           var nb = ldFreshBlock(d); ldBlocks().push(nb); LDSEL = nb.id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(true);
         }, function(e) { b.disabled = false; mtToast('Couldn’t open it: ' + e.message); });
       };
@@ -11451,6 +11463,22 @@ function ldBlocksHTML(list) {
   });
   flush();
   return out;
+}
+/** The style of a page's top (its title, small label and introduction): background, height, alignment, and whether
+ *  the menu bar sits clear over it. Stored on the page as top* keys. */
+var LD_TOP_KEYS = ['topBg', 'topColor', 'topG1', 'topG2', 'topGAngle', 'topImage', 'topInk', 'topOv', 'topH', 'topV', 'topAlign', 'topOver'];
+function ldTopStyle(pg) {
+  var t = pg.topBg || '', hx = /^#[0-9a-f]{6}$/i, o = { cls: '', st: '', html: '', over: '' }, dark = false;
+  if (/^(white|dark|accent)$/.test(t)) { o.cls = ' t-' + t; dark = t !== 'white'; }
+  else if (t === 'custom') { var c = hx.test(pg.topColor || '') ? pg.topColor : '#1f4d3a', ink = ldInkFor(c); dark = ink === '#ffffff'; o.cls = dark ? ' t-dark t-custom' : ' t-white t-custom'; o.st = 'background:' + c + ';color:' + ink + ';'; }
+  else if (t === 'gradient' || t === 'image') {
+    var bg = ldBgOf({ tone: t, g1: hx.test(pg.topG1 || '') ? pg.topG1 : '#1f4d3a', g2: hx.test(pg.topG2 || '') ? pg.topG2 : '#0f0e0d', gAngle: pg.topGAngle, bgImage: pg.topImage, bgInk: pg.topInk, bgOv: pg.topOv });
+    if (bg) { o.cls = bg.cls; o.st = bg.st; o.html = bg.html; dark = /t-dark/.test(bg.cls); }
+  }
+  if (/^(m|l|full)$/.test(pg.topH || '')) o.cls += ' h-' + pg.topH + (pg.topV === 'center' ? ' v-c' : '');
+  if (pg.topAlign === 'center') o.cls += ' al-c';
+  if (pg.topOver && t && t !== 'white') o.over = dark ? 'dark' : 'light';
+  return o;
 }
 /** A section background: a picture, a video (the picture shows while it loads) or a gradient. */
 function ldBgOf(b) {
@@ -13817,6 +13845,30 @@ function ldImage(label, s, k, v, hint) {
     + (v ? '<button class="btn btn-g" data-img-clear-s="' + s + '" data-img-clear-k="' + k + '">Remove</button>' : '') + '</div>'
     + (hint ? '<div style="font-size:10.5px;color:var(--ghost);margin-top:5px;line-height:1.5">' + hint + '</div>' : '') + '</div>';
 }
+/** The Header style panel for a page's top. */
+function ldTopEditorHTML(pg) {
+  var t = pg.topBg || '', hx = /^#[0-9a-f]{6}$/i;
+  var col = function(label, k, def) {
+    var v = pg[k] || '';
+    return '<div class="f"><label class="fl">' + label + '</label><div class="cr"><input type="color" data-s="page" data-k="' + k + '" value="' + (hx.test(v) ? v : def) + '"/><input type="text" data-s="page" data-k="' + k + '" value="' + ldEsc(v) + '" placeholder="' + def + '" style="flex:1"/></div>'
+      + (brandCols().length ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">' + brandCols().map(function(x) { return '<button type="button" data-top-sw="' + k + '" data-c="' + ldEsc(x.c) + '" title="' + ldEsc(x.n || 'Brand colour') + '" style="width:22px;height:22px;padding:0;border-radius:4px;cursor:pointer;background:' + ldEsc(x.c) + ';border:' + (String(v).toLowerCase() === x.c.toLowerCase() ? '2px solid var(--ink)' : '1px solid var(--border)') + '"></button>'; }).join('') + '</div>' : '')
+      + '</div>';
+  };
+  var ov = pg.topOv != null ? pg.topOv : 50, others = ldEnsure().pages.filter(function(x) { return x !== pg && !x.post; }).length;
+  return '<div class="rs"><div class="st">Header style' + infoBtn('How the top of this page looks: its title, small label and introduction. The home page has the hero instead (Blocks, Hero).') + '</div>'
+    + ldSelect('Background', 'page', 'topBg', t, [['', 'Same as the page'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour'], ['gradient', 'Gradient'], ['image', 'Picture']], true)
+    + (t === 'custom' ? col('Colour', 'topColor', '#1f4d3a') + '<div style="font-size:10.5px;color:var(--ghost);margin:-6px 0 10px">The text turns white or black to suit the colour.</div>' : '')
+    + (t === 'gradient' ? col('From', 'topG1', '#1f4d3a') + col('To', 'topG2', '#0f0e0d') + ldSelect('Direction', 'page', 'topGAngle', pg.topGAngle || '135', [['180', 'Top to bottom'], ['90', 'Left to right'], ['135', 'Diagonal'], ['radial', 'From the middle']]) : '')
+    + (t === 'image' ? ldImage('Picture', 'page', 'topImage', pg.topImage, 'A wide picture works best. It’s cropped to fill the header.')
+      + ldSelect('Text', 'page', 'topInk', pg.topInk || 'light', [['light', 'White, on a darkened picture'], ['dark', 'Black, on a lightened picture']], true)
+      + '<div class="f"><label class="fl">' + (pg.topInk === 'dark' ? 'Lighten' : 'Darken') + ' <span data-ldv="topOv" data-unit="%" style="font-family:var(--mono);color:var(--ink)">' + ov + '%</span></label><input type="range" data-s="page" data-k="topOv" data-num="1" min="0" max="90" step="5" value="' + ov + '"/></div>' : '')
+    + ldSelect('Height', 'page', 'topH', pg.topH || '', [['', 'Compact'], ['m', 'Medium'], ['l', 'Tall'], ['full', 'Full screen']], true)
+    + (/^(m|l|full)$/.test(pg.topH || '') ? ldSelect('Text sits', 'page', 'topV', pg.topV || '', [['', 'At the bottom'], ['center', 'In the middle']]) : '')
+    + ldSelect('Alignment', 'page', 'topAlign', pg.topAlign || '', [['', 'Left'], ['center', 'Centred']])
+    + (t && t !== 'white' ? '<div class="lr" style="margin-bottom:8px"><span class="ll">Menu bar over the header' + infoBtn('The menu bar sits clear over the top of this page, with white or black words to suit, and turns solid as you scroll. Otherwise it’s a solid bar above it.') + '</span><button class="tg' + (pg.topOver ? ' on' : '') + '" data-flag-s="page" data-flag-k="topOver" data-flag-on="1"></button></div>' : '')
+    + (others ? '<button class="btn btn-g btn-ic" data-top-all="1" style="width:100%;justify-content:center;margin-top:4px">' + lucideSVG('copy', 12, 'currentColor') + 'Use this style on every page</button>' : '')
+    + '</div>';
+}
 var LD_BODY_HINT = 'Or select text on the page for the text toolbar. A blank line starts a new paragraph; <b>**bold**</b>, <b>*italic*</b>, <b>[text](https://…)</b> for a link, <b>##</b> at the start for a heading, <b>- </b> for a list.';
 /** Read an image file, scaled down so the exported page stays light (logos keep transparency). */
 /** The site's address for previews: its own domain once published, else the pages.dev one it will get. */
@@ -13833,7 +13885,7 @@ function ldSnap() {
   var L = ldEnsure();
   var pg = function(title, blocks, top) { return { t: title, top: ldHash(top), b: (blocks || []).map(function(b) { return [b.id, ldHash(b), (LD_TYPES[b.type] || {}).label || b.type, String(b.heading || '').slice(0, 60)]; }) }; };
   var pages = { home: pg('Home', L.blocks, L.hero) };
-  L.pages.forEach(function(p) { pages[p.id] = pg(p.title || 'Page', p.blocks, { t: p.title, s: p.slug, e: p.eyebrow, i: p.intro, st: p.seoTitle, sd: p.seoDesc, si: p.seoImage, n: p.nav, x: p.noindex }); });
+  L.pages.forEach(function(p) { pages[p.id] = pg(p.title || 'Page', p.blocks, { t: p.title, s: p.slug, e: p.eyebrow, i: p.intro, st: p.seoTitle, sd: p.seoDesc, si: p.seoImage, n: p.nav, x: p.noindex, ts: LD_TOP_KEYS.some(function(k) { return p[k] != null && p[k] !== ''; }) ? LD_TOP_KEYS.map(function(k) { return p[k]; }) : undefined }); });
   var site = {}; Object.keys(L).forEach(function(k) { if (k !== 'blocks' && k !== 'pages' && k !== 'hero') site[k] = L[k]; });
   var style = {}; Object.keys(P).forEach(function(k) { if (!/^(landing|scenes|publish|layout)$/.test(k)) style[k] = P[k]; });
   return { pages: pages, order: L.pages.map(function(p) { return p.id; }), site: ldHash(site), style: ldHash(style), story: ldHash(P.scenes || []) };
@@ -14453,6 +14505,7 @@ function renderLandingEditor() {
         })()
       + ldField('Small label', 'page', 'eyebrow', pgE.eyebrow, 'Optional, above the title')
       + ldArea('Introduction', 'page', 'intro', pgE.intro, 'Optional', 4, LD_BODY_HINT) + '</div>'
+      + ldTopEditorHTML(pgE)
       + '<div class="rs"><div class="st">Search and browser tab' + infoBtn('What the browser tab, bookmarks and history show while this page is open. A site published from allto (Site, Publish) also gives each page its own address, so links shared on social media and messaging apps show this title, description and share image. An exported file uses the site’s own share settings.') + '</div>'
       + ldField('Title', 'page', 'seoTitle', pgE.seoTitle, (pgE.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))
       + ldArea('Description', 'page', 'seoDesc', pgE.seoDesc, 'One or two sentences about this page.', 3)
@@ -14657,6 +14710,16 @@ function renderLandingEditor() {
   ldGoLinks(rp);
   var rdA = rp.querySelector('[data-s="pub"][data-k="redirects"]'), rdN = el('ld-rd-n');
   if (rdA && rdN) rdA.addEventListener('input', function() { var n = ldRedirects(rdA.value).length, t = rdA.value.split('\n').filter(function(x) { return x.trim(); }).length; rdN.textContent = t ? n + ' of ' + t + ' line' + (t > 1 ? 's' : '') + ' will work' + (n < t ? ': check the others start with / and have a new address after a space.' : '.') : 'Used once the site is published.'; });
+  rp.querySelectorAll('[data-top-sw]').forEach(function(bt) {
+    bt.onclick = function() { var pg = ldPage(); if (!pg) return; pg[bt.dataset.topSw] = bt.dataset.c; markDirty(); renderLandingEditor(); ldRefresh(); };
+  });
+  rp.querySelectorAll('[data-top-all]').forEach(function(bt) {
+    bt.onclick = function() {
+      var pg = ldPage(); if (!pg) return; var n = 0;
+      ldEnsure().pages.forEach(function(x) { if (x === pg || x.post) return; LD_TOP_KEYS.forEach(function(k) { if (pg[k] == null || pg[k] === '') delete x[k]; else x[k] = pg[k]; }); n++; });
+      markDirty(); mtToast('Header style copied to ' + n + ' other page' + (n === 1 ? '' : 's') + '.');
+    };
+  });
   rp.querySelectorAll('[data-flag-s]').forEach(function(t) {
     t.onclick = function() { var o = ldScope(t.dataset.flagS); if (!o) return; var k = t.dataset.flagK; o[k] = t.dataset.flagOn ? !o[k] : o[k] === false; markDirty(); renderLandingEditor(); ldRefresh(); if (/^(ann|pop)$/.test(t.dataset.flagS) || k === 'nav') renderLandingList(); };
   });

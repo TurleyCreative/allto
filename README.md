@@ -82,6 +82,12 @@ history and site check, with the number of things to fix on the tab). Choosing s
 check opens the tab it is on, and the last tab is remembered. The Map tab's Scenes, Markers, Zones, Lines, Props and
 Images tabs carry icons too.
 
+**Page header style (Pages tab, Blocks, Page title and introduction).** On every page but the home page (which has
+the hero), Header style sets the top of the page: a background (white, dark, the accent, a custom or brand colour, a
+gradient, or a picture darkened or lightened behind the words), its height (compact to full screen, with the words at
+the bottom or in the middle), left or centred, and whether the menu bar sits clear over it until you scroll. **Use this
+style on every page** copies it to the others, and new pages take the style of the last page.
+
 **Editing on the page (Pages tab).** Select words in a paragraph for the text toolbar: Heading 1 to 4, large,
 body or small text, bold, italic, links and lists (stored as plain marks: `#`, `{large}`, `**`, `*`, `- `). Click a
 button for its toolbar: filled, outline or link, colour, corners, where it goes, or remove it. A block's tool bar has a
