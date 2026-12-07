@@ -300,6 +300,9 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .tab-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ld-tabs .tab .ld-chk-n{position:absolute;top:4px;left:calc(50% + 5px);transform:scale(.85);transform-origin:left top}
 .ld-tp{display:none}.ld-tp.on{display:block}
+.ld-pg-sw{display:flex;align-items:center;gap:8px;margin:0 0 10px}.ld-pg-sw-l{font-size:11px;color:var(--ghost);flex-shrink:0}
+.ld-pg-sw select{flex:1;min-width:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);padding:7px 28px 7px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--panel,#fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9994' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis}
+.ld-pg-sw select:hover,.ld-pg-sw select:focus{border-color:var(--ink);outline:none}
 #lp-landing{display:none}#ld-stage{display:none;position:absolute;inset:0;z-index:40;background-color:#eef1f7;background-image:radial-gradient(circle,#a9b3c9 1px,transparent 1.3px);background-size:18px 18px;background-position:9px 9px;justify-content:center;align-items:stretch}
 #lp-style{display:none}#app.ld-mode #lp>.tabs,#app.ld-mode #lp>.tc,#app.st-mode #lp>.tabs,#app.st-mode #lp>.tc{display:none!important}#app.ld-mode #lp-landing,#app.st-mode #lp-style{display:block}#app.ld-mode #ld-stage,#app.st-mode #ld-stage{display:flex}
 .st-preset{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;width:100%;text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:6px;cursor:pointer;color:inherit;font:inherit}
@@ -14077,7 +14080,14 @@ function renderLandingList() {
     + item('history', lucideSVG('history', 12, 'currentColor'), 'History')
     + (function() { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return item('check', lucideSVG('check-circle', 12, 'currentColor'), 'Site check' + (n ? ' <span class="ld-chk-n">' + n + '</span>' : '')); })() + '</div></div>';
   var pgEd = ldPage();
-  html += tp('blocks') + '<div class="ps"><div class="st">' + (pgEd ? h(pgEd.title || 'Page') : 'Home page') + '</div>'
+  // Which page's blocks: a switcher when the site has other pages or posts, so you needn't go back to the Pages tab.
+  var pgList = on ? L.pages.filter(function(pg) { return !pg.post; }) : [], poList = on ? ldPosts(true) : [];
+  var pgSw = pgList.length || poList.length ? '<label class="ld-pg-sw"><span class="ld-pg-sw-l">Editing</span><select id="ld-pg-sw" aria-label="Page to edit">'
+      + '<option value="home"' + (LDPAGE === 'home' ? ' selected' : '') + '>Home</option>'
+      + pgList.map(function(pg) { var kid = pg.parent && L.pages.some(function(x) { return x.id === pg.parent && !x.parent && x !== pg; }); return '<option value="' + h(pg.id) + '"' + (LDPAGE === pg.id ? ' selected' : '') + '>' + (kid ? '\u2003' : '') + h(pg.title || 'Untitled page') + '</option>'; }).join('')
+      + (poList.length ? '<optgroup label="News posts">' + poList.map(function(pg) { return '<option value="' + h(pg.id) + '"' + (LDPAGE === pg.id ? ' selected' : '') + '>' + h(pg.title || 'Untitled post') + (pg.draft ? ' (draft)' : '') + '</option>'; }).join('') + '</optgroup>' : '')
+      + '</select></label>' : '';
+  html += tp('blocks') + '<div class="ps">' + (pgSw || '<div class="st">' + (pgEd ? h(pgEd.title || 'Page') : 'Home page') + '</div>')
     + (pgEd ? item('page', lucideSVG('type', 12, 'currentColor'), 'Page title and introduction') : item('hero', lucideSVG('image', 12, 'currentColor'), 'Hero')) + '</div>';
   html += '<div class="ps"><div class="st">Blocks</div>';
   ldBlocks().forEach(function(b, i) {
@@ -14184,10 +14194,12 @@ function renderLandingList() {
         markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
         return;
       }
-      LDPAGE = d.dataset.ldPage; LDSEL = LDPAGE === 'home' ? 'hero' : 'page';
+      LDPAGE = d.dataset.ldPage; LDSEL = LDPAGE === 'home' ? 'hero' : 'page'; _ldTabSel = LDSEL;
       renderLandingList(); renderLandingEditor(); ldRefresh();
     });
   });
+  var pgSel = el('ld-pg-sw');
+  if (pgSel) pgSel.onchange = function() { LDPAGE = pgSel.value; LDSEL = LDPAGE === 'home' ? 'hero' : 'page'; LDTAB = 'blocks'; _ldTabSel = LDSEL; renderLandingList(); renderLandingEditor(); ldRefresh(); };
   var pgAdd = el('ld-page-add');
   if (pgAdd) pgAdd.onclick = function() { LDSEL = 'newpage'; renderLandingList(); renderLandingEditor(); };
   var poAdd = el('ld-post-add');
