@@ -10486,8 +10486,26 @@ function ldAnimRuntime(A) {
     if (hi) [].forEach.call(hi.children, function(c, i) { mark(c, A.style === 'slide' ? 'up' : A.style, 150 + 120 * i); });
   }
   var io = new IntersectionObserver(function(es) {
-    es.forEach(function(e) { if (!e.isIntersecting) return; (e.target._ldApply || [e.target]).forEach(function(x) { x.classList.add('in'); }); if (e.target.classList.contains('ld-a')) e.target.classList.add('in'); io.unobserve(e.target); });
+    var still = window.__ldQuiet && performance.now() < 900;
+    es.forEach(function(e) {
+      if (!e.isIntersecting) return;
+      var xs = (e.target._ldApply || [e.target]).concat(e.target.classList.contains('ld-a') ? [e.target] : []);
+      xs.forEach(function(x) { if (still) x.style.transition = 'none'; x.classList.add('in'); });
+      if (still) { void e.target.offsetWidth; xs.forEach(function(x) { x.style.transition = ''; }); }
+      io.unobserve(e.target);
+    });
   }, { rootMargin: '0px 0px -6% 0px', threshold: 0.1 });
+  if (window.__ldQuiet) {
+    try { window.__ldGo && window.__ldGo(); } catch (e) {}
+    var vh = window.innerHeight;
+    targets = targets.filter(function(t) {
+      if (t.getBoundingClientRect().top >= vh) return true;
+      var xs = (t._ldApply || [t]).concat(t.classList.contains('ld-a') ? [t] : []);
+      xs.forEach(function(x) { x.style.transition = 'none'; x.classList.add('in'); });
+      void t.offsetWidth; xs.forEach(function(x) { x.style.transition = ''; });
+      return false;
+    });
+  }
   targets.forEach(function(t) { io.observe(t); });
   // Key numbers count up from nothing (the words around them stay as typed: "£3.5m", "1,200 homes", "45%").
   if (A.count) {
@@ -10496,7 +10514,7 @@ function ldAnimRuntime(A) {
         if (!e.isIntersecting) return;
         cio.unobserve(e.target);
         var el = e.target, txt = el.textContent, m = /(\d[\d,]*(?:\.\d+)?)/.exec(txt);
-        if (!m || el.isContentEditable) return;
+        if (!m || el.isContentEditable || (window.__ldQuiet && performance.now() < 900)) return;
         var target = parseFloat(m[1].replace(/,/g, '')), dec = (m[1].split('.')[1] || '').length, comma = m[1].indexOf(',') >= 0, t0 = null, dur = 1400;
         var fmt = function(v) { var s0 = v.toFixed(dec); if (comma) { var p = s0.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); s0 = p.join('.'); } return txt.slice(0, m.index) + s0 + txt.slice(m.index + m[1].length); };
         var step = function(ts) { if (t0 == null) t0 = ts; var k = Math.min(1, (ts - t0) / dur), ease = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? fmt(target * ease) : txt; if (k < 1) requestAnimationFrame(step); };
@@ -11774,6 +11792,33 @@ function ldMotionRuntime(M) {
   var onScroll = function() { if (tick) return; tick = true; requestAnimationFrame(step); };
   var watch = function(el, once, fn, thr) {
     if (!('IntersectionObserver' in window)) { fn(true); return; }
+    if (window.__ldQuiet) {
+      var f0 = fn;
+      try { window.__ldGo && window.__ldGo(); } catch (e) {}
+      if (performance.now() < 900 && el.getBoundingClientRect().top < window.innerHeight) {
+        var hold = function() {
+          var was = document.getAnimations ? document.getAnimations().filter(function(a) { return a.playState === 'running'; }) : [];
+          f0(true);
+          if (document.getAnimations) document.getAnimations().forEach(function(a) {
+            if (was.indexOf(a) >= 0 || a.playState !== 'running') return;
+            var t = a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming();
+            if (t && isFinite(t.endTime)) try { a.finish(); } catch (er) {}
+          });
+        };
+        hold();
+        if (once) return;
+      }
+      fn = function(v) {
+        if (!v || performance.now() > 900) return f0(v);
+        var was = document.getAnimations ? document.getAnimations().filter(function(a) { return a.playState === 'running'; }) : [];
+        f0(v);
+        if (document.getAnimations) document.getAnimations().forEach(function(a) {
+          if (was.indexOf(a) >= 0 || a.playState !== 'running') return;
+          var t = a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming();
+          if (t && isFinite(t.endTime)) try { a.finish(); } catch (er) {}
+        });
+      };
+    }
     var io = new IntersectionObserver(function(es) { es.forEach(function(e) { if (e.isIntersecting) { fn(true); if (once) io.disconnect(); } else if (!once) fn(false); }); }, { threshold: thr == null ? 0.15 : thr, rootMargin: thr === 0 ? '0px' : '0px 0px -8% 0px' });
     io.observe(el);
   };
@@ -14783,16 +14828,76 @@ function ldRefresh(jump, skip) {
   _ldTimer = setTimeout(function() {
     _ldPendFull = false;
     if (mainTab !== 'landing' && mainTab !== 'style') return;
-    var html = null;
+    var html = null, sig = ldAnimSig(), view = mainTab + ':' + LDPAGE;
     ldFrames().forEach(function(f) {
       if (f === sk) return;
       if (html === null) html = mainTab === 'style' ? buildStylePreviewHTML() : buildLandingPreviewHTML();
-      var y = 0;
-      try { y = f.contentWindow.scrollY || 0; } catch (e) {}
-      f.onload = function() { try { f.contentWindow.scrollTo(0, y); } catch (e) {} if (jump) ldScrollPreview(f); };
-      f.srcdoc = html;
+      var same = f._ldView === view && f.hasAttribute('srcdoc'), keep = same ? ldPreviewAnchor(f) : null;
+      var quiet = same && f._ldSig === sig, doc = ldKeepPlace(html, keep, quiet);
+      if (!keep || !f.parentNode || !f.offsetWidth) {
+        f._ldView = view; f._ldSig = sig;
+        f.onload = function() { if (jump) ldScrollPreview(f); };
+        f.srcdoc = doc;
+        return;
+      }
+      // The update loads in a hidden copy of the frame laid exactly over this one, and takes its place once it is
+      // scrolled to where you were, so the preview never blanks or jumps.
+      if (f._ldNext && f._ldNext.parentNode) f._ldNext.parentNode.removeChild(f._ldNext);
+      var nf = f.cloneNode(false), st0 = f.getAttribute('style');
+      nf.removeAttribute('srcdoc');
+      nf.setAttribute('style', (st0 ? st0 + ';' : '') + 'position:absolute;left:' + f.offsetLeft + 'px;top:' + f.offsetTop + 'px;width:' + f.offsetWidth + 'px;height:' + f.offsetHeight + 'px;margin:0;visibility:hidden;pointer-events:none;z-index:-1');
+      nf._ldView = view; nf._ldSig = sig;
+      var done = false;
+      nf._ldSwap = function() {
+        // (an iframe also fires load for its blank page as it is inserted: wait for the preview itself)
+        try { if (nf.contentWindow.location.href !== 'about:srcdoc') return; } catch (e) {}
+        if (done || f._ldNext !== nf || !nf.parentNode) return;
+        done = true; f._ldNext = null;
+        var cur = f.getAttribute('style');
+        if (cur) nf.setAttribute('style', cur); else nf.removeAttribute('style');
+        if (f.parentNode) f.parentNode.removeChild(f);
+        if (LD_DEVICE === 'both') ldFitBoth();
+        if (jump) ldScrollPreview(nf);
+      };
+      nf.onload = function() { nf._ldSwap(); };
+      setTimeout(function() { try { nf._ldSwap(); } catch (e) {} }, 4000);
+      f._ldNext = nf;
+      f.parentNode.insertBefore(nf, f.nextSibling);
+      nf.srcdoc = doc;
     });
   }, 220);
+}
+/** What decides how the preview animates: when it changes, entrance animations play again so the change shows. */
+function ldAnimSig() { try { return ldHash([ldAnimCfg(), ldMotionCfg(true)]); } catch (e) { return String(Math.random()); } }
+/** Where the reader is in a preview: the first block (or hero, footer…) showing at the top, and how far down it starts. */
+function ldPreviewAnchor(f) {
+  try {
+    var w = f.contentWindow, d = f.contentDocument, y = w.scrollY || 0, list = d.querySelectorAll('body [id]'), best = null;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i]; if (!/^(SECTION|HEADER|FOOTER|DIV|MAIN|NAV)$/.test(e.tagName) || e.offsetParent === null) continue;
+      if (!/^(ld-|shell$)/.test(e.id) || /^ld-(pop|nav|burger|head|ann|tt)/.test(e.id)) continue;
+      var r = e.getBoundingClientRect(); if (r.height < 8) continue;
+      if (r.bottom > 1) { best = { id: e.id, off: Math.round(r.top) }; break; }
+    }
+    return { y: y, id: best && best.id, off: best ? best.off : 0 };
+  } catch (e) { return null; }
+}
+/** The preview page, opening where it was (before it is drawn, and again as pictures and fonts arrive, until the
+ *  reader scrolls), and with __ldQuiet set so what's already in view doesn't animate in again. */
+function ldKeepPlace(html, keep, quiet) {
+  // Runs in the preview's <head>: the page stays hidden (the old one keeps showing) until the block that was at the
+  // top is back in place, and before each frame is drawn until it has loaded, it is put back there (and again as
+  // pictures and fonts arrive), unless the reader scrolls first.
+  var head = '<style>html.ld-keeping body{visibility:hidden}</style><script>window.__ldQuiet=' + (quiet ? 1 : 0) + ';window.__ldKeep=' + JSON.stringify(keep || null) + ';'
+    + "(function(){var k=window.__ldKeep;if(!k)return;var de=document.documentElement;de.classList.add('ld-keeping');"
+    + "var moved=false,show=function(){de.classList.remove('ld-keeping');try{var fe=window.frameElement;if(fe&&fe._ldSwap)fe._ldSwap();}catch(x){}},stop=function(){moved=true;show();};"
+    + "['wheel','touchstart','keydown','mousedown'].forEach(function(t){addEventListener(t,stop,{once:true,passive:true,capture:true});});"
+    + "var go=function(){if(moved)return false;var e=k.id&&document.getElementById(k.id),y=e?e.getBoundingClientRect().top+(window.scrollY||0)-k.off:k.y;"
+    + "try{scrollTo({top:y,left:0,behavior:'instant'});}catch(x){scrollTo(0,y);}return !!e;};window.__ldGo=go;"
+    + "var loop=function(){if(moved)return;go();if(document.readyState!=='complete')requestAnimationFrame(loop);};requestAnimationFrame(loop);"
+    + "document.addEventListener('DOMContentLoaded',function(){go();show();});addEventListener('load',function(){go();show();setTimeout(go,60);setTimeout(go,300);});"
+    + "if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){go();});setTimeout(stop,3000);})();</" + "script>";
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function(m) { return m + head; }) : head + html;
 }
 function ldScrollPreview(only) {
   ldFrames().forEach(function(f) {
@@ -15151,7 +15256,8 @@ function stAnimHTML() {
 }
 function stAnimBind(rp, done) {
   var A = ldAnimCfg();
-  var replay = function() { if (P.layout !== 'landing') return; ldRefresh(); setTimeout(function() { try { el('ld-frame').contentWindow.scrollTo(0, 0); } catch (e) {} }, 400); };
+  // Play from the top: a fresh load, not one that keeps your place
+  var replay = function() { if (P.layout !== 'landing') return; ldFrames().forEach(function(f) { f._ldView = null; if (f._ldNext) f._ldNext._ldView = null; }); ldRefresh(); };
   rp.querySelectorAll('[data-anim-style]').forEach(function(b) { b.onclick = function() { A.style = b.dataset.animStyle; markDirty(); renderStyleEditor(); replay(); }; });
   var sp = rp.querySelector('[data-anim-speed]'); if (sp) sp.onchange = function() { A.speed = sp.value; markDirty(); replay(); };
   rp.querySelectorAll('[data-anim-tg]').forEach(function(b) { b.onclick = function() { A[b.dataset.animTg] = !A[b.dataset.animTg]; b.classList.toggle('on', A[b.dataset.animTg]); markDirty(); replay(); }; });
