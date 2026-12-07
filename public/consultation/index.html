@@ -357,7 +357,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
       <div class="tb-tab" id="tt-style" onclick="switchMain('style')">Style</div>
       <div class="tb-tab" id="tt-settings" onclick="switchMain('settings')">Settings</div>
       <div class="tb-tab" id="tt-seo" onclick="switchMain('seo')">SEO</div>
-      <div class="tb-tab" id="tt-about" onclick="openAboutModal()">About</div>
+      <div class="tb-tab" id="tt-about">About</div>
     </div>
   </div>
   <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
@@ -456,13 +456,18 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <div class="mb">
     <div class="mh"><h3 id="about-modal-title">About allto</h3><button class="mx" id="btn-about-close" aria-label="Close about dialog"><span data-icon="x" data-icon-size="13"></span></button></div>
     <div class="md">
-      <p style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink));margin-bottom:12px">Allto is a digital consultation platform for running structured, narrative-led community engagement. Rather than presenting proposals as a static document or standalone feedback form, Allto structures content as a scrollable narrative sequence, with discrete question modules embedded at defined points throughout, rather than appended as a single form at the end.</p>
-      <p style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink));margin-bottom:12px">The platform is intended for planning consultants, local planning authorities, developers, and strategic communications teams managing statutory or non-statutory consultation on planning applications, masterplans, or infrastructure schemes. Users can respond to questions inline and submit geolocated feedback via an interactive site plan; responses are displayed publicly, allowing participants to view aggregated input as the consultation progresses.</p>
-      <p style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink));margin-bottom:12px">Data collection is cookie-based rather than account-based, allowing responses to be matched to a single user session without requiring registration or personal data capture. Interactive components are modular and can be deployed as standalone pages or embedded within an existing site via iframe or component integration, depending on technical requirements.</p>
-      <p style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink))">Allto is designed to sit alongside traditional consultation methods (exhibitions, drop-in sessions, printed materials) rather than replace them, forming part of a wider blended engagement strategy.</p>
+      <p style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink));margin-bottom:12px">allto is a place-based engagement platform for planning and development projects. One project, with one red line drawn once, is worked on in three ways:</p>
+      <ul style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink));margin:0 0 12px;padding-left:18px">
+        <li style="margin-bottom:8px"><b>Consultation</b> builds the public consultation: a scrolling, map-led narrative with questions, polls, co-design and pinned feedback set at points through the story, inside a full website of pages, news, forms and sign-ups. It publishes straight to the project&rsquo;s own web address, and responses go to the team&rsquo;s SharePoint.</li>
+        <li style="margin-bottom:8px"><b>Present</b> uses the same scenes and map without the questions, for presentations, briefings and design reviews, including place appraisals sent over from Place.</li>
+        <li><b>Place</b> analyses the site: planning designations and constraints, heights and levels, sun studies, massing, people and place data, and drawings, plans and 3D views to export for reports and design work.</li>
+      </ul>
+      <p style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink));margin-bottom:12px">It is for planning consultants, developers, local authorities and communications teams running statutory or non-statutory consultation on planning applications, masterplans and infrastructure. Visitors take part without creating an account, and the team works from a shared project list with saved versions.</p>
+      <p style="font-size:13px;line-height:1.6;color:var(--ink2,var(--ink))">allto sits alongside exhibitions, drop-in sessions and printed materials rather than replacing them, as part of a wider blended engagement strategy.</p>
       <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--ghost);line-height:1.8">
         <div>Version <span id="about-version" style="font-family:var(--mono);color:var(--ink)"></span></div>
-        <div>Developed by Chris Hemsley &mdash; <a href="mailto:chris.hemsley@turley.co.uk">chris.hemsley@turley.co.uk</a></div>
+        <div>Developed and maintained by Chris Hemsley and Kalon Mitchell</div>
+        <div>Contact: <a href="mailto:chris.hemsley@turley.co.uk">chris.hemsley@turley.co.uk</a></div>
       </div>
     </div>
   </div>
@@ -1145,7 +1150,7 @@ var pMap = null, pReady = false, pCtxMarkers = [];
 var isDirty = false;       // unsaved changes
 var lastSaved = null;      // timestamp of last save
 var mainTab = 'editor';
-var APP_VERSION = '1.0.1';
+var APP_VERSION = '1.0.2';
 var APP_STAGE = 'Preview version';
 
 // Load from URL ?p= param
