@@ -13951,7 +13951,7 @@ function ldHeadBuilderHTML(L) {
     + '</div><div class="rs"><div class="st">Menu text</div>'
     + ldSelect('Font', 'hd', 'font', d.font || '', [['', 'The body font'], ['head', 'The heading font']])
     + ldHdRange('Size', 'size', d.size, 12, 10, 22, 1, 'px')
-    + ldSelect('Weight', 'hd', 'weight', d.weight || '', [['', 'Site default'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold']])
+    + ldSelect('Weight', 'hd', 'weight', d.weight || '', [['', 'Site default']].concat(fontWeightOpts(d.font === 'head' ? (styleEnsure().headFont || P.fontFamily) : P.fontFamily)))
     + ldSelect('Letters', 'hd', 'case', d.case || '', [['', 'Site default'], ['upper', 'CAPITALS'], ['none', 'As typed']])
     + ldHdRange('Letter spacing', 'track', d.track, 12, 0, 30, 1, '%')
     + ldHdRange('Space between links', 'gap', d.gap, 30, 6, 80, 2, 'px')
@@ -15163,6 +15163,10 @@ var FONT_CHOICES = [
   { f: 'Space Grotesk', g: 'Sans serif', w: '400;500;600' }, { f: 'Lexend', g: 'Sans serif', w: '400;500;600' },
   { f: 'Karla', g: 'Sans serif', w: '400;500;600' }, { f: 'Archivo', g: 'Sans serif', w: '400;500;600' },
   { f: 'Barlow', g: 'Sans serif', w: '400;500;600' },
+  { f: 'Raleway', g: 'Sans serif', w: '400;500;600' }, { f: 'Montserrat', g: 'Sans serif', w: '400;500;600' },
+  { f: 'Poppins', g: 'Sans serif', w: '400;500;600' }, { f: 'Open Sans', g: 'Sans serif', w: '400;500;600' },
+  { f: 'Lato', g: 'Sans serif', w: '400;700' }, { f: 'Nunito', g: 'Sans serif', w: '400;500;600' },
+  { f: 'Roboto', g: 'Sans serif', w: '400;500;600' }, { f: 'Rubik', g: 'Sans serif', w: '400;500;600' },
   { f: 'Roboto Flex', g: 'Variable (widths too)', w: '400;500;600' }, { f: 'Anybody', g: 'Variable (widths too)', w: '400;500;600' }, { f: 'Bricolage Grotesque', g: 'Variable (widths too)', w: '400;500;600' },
   { f: 'Fraunces', g: 'Serif', w: '400;500;600' }, { f: 'Playfair Display', g: 'Serif', w: '400;500;600' },
   { f: 'Lora', g: 'Serif', w: '400;500;600' }, { f: 'Newsreader', g: 'Serif', w: '400;500;600' },
@@ -15190,6 +15194,41 @@ function styleEnsure() {
   return S;
 }
 function fontInfo(f) { return FONT_CHOICES.filter(function(x) { return x.f === f; })[0] || null; }
+/** The weights each Google font has (a range lo-hi in hundreds, or a list). Only weights a font has may be asked
+ *  for: Google refuses the whole stylesheet if one is missing. */
+var FONT_WEIGHTS = {
+  'Inter': '1-9', 'DM Sans': '1-9', 'Manrope': '2-8', 'Work Sans': '1-9', 'Public Sans': '1-9', 'IBM Plex Sans': '1-7', 'Source Sans 3': '2-9',
+  'Figtree': '3-9', 'Plus Jakarta Sans': '2-8', 'Outfit': '1-9', 'Space Grotesk': '3-7', 'Lexend': '1-9', 'Karla': '2-8', 'Archivo': '1-9', 'Barlow': '1-9',
+  'Raleway': '1-9', 'Montserrat': '1-9', 'Poppins': '1-9', 'Open Sans': '3-8', 'Lato': '1,3,4,7,9', 'Nunito': '2-9', 'Roboto': '1-9', 'Rubik': '3-9',
+  'Roboto Flex': '1-9', 'Anybody': '1-9', 'Bricolage Grotesque': '2-8', 'Fraunces': '1-9', 'Playfair Display': '4-9', 'Lora': '4-7', 'Newsreader': '2-8',
+  'Source Serif 4': '2-9', 'EB Garamond': '4-8', 'Cormorant Garamond': '3-7', 'DM Serif Display': '4', 'Instrument Serif': '4'
+};
+var FONT_WEIGHT_NAMES = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
+/** The weights a font has: from the list above, from its uploaded files, or all nine for an Adobe kit font (the kit
+ *  decides; a weight it lacks shows as the nearest it has). */
+function fontWeights(f) {
+  f = f || 'tt-commons-pro';
+  var up = upFonts().filter(function(x) { return x.family === f; }).map(function(x) { return +x.weight || 400; });
+  if (up.length) return up.filter(function(w, i, a) { return a.indexOf(w) === i; }).sort(function(a, b) { return a - b; });
+  var r = FONT_WEIGHTS[f];
+  if (!r) return [100, 200, 300, 400, 500, 600, 700, 800, 900];
+  var m = /^(\d)-(\d)$/.exec(r), out = [];
+  if (m) { for (var i = +m[1]; i <= +m[2]; i++) out.push(i * 100); return out; }
+  return r.split(',').map(function(x) { return +x * 100; });
+}
+/** The weight of a font nearest to the one wanted (heavier on a tie). */
+function fontNear(f, w) {
+  var a = fontWeights(f), best = a[0]; w = +w || 400;
+  a.forEach(function(x) { if (Math.abs(x - w) < Math.abs(best - w) || (Math.abs(x - w) === Math.abs(best - w) && x > best)) best = x; });
+  return best;
+}
+/** The weight options for a select: those the font has. */
+function fontWeightOpts(f) { return fontWeights(f).map(function(w) { return [w, FONT_WEIGHT_NAMES[w] + ' (' + w + ')']; }); }
+/** The weights to load for a Google font: regular, medium, semibold and bold (or the nearest it has) and any chosen. */
+function fontLoadWeights(f, extra) {
+  return [400, 500, 600, 700].concat(extra || []).map(function(w) { return fontNear(f, w); })
+    .filter(function(w, i, a) { return a.indexOf(w) === i; }).sort(function(a, b) { return a - b; }).join(';');
+}
 /**
  * Uploaded fonts (P.style.fonts): [{ family, weight, italic, data (a data: URL), size, name }]. They travel inside
  * the project and the published page (as @font-face rules), so there is nothing else to host. Only the families
@@ -15219,7 +15258,13 @@ function fontLinks() {
   var g = fams.map(fontInfo).filter(function(x) { return x && x.w; });
   if (!g.length) return faces;
   return faces + '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
-    + g.map(function(x) { return 'family=' + x.f.replace(/ /g, '+') + (ldLab('vfont') && LD_VAR_AXES[x.f] ? ':' + LD_VAR_AXES[x.f] : x.w.indexOf(';') > 0 ? ':wght@' + x.w : ''); }).join('&') + '&display=swap"/>';
+    + g.map(function(x) {
+      var want = [], hd = (P.landing && P.landing.hd) || {};
+      if (x.f === (S.headFont || P.fontFamily || 'tt-commons-pro')) want.push(+S.headWeight || 600);
+      if (x.f === (P.fontFamily || 'tt-commons-pro')) want.push(+S.bodyWeight || 400);
+      if (hd.weight) want.push(+hd.weight);
+      return 'family=' + x.f.replace(/ /g, '+') + (ldLab('vfont') && LD_VAR_AXES[x.f] ? ':' + LD_VAR_AXES[x.f] : fontWeights(x.f).length > 1 ? ':wght@' + fontLoadWeights(x.f, want) : '');
+    }).join('&') + '&display=swap"/>';
 }
 /** Sentence-case labels: every uppercase rule in the page's CSS loses its capitals and wide tracking,
  *  and small labels grow a little so they stay readable. */
@@ -15254,12 +15299,12 @@ function ldPageCSS() {
 }
 function styleCSS(baseCss) {
   var S = styleEnsure(), head = S.headFont || P.fontFamily || 'tt-commons-pro', hi = fontInfo(head);
-  var hw = hi && hi.w && hi.w.indexOf('600') < 0 ? 400 : Math.min(600, +S.headWeight || 600);
+  var hw = fontNear(head, +S.headWeight || 600), bw = fontNear(P.fontFamily || 'tt-commons-pro', +S.bodyWeight || 400);
   var css = ':root{--f-body:' + fontStack(P.fontFamily) + ';--f-head:' + fontStack(head) + ';--ink:' + S.ink + ';--dark:' + S.dark + ';--radius:' + (+S.radius || 0) + 'px;--head-w:' + hw
     + (P.accentColor ? ';--accent:' + P.accentColor + ';--red:' + P.accentColor : '') + (P.paperColor ? ';--paper:' + P.paperColor : '') + (P.progressColor ? ';--teal:' + P.progressColor : '')
     // Text sizes: headings and body text scaled together (80–130%), from the Style tab.
     + (S.headScale && +S.headScale !== 100 ? ';--hk:' + Math.max(.7, Math.min(1.4, +S.headScale / 100)) : '') + (S.textScale && +S.textScale !== 100 ? ';--tk:' + Math.max(.7, Math.min(1.4, +S.textScale / 100)) : '') + '}'
-    + 'body{color:var(--ink)}' + ldPageCSS()
+    + 'body{color:var(--ink)' + (bw !== 400 ? ';font-weight:' + bw : '') + '}' + ldPageCSS()
     + '.chapter h1,.chapter h2,.ld-hero h1,.ld-block h2,.ld-card h3,.ld-tl h3,.ld-quote blockquote,.ld-wordmark,.v-title,.r-left h1,.thanks h2,.sheet h2,.pc .nm,.kpi b,.r-count b,.dn-n,.pw h1,.sp h1,.sp h2{font-family:var(--f-head)}'
     + '.chapter h1,.chapter h2,.ld-hero h1,.ld-block h2,.v-title,.r-left h1,.thanks h2,.pw h1,.sp h1,.sp h2{font-weight:var(--head-w)}'
     + '#navbar,#drawer,.ld-block.t-dark{background:var(--dark)}'
@@ -15361,7 +15406,9 @@ function renderStyleEditor() {
   var S = styleEnsure();
   var html = '<div class="rh"><div class="re">Whole site</div><div class="rt">Style</div></div>'
     + '<div class="rs"><div class="st">Fonts</div>' + stFontPicker('Headings', 'head', S.headFont, true) + stFontPicker('Body text', 'body', P.fontFamily || 'tt-commons-pro', false)
-    + ldSelect('Heading weight', 'style', 'headWeight', S.headWeight, [[400, 'Regular'], [500, 'Medium'], [600, 'Demibold']])
+    + ldSelect('Heading weight', 'style', 'headWeight', fontNear(S.headFont || P.fontFamily, S.headWeight), fontWeightOpts(S.headFont || P.fontFamily))
+    + ldSelect('Body text weight', 'style', 'bodyWeight', fontNear(P.fontFamily, S.bodyWeight || 400), fontWeightOpts(P.fontFamily))
+    + (FONT_WEIGHTS[S.headFont || P.fontFamily] || upFamilies().indexOf(S.headFont || P.fontFamily) >= 0 ? '' : '<div style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin:-4px 0 10px">For a font from your Adobe kit, the weights shown are the ones the kit includes: add more to the kit’s web project on fonts.adobe.com if one looks the same as its neighbour.</div>')
     + '<div class="f"><label class="fl">Adobe Typekit kit ID</label><input type="text" id="st-kit" value="' + h(P.typekitId || 'dfg2dug') + '"/></div></div>'
     + '<div class="rs"><div class="st">Upload a font</div>'
     + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 10px">For a client’s own typeface. Upload each weight you need (regular, bold, italic) as WOFF2, WOFF, TTF or OTF; WOFF2 is smallest. The font then appears in the lists above, and is carried inside the published site.</p>'
@@ -15506,7 +15553,7 @@ function enterStyleMode() {
   if (!_stFontsLoaded) {
     _stFontsLoaded = true;
     var l = document.createElement('link'); l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?' + FONT_CHOICES.filter(function(x) { return x.w; }).map(function(x) { return 'family=' + x.f.replace(/ /g, '+') + (x.w.indexOf(';') > 0 ? ':wght@400;600' : ''); }).join('&') + '&display=swap';
+    l.href = 'https://fonts.googleapis.com/css2?' + FONT_CHOICES.filter(function(x) { return x.w; }).map(function(x) { return 'family=' + x.f.replace(/ /g, '+') + (fontWeights(x.f).length > 1 ? ':wght@' + fontNear(x.f, 400) + ';' + fontNear(x.f, 600) : ''); }).join('&') + '&display=swap';
     document.head.appendChild(l);
   }
   renderStyleList(); renderStyleEditor();

@@ -82,6 +82,11 @@ history and site check, with the number of things to fix on the tab). Choosing s
 check opens the tab it is on, and the last tab is remembered. The Map tab's Scenes, Markers, Zones, Lines, Props and
 Images tabs carry icons too.
 
+**Font weights (Style tab, Fonts).** Heading and body text weights list every weight the chosen font has, from Thin
+(100) to Black (900): Google fonts load just the weights in use, uploaded fonts offer the weights uploaded, and Adobe
+kit fonts offer all nine (the kit's web project decides which exist). Raleway, Montserrat, Poppins, Open Sans, Lato,
+Nunito, Roboto and Rubik are in the font list.
+
 **Header design (Pages tab, Site, Header and menu).** For matching a client's own website: quick styles (Classic,
 Brand colour, Centred, Minimal, Dark), five layouts (logo left with the menu right, in the middle or beside it; logo
 in the middle; logo above the menu), the header's colour (brand colours one click away) and word colour, a hover
