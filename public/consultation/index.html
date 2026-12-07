@@ -5955,6 +5955,7 @@ function renderSettings() {
     + '<li><b>Apply to each</b> over <code>data</code>, then a <b>Switch</b> on <code>type</code> ('+RESP_TYPES.map(function(t){return '<code>'+t[0]+'</code>';}).join(', ')+') with a <b>Create item</b> in each list.</li>'
     + '<li>Read flow: HTTP trigger (GET), <b>Get items</b> from the lists, a <b>Select</b> back to the same column names (including <code>type</code>), then <b>Response</b> with the array.</li>'
     + '<li>Paste both URLs above and Test each.</li></ol>'
+    + '<div style="font-size:11px;line-height:1.6;color:var(--ghost);margin:0 0 8px"><b>n8n, Make or another webhook instead:</b> the site sends the same thing, a POST of JSON <code>{"data":[…rows]}</code>, so any webhook works. In n8n: a <b>Webhook</b> node (POST, Respond: Immediately, and under Options set Allowed Origins to the site’s address or <code>*</code>), then <b>Split Out</b> on <code>body.data</code> and a <b>Switch</b> on <code>type</code>. Activate the workflow and paste its <b>Production URL</b> (the Test URL only works while n8n is listening). For the read URL, a GET Webhook ending in <b>Respond to Webhook</b> with a JSON array of the rows.</div>'
     + '<button type="button" class="btn btn-g" id="cfg-resp-schema" style="width:100%">Copy the request schema</button></div>'
     + '</div>';
   // Analytics
@@ -9507,6 +9508,13 @@ function buildLanding(preview) {
   var ctaT = ldHeroCtaTarget();
   if (ctaT && !story && /^(story|feedback)$/.test(ctaT)) ctaT = '';
   if (hasFb && L.hysNav !== false) nav.push('<a href="#shell" data-go="feedback" class="ld-nav-cta">' + h(hys) + '</a>');
+  // The header builder's own button (Contact us, Visit the main site…): to a page, or a web address in a new tab.
+  var HD = L.hd || {};
+  if (HD.btn) {
+    var bpg = HD.btnTo && pages.filter(function(x) { return x.id === HD.btnTo; })[0], burl = String(HD.btnUrl || '').trim();
+    if (bpg) nav.push('<a href="#/' + h(ldPagePath(bpg)) + '" data-page="' + h(bpg.id) + '" class="ld-nav-cta ld-nav-x">' + h(HD.btn) + '</a>');
+    else if (/^(https?:|mailto:|tel:|#)/i.test(burl)) nav.push('<a href="' + h(burl) + '" class="ld-nav-cta ld-nav-x"' + (/^https?:/i.test(burl) ? ' target="_blank" rel="noopener"' : '') + '>' + h(HD.btn) + '</a>');
+  }
   // The logo over a dark hero: shown in white unless it has its own background (a solid badge, like a black
   // square), which a white filter would turn into a blank box. logoTone: auto | white | original.
   var lh = Math.max(16, Math.min(240, +L.logoHeight || 34)), tone = L.logoTone || 'auto';
@@ -9516,7 +9524,7 @@ function buildLanding(preview) {
   // Header spacing: logoPos inline (in the bar) or top (flush to the top edge, hanging over the hero);
   // headPad above and below an inline logo; headWidth full (headSide at the sides) or lined up with the content.
   var top = L.logoPos === 'top' && L.logo, pad = top ? 0 : Math.max(0, Math.min(60, L.headPad != null ? +L.headPad : 14));
-  var hh = top ? 76 : Math.max(76, lh + pad * 2), gut = ldPageDims().g, side = L.headWidth === 'content' ? ldPageEdge(+L.headSide || gut) : (L.headSide != null ? +L.headSide : gut) + 'px';
+  var hh = (top ? 76 : Math.max(76, lh + pad * 2)) + ((L.hd || {}).layout === 'cb' && !top ? 44 : 0), gut = ldPageDims().g, side = L.headWidth === 'content' ? ldPageEdge(+L.headSide || gut) : (L.headSide != null ? +L.headSide : gut) + 'px';
   var headVars = '--hh:' + hh + 'px;--hp:' + pad + 'px;--hs:' + side + ';--lh:' + (top ? lh : hh) + 'px';
   var dOk = function(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : ''; };
   var keyOf = function(t) { var k = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) k = (k * 31 + t.charCodeAt(i)) | 0; return (k >>> 0).toString(36); };
@@ -9543,7 +9551,7 @@ function buildLanding(preview) {
   var html = '<div id="landing" class="' + (dark ? 'ld-dark-hero' : '') + (L.headStyle === 'solid' ? ' ld-head-solid' : '') + ldLabsRootCls() + '" style="' + headVars + '">'
     + ann + '<header class="ld-head' + (top ? ' lp-top' : '') + (top && L.logoShrink === false ? ' ns' : '') + (L.headMove === 'hide' || L.headMove === 'static' ? ' mv-' + L.headMove : '') + '" id="ld-head"><a class="ld-logo" href="#/">' + logo + '</a>'
     + '<button class="ld-burger" id="ld-burger" aria-label="Menu" aria-expanded="false" aria-controls="ld-nav"><span></span><span></span><span></span></button>'
-    + '<nav class="ld-nav" id="ld-nav" aria-label="Main">' + nav.join('') + '</nav></header>'
+    + '<nav class="ld-nav" id="ld-nav" aria-label="Main"><span class="ld-nav-links">' + nav.filter(function(x) { return x.indexOf('ld-nav-cta') < 0; }).join('') + '</span>' + nav.filter(function(x) { return x.indexOf('ld-nav-cta') >= 0; }).join('') + '</nav></header>'
     + '<section class="ld-hero' + (dark ? ' has-bg' : '') + '"' + (bgImg ? ' style="--ld-ov:' + (H.overlay != null ? +H.overlay : 0.45) + '"' : '') + '>'
     + (H.bg === 'video' && H.video ? ldHeroVideo(H) : bgImg && bgImg !== 'video' ? '<img class="ld-hero-bg" src="' + h(bgImg) + '" alt=""/>' : '')
     + '<div class="ld-hero-in">' + (H.showTag !== false && H.eyebrow ? ldTag(H.eyebrow, 'hero|eyebrow') : '')
@@ -9828,7 +9836,8 @@ function buildLanding(preview) {
     + '.ld-ptop.h-m{min-height:48vh}.ld-ptop.h-l{min-height:68vh}.ld-ptop.h-full{min-height:100vh;min-height:100svh}'
     + '.ld-ptop.al-c{text-align:center}.ld-ptop.al-c h1,.ld-ptop.al-c .ld-ptop-text{margin-left:auto;margin-right:auto}'
     + '@media(max-width:900px){.ld-ptop.h-m,.ld-ptop.h-l,.ld-ptop.h-full{padding-bottom:36px}.ld-ptop.h-m{min-height:40vh}.ld-ptop.h-l{min-height:56vh}}'
-    + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}';
+    + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}'
+    + '.ld-nav-links{display:contents}' + ldHeadCSS(L);
   // Runtime: header state, mobile menu, story hand-off. Runs after the narrative's script in the export.
   var js = function(PREVIEW, FBS, PAGES, STORY, START, SP) {
     SP = SP || null;
@@ -9862,6 +9871,13 @@ function buildLanding(preview) {
       // A page whose top is styled with the menu bar over it keeps the bar clear (light or dark words) until it scrolls.
       var pov = id && document.getElementById('pg-' + id), over = pov ? pov.getAttribute('data-over') : '', lnd = document.getElementById('landing');
       root.classList.toggle('ld-on-page', !!id && !over);
+      // The open page's menu link (and its drop-down's parent) is marked, for the header's "current page" style.
+      var navEl = document.getElementById('ld-nav');
+      if (navEl) Array.prototype.forEach.call(navEl.querySelectorAll('a'), function(a) {
+        var on = !!id && a.getAttribute('data-page') === id && !a.classList.contains('ld-nav-cta');
+        if (!on && id && a.parentNode && a.parentNode.classList && a.parentNode.classList.contains('ld-dd') && a === a.parentNode.firstElementChild) on = !!a.parentNode.querySelector('.ld-dd-m a[data-page="' + id + '"]');
+        a.classList.toggle('cur', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
       if (lnd) { if (lnd.__dh == null) lnd.__dh = lnd.classList.contains('ld-dark-hero'); lnd.classList.toggle('ld-dark-hero', id ? over === 'dark' : lnd.__dh); }
       if (shell) shell.style.display = (id || null) !== SP || !STORY ? 'none' : '';
       if (!keep) se0.scrollTo(0, 0);
@@ -13845,6 +13861,110 @@ function ldImage(label, s, k, v, hint) {
     + (v ? '<button class="btn btn-g" data-img-clear-s="' + s + '" data-img-clear-k="' + k + '">Remove</button>' : '') + '</div>'
     + (hint ? '<div style="font-size:10.5px;color:var(--ghost);margin-top:5px;line-height:1.5">' + hint + '</div>' : '') + '</div>';
 }
+/** Header builder: the menu bar's layout, colours, menu text and buttons (L.hd), for matching a client's own site. */
+var LD_HD_LAYOUTS = [['lr', 'Logo left, menu right'], ['lc', 'Menu in the middle'], ['ll', 'Menu beside the logo'], ['mc', 'Logo in the middle'], ['cb', 'Logo above the menu']];
+var LD_HD_STYLE_KEYS = ['layout', 'bg', 'bgColor', 'ink', 'inkColor', 'hover', 'active', 'line', 'lineColor', 'lineW', 'size', 'weight', 'case', 'track', 'gap', 'font', 'cta', 'ctaBg', 'ctaInk', 'ctaR'];
+var LD_HD_PRESETS = [
+  ['Classic', { layout: 'lr', bg: 'white' }],
+  ['Brand colour', { layout: 'lr', bg: 'custom', cta: 'outline' }],
+  ['Centred', { layout: 'cb', bg: 'white', line: 'line', lineColor: '#e4e2dc', lineW: 1, active: 'underline' }],
+  ['Minimal', { layout: 'll', line: 'none', case: 'none', weight: '500', size: 15, track: 0, active: 'underline' }],
+  ['Dark', { layout: 'lc', bg: 'dark', cta: 'outline', line: 'none' }]
+];
+function ldHeadCSS(L) {
+  var d = (L && L.hd) || {}, hx = /^#[0-9a-f]{6}$/i, out = '', desk = '', acc = hx.test(P.accentColor || '') ? P.accentColor : '';
+  var S = '#landing .ld-head.solid,#landing.ld-head-solid .ld-head,html.ld-on-page #landing .ld-head';
+  var bg = d.bg === 'white' ? '#ffffff' : d.bg === 'dark' ? 'var(--dark,#0f0e0d)' : d.bg === 'accent' ? 'var(--accent)' : d.bg === 'custom' && hx.test(d.bgColor || '') ? d.bgColor : '';
+  var ink = d.ink === 'custom' && hx.test(d.inkColor || '') ? d.inkColor : d.bg === 'dark' ? '#ffffff' : d.bg === 'accent' ? (ldInkFor(acc) || '#ffffff') : d.bg === 'custom' && hx.test(d.bgColor || '') ? ldInkFor(d.bgColor) : d.bg === 'white' ? 'var(--ink)' : '';
+  if (bg || ink) out += S + '{' + (bg ? 'background:' + bg + ';' : '') + (ink ? 'color:' + ink : '') + '}'
+    + '@media(max-width:900px){#landing .ld-nav{' + (bg ? 'background:' + bg + ';' : '') + (ink ? 'color:' + ink : '') + '}}';
+  // White words on the header's own colour: a see-through logo turns white too (a logo with its own background is kept).
+  if (ink && (ink === '#ffffff' || (hx.test(ink) && ldInkFor(ink) === '#141414')))
+    out += S.split(',').map(function(x) { return x + ' .ld-logo img:not(.ld-keep)'; }).join(',') + '{filter:brightness(0) invert(1)!important}';
+  if (d.line === 'none') out += S + '{box-shadow:none}';
+  else if (d.line === 'shadow') out += S + '{box-shadow:0 6px 24px rgba(0,0,0,.12)}';
+  else if (d.line === 'line') out += S + '{box-shadow:0 ' + Math.max(1, Math.min(8, +d.lineW || 1)) + 'px 0 ' + (hx.test(d.lineColor || '') ? d.lineColor : 'var(--mid)') + '}';
+  var N = '#landing .ld-nav a:not(.ld-nav-cta):not(.ld-dd-m a)', C = '#landing .ld-nav a.ld-nav-cta';
+  var t = '';
+  if (d.weight) t += 'font-weight:' + (+d.weight || 600) + ';';
+  if (d.case === 'upper') t += 'text-transform:uppercase!important;'; else if (d.case === 'none') t += 'text-transform:none!important;';
+  if (d.track != null && d.track !== '') t += 'letter-spacing:' + (Math.max(0, Math.min(40, +d.track)) / 100) + 'em;';
+  if (d.font === 'head') t += 'font-family:var(--f-head);';
+  if (t) out += N + ',' + C + '{' + t + '}';
+  if (hx.test(d.hover || '')) out += N + ':hover{color:' + d.hover + ';opacity:1}';
+  var cur = hx.test(d.hover || '') ? d.hover : 'var(--accent)';
+  if (d.active === 'underline') out += N + '.cur{opacity:1;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}';
+  else if (d.active === 'colour') out += N + '.cur{opacity:1;color:' + cur + '}';
+  else if (d.active === 'bold') out += N + '.cur{opacity:1;font-weight:700}';
+  // Menu buttons
+  var cr = d.ctaR != null && d.ctaR !== '' ? 'border-radius:' + Math.max(0, Math.min(40, +d.ctaR)) + 'px;' : '';
+  if (d.cta === 'custom') out += C + '{background:' + (hx.test(d.ctaBg || '') ? d.ctaBg : 'var(--accent)') + ';color:' + (hx.test(d.ctaInk || '') ? d.ctaInk : hx.test(d.ctaBg || '') ? ldInkFor(d.ctaBg) : '#fff') + ';' + cr + '}';
+  else if (d.cta === 'outline') out += C + '{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;' + cr + '}';
+  else if (d.cta === 'text') out += C + '{background:transparent;color:inherit;padding-left:0;padding-right:0;opacity:.85}' + C + ':hover{opacity:1}';
+  else if (cr) out += C + '{' + cr + '}';
+  // Desktop only: size, spacing and layout (phones keep the menu button and the drop-down list)
+  if (d.size) desk += N + '{font-size:' + Math.max(10, Math.min(24, +d.size)) + 'px}' + C + '{font-size:' + Math.max(10, Math.min(20, +d.size)) + 'px}';
+  if (d.gap != null && d.gap !== '') desk += '#landing .ld-nav,#landing .ld-nav-links{gap:' + Math.max(6, Math.min(80, +d.gap)) + 'px}';
+  var lk = '#landing .ld-nav-links{display:flex;align-items:center;gap:inherit;';
+  if (d.layout === 'lc') desk += '#landing .ld-nav{flex:1}' + lk + 'margin:0 auto}';
+  else if (d.layout === 'll') desk += '#landing .ld-head{justify-content:flex-start}#landing .ld-nav{flex:1;margin-left:clamp(24px,4vw,64px)}' + lk + 'margin-right:auto}';
+  else if (d.layout === 'mc') desk += '#landing .ld-nav{flex:1}' + lk + 'margin-right:auto}#landing .ld-head:not(.lp-top) .ld-logo{position:absolute;left:50%;transform:translateX(-50%)}';
+  else if (d.layout === 'cb') desk += '#landing .ld-head:not(.lp-top){flex-direction:column;justify-content:center;gap:10px}#landing .ld-head:not(.lp-top) .ld-nav{justify-content:center}';
+  return out + (desk ? '@media(min-width:901px){' + desk + '}' : '');
+}
+/** A small drawing of a header layout, for the layout picker. */
+function ldHdLayoutSVG(k) {
+  var r = function(x, y, w, hh, f) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" rx="1.5" fill="' + (f || 'currentColor') + '"/>'; };
+  var links = function(x, y) { return r(x, y, 7, 2, 'currentColor') + r(x + 10, y, 7, 2) + r(x + 20, y, 7, 2); };
+  var logo = function(x, y) { return r(x, y, 14, 8); }, btn = function(x, y) { return '<rect x="' + x + '" y="' + y + '" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/>'; };
+  var g = k === 'lc' ? logo(5, 11) + links(37, 14) + btn(83, 11) : k === 'll' ? logo(5, 11) + links(25, 14) + btn(83, 11) : k === 'mc' ? links(5, 14) + logo(43, 11) + btn(83, 11) : k === 'cb' ? logo(43, 5) + links(37, 20) + btn(68, 17.5) : logo(5, 11) + links(48, 14) + btn(83, 11);
+  return '<svg viewBox="0 0 100 30" width="100%" height="30" aria-hidden="true" style="display:block;opacity:.8">' + g + '</svg>';
+}
+function ldColRow(label, s, k, v, def, hint, ph) {
+  var hx = /^#[0-9a-f]{6}$/i; v = v || '';
+  return '<div class="f"><label class="fl">' + label + '</label><div class="cr"><input type="color" data-s="' + s + '" data-k="' + k + '" value="' + (hx.test(v) ? v : def) + '"/><input type="text" data-s="' + s + '" data-k="' + k + '" value="' + ldEsc(v) + '" placeholder="' + (ph || def) + '" style="flex:1"/></div>'
+    + (brandCols().length ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">' + brandCols().map(function(x) { return '<button type="button" data-sw-s="' + s + '" data-sw-k="' + k + '" data-c="' + ldEsc(x.c) + '" title="' + ldEsc(x.n || 'Brand colour') + '" style="width:22px;height:22px;padding:0;border-radius:4px;cursor:pointer;background:' + ldEsc(x.c) + ';border:' + (String(v).toLowerCase() === x.c.toLowerCase() ? '2px solid var(--ink)' : '1px solid var(--border)') + '"></button>'; }).join('') + '</div>' : '')
+    + (hint ? '<div style="font-size:10.5px;color:var(--ghost);margin-top:5px;line-height:1.5">' + hint + '</div>' : '') + '</div>';
+}
+function ldHdRange(label, k, v, def, min, max, step, unit) {
+  var x = v != null && v !== '' ? +v : def;
+  return '<div class="f"><label class="fl">' + label + ' <span data-ldv="' + k + '" data-unit="' + unit + '" style="font-family:var(--mono);color:var(--ink)">' + x + unit + '</span></label><input type="range" data-s="hd" data-k="' + k + '" data-num="1" min="' + min + '" max="' + max + '" step="' + step + '" value="' + x + '"/></div>';
+}
+function ldHeadBuilderHTML(L) {
+  var d = L.hd || {}, lay = d.layout || 'lr', pgs = (L.pages || []).filter(function(x) { return x.title && !x.post; });
+  var note = function(t) { return '<div style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin:-4px 0 10px">' + t + '</div>'; };
+  return '<div class="rs"><div class="st">Header design' + infoBtn('Match the header to a client’s own website: its layout, colours, menu text and buttons. Start from a quick style, then adjust. Phones keep the menu button, in the header’s colours.') + '</div>'
+    + '<div class="f"><label class="fl">Quick styles</label><div style="display:flex;flex-wrap:wrap;gap:5px">' + LD_HD_PRESETS.map(function(pr, i) { return '<button type="button" class="btn btn-g" data-hd-preset="' + i + '" style="padding:5px 9px;font-size:11px">' + pr[0] + '</button>'; }).join('') + '</div></div>'
+    + '<div class="f"><label class="fl">Layout</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + LD_HD_LAYOUTS.map(function(o) {
+        return '<button type="button" data-hd-layout="' + o[0] + '" title="' + o[1] + '" style="display:flex;flex-direction:column;gap:4px;align-items:stretch;padding:7px 7px 6px;background:none;cursor:pointer;color:var(--ink);border-radius:6px;border:' + (lay === o[0] ? '2px solid var(--ink)' : '1px solid var(--border)') + '">' + ldHdLayoutSVG(o[0]) + '<span style="font-size:10.5px;line-height:1.3;text-align:left">' + o[1] + '</span></button>';
+      }).join('') + '</div></div>'
+    + '</div><div class="rs"><div class="st">Header colours</div>'
+    + ldSelect('Background', 'hd', 'bg', d.bg || '', [['', 'The page colour'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour']], true)
+    + (d.bg === 'custom' ? ldColRow('Colour', 'hd', 'bgColor', d.bgColor, '#1f4d3a') : '')
+    + note((L.headStyle || 'auto') === 'auto' ? 'Over the home page hero the header is clear; it takes this colour as the page scrolls, and on other pages.' : 'Always shown, on every page.')
+    + ldSelect('Words', 'hd', 'ink', d.ink || '', [['', 'Automatic, to suit the background'], ['custom', 'Custom colour']], true)
+    + (d.ink === 'custom' ? ldColRow('Word colour', 'hd', 'inkColor', d.inkColor, '#141414') : '')
+    + ldColRow('Hover colour', 'hd', 'hover', d.hover, '#e8693f', 'Optional: menu links change to this colour under the pointer. Clear the box for none.', 'Optional')
+    + ldSelect('Current page in the menu', 'hd', 'active', d.active || '', [['', 'Not marked'], ['underline', 'Underlined'], ['colour', 'In the hover colour (or the accent)'], ['bold', 'Bold']])
+    + ldSelect('Edge below the header', 'hd', 'line', d.line || '', [['', 'A soft line'], ['none', 'Nothing'], ['shadow', 'A shadow'], ['line', 'A line of my own']], true)
+    + (d.line === 'line' ? ldColRow('Line colour', 'hd', 'lineColor', d.lineColor, '#e4e2dc') + ldHdRange('Line thickness', 'lineW', d.lineW, 1, 1, 8, 1, 'px') : '')
+    + '</div><div class="rs"><div class="st">Menu text</div>'
+    + ldSelect('Font', 'hd', 'font', d.font || '', [['', 'The body font'], ['head', 'The heading font']])
+    + ldHdRange('Size', 'size', d.size, 12, 10, 22, 1, 'px')
+    + ldSelect('Weight', 'hd', 'weight', d.weight || '', [['', 'Site default'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold']])
+    + ldSelect('Letters', 'hd', 'case', d.case || '', [['', 'Site default'], ['upper', 'CAPITALS'], ['none', 'As typed']])
+    + ldHdRange('Letter spacing', 'track', d.track, 12, 0, 30, 1, '%')
+    + ldHdRange('Space between links', 'gap', d.gap, 30, 6, 80, 2, 'px')
+    + '</div><div class="rs"><div class="st">Menu buttons' + infoBtn('“' + h(L.hysLabel || 'Have your say') + '” (when a scene collects feedback) and a button of your own, such as Contact us or a link back to the client’s main website, at the end of the menu.') + '</div>'
+    + ldSelect('Style', 'hd', 'cta', d.cta || '', [['', 'Filled, accent colour'], ['custom', 'Filled, my own colours'], ['outline', 'Outline'], ['text', 'Text, like the other links']], true)
+    + (d.cta === 'custom' ? ldColRow('Button colour', 'hd', 'ctaBg', d.ctaBg, '#e8693f') + ldColRow('Button words', 'hd', 'ctaInk', d.ctaInk, '#ffffff', 'Leave blank for white or black to suit.') : '')
+    + (d.cta !== 'text' ? ldHdRange('Corners', 'ctaR', d.ctaR, +(styleEnsure().radius || 0), 0, 40, 1, 'px') : '')
+    + ldField('Your own button', 'hd', 'btn', d.btn, 'e.g. Contact us', 'Optional. Leave blank for no button.')
+    + ldSelect('Goes to', 'hd', 'btnTo', d.btnTo || '', [['', 'A web address']].concat(pgs.map(function(x) { return [x.id, 'The “' + h(x.title) + '” page']; })), true)
+    + (!d.btnTo ? ldField('Web address', 'hd', 'btnUrl', d.btnUrl, 'https://www.client.co.uk', 'Another website opens in a new tab. mailto: and tel: links work too.') : '')
+    + '<button class="btn btn-g btn-ic" data-hd-reset="1" style="width:100%;justify-content:center;margin-top:4px">' + lucideSVG('rotate-ccw', 12, 'currentColor') + 'Back to the standard header</button>'
+    + '</div>';
+}
 /** The Header style panel for a page's top. */
 function ldTopEditorHTML(pg) {
   var t = pg.topBg || '', hx = /^#[0-9a-f]{6}$/i;
@@ -14111,7 +14231,7 @@ function lbPillImage(m) {
   x.fill();
   m.addImage('lb-pill', x.getImageData(0, 0, 24, 24), { sdf: true, stretchX: [[6, 18]], stretchY: [[6, 18]], content: [6, 6, 18, 18], pixelRatio: 1 });
 }
-function ldScope(s) { var L = ldEnsure(); return s === 'labs' ? ldLabs() : s === 'labon' ? ldLabs().on : s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : s === 'cvl' ? ldCvLayer() : s === 'cvm' ? (function() { var l = ldCvLayer(); return l ? (l.m || (l.m = {})) : null; })() : ldBlock(); }
+function ldScope(s) { var L = ldEnsure(); return s === 'labs' ? ldLabs() : s === 'labon' ? ldLabs().on : s === 'hero' ? L.hero : s === 'land' ? L : s === 'hd' ? (L.hd || (L.hd = {})) : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : s === 'cvl' ? ldCvLayer() : s === 'cvm' ? (function() { var l = ldCvLayer(); return l ? (l.m || (l.m = {})) : null; })() : ldBlock(); }
 
 // The Pages sidebar's tabs: Blocks (the page being edited), Pages (pages and news), Site (header, footer and the
 // rest), Publish (publishing, visitors, comments, history, site check). Selecting something elsewhere (a block in the
@@ -14325,7 +14445,7 @@ function renderLandingEditor() {
       + ldSelect('Width', 'land', 'headWidth', L.headWidth || 'full', [['full', 'Full width'], ['content', 'Lined up with the page content']], true)
       + (L.logoPos === 'top' && L.logo ? '' : '<div class="f"><label class="fl">Space above and below the logo <span data-ldv="headPad" data-unit="px" style="font-family:var(--mono);color:var(--ink)">' + (L.headPad != null ? +L.headPad : 14) + 'px</span></label><input type="range" min="0" max="60" step="2" data-s="land" data-k="headPad" data-num="1" value="' + (L.headPad != null ? +L.headPad : 14) + '"/></div>')
       + '<div class="f"><label class="fl">' + (L.headWidth === 'content' ? 'Least space at the sides' : 'Space at the sides') + ' <span data-ldv="headSide" data-unit="px" style="font-family:var(--mono);color:var(--ink)">' + (L.headSide != null ? +L.headSide : 48) + 'px</span></label><input type="range" min="0" max="200" step="4" data-s="land" data-k="headSide" data-num="1" value="' + (L.headSide != null ? +L.headSide : 48) + '"/></div>'
-      + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 4px">On phones the header is smaller and the logo is scaled to fit.</p></div><div class="rs"><div class="st">Scrolling</div>'
+      + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:0 0 4px">On phones the header is smaller and the logo is scaled to fit.</p></div>' + ldHeadBuilderHTML(L) + '<div class="rs"><div class="st">Scrolling</div>'
       + ldSelect('Header as the page scrolls', 'land', 'headMove', L.headMove || 'fixed', [['fixed', 'Stays put at the top'], ['hide', 'Hides going down, back going up'], ['static', 'Scrolls away with the page']], true)
       + (L.logoPos === 'top' && L.logo && L.headMove !== 'static' ? '<div class="lr" style="margin-bottom:8px"><span class="ll">Logo shrinks into the bar</span><button class="tg' + (L.logoShrink !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="logoShrink"></button></div>' : '')
       + '<div class="lr" style="margin:6px 0 8px"><span class="ll">Back to top button</span><button class="tg' + (L.toTop ? ' on' : '') + '" data-flag-s="land" data-flag-k="toTop" data-flag-on="1"></button></div>'
@@ -14710,6 +14830,23 @@ function renderLandingEditor() {
   ldGoLinks(rp);
   var rdA = rp.querySelector('[data-s="pub"][data-k="redirects"]'), rdN = el('ld-rd-n');
   if (rdA && rdN) rdA.addEventListener('input', function() { var n = ldRedirects(rdA.value).length, t = rdA.value.split('\n').filter(function(x) { return x.trim(); }).length; rdN.textContent = t ? n + ' of ' + t + ' line' + (t > 1 ? 's' : '') + ' will work' + (n < t ? ': check the others start with / and have a new address after a space.' : '.') : 'Used once the site is published.'; });
+  rp.querySelectorAll('[data-sw-s]').forEach(function(bt) {
+    bt.onclick = function() { var o = ldScope(bt.dataset.swS); if (!o) return; o[bt.dataset.swK] = bt.dataset.c; markDirty(); renderLandingEditor(); ldRefresh(); };
+  });
+  rp.querySelectorAll('[data-hd-layout]').forEach(function(bt) {
+    bt.onclick = function() { var L0 = ldEnsure(), d = L0.hd || (L0.hd = {}); d.layout = bt.dataset.hdLayout; markDirty(); renderLandingEditor(); ldRefresh(); };
+  });
+  rp.querySelectorAll('[data-hd-preset]').forEach(function(bt) {
+    bt.onclick = function() {
+      var L0 = ldEnsure(), d = L0.hd || (L0.hd = {}), pr = LD_HD_PRESETS[+bt.dataset.hdPreset][1];
+      LD_HD_STYLE_KEYS.forEach(function(k) { delete d[k]; }); Object.keys(pr).forEach(function(k) { d[k] = pr[k]; });
+      if (d.bg === 'custom') d.bgColor = (brandCols()[0] || {}).c || (/^#[0-9a-f]{6}$/i.test(P.accentColor || '') ? P.accentColor : '#1f4d3a');
+      markDirty(); renderLandingEditor(); ldRefresh();
+    };
+  });
+  rp.querySelectorAll('[data-hd-reset]').forEach(function(bt) {
+    bt.onclick = function() { var L0 = ldEnsure(), d = L0.hd || {}; LD_HD_STYLE_KEYS.forEach(function(k) { delete d[k]; }); markDirty(); renderLandingEditor(); ldRefresh(); };
+  });
   rp.querySelectorAll('[data-top-sw]').forEach(function(bt) {
     bt.onclick = function() { var pg = ldPage(); if (!pg) return; pg[bt.dataset.topSw] = bt.dataset.c; markDirty(); renderLandingEditor(); ldRefresh(); };
   });

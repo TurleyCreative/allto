@@ -82,6 +82,13 @@ history and site check, with the number of things to fix on the tab). Choosing s
 check opens the tab it is on, and the last tab is remembered. The Map tab's Scenes, Markers, Zones, Lines, Props and
 Images tabs carry icons too.
 
+**Header design (Pages tab, Site, Header and menu).** For matching a client's own website: quick styles (Classic,
+Brand colour, Centred, Minimal, Dark), five layouts (logo left with the menu right, in the middle or beside it; logo
+in the middle; logo above the menu), the header's colour (brand colours one click away) and word colour, a hover
+colour, the current page underlined, coloured or bold, the edge below (soft line, none, shadow or a line of your own),
+the menu's font, size, weight, capitals, letter spacing and spacing, and the menu buttons' style and corners, plus a
+button of your own (Contact us, or a link back to the client's site). Phones keep the menu button, in the same colours.
+
 **Page header style (Pages tab, Blocks, Page title and introduction).** On every page but the home page (which has
 the hero), Header style sets the top of the page: a background (white, dark, the accent, a custom or brand colour, a
 gradient, or a picture darkened or lightened behind the words), its height (compact to full screen, with the words at
