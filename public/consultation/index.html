@@ -9564,12 +9564,12 @@ function buildLanding(preview) {
     + (H.bg === 'map' && bgImg ? '<div class="ld-attr">© Mapbox © OpenStreetMap</div>' : '') + '</section>'
     + '<main id="ld-main">' + ldBlocksHTML(L.blocks) + '</main>';
   // The home page is everything above; each other page follows, hidden until its address (#/slug) is opened.
-  html = html.replace('<header class="ld-head"', '<header class="ld-head"').replace('<section class="ld-hero', '<div class="ld-page" id="pg-home"><section class="ld-hero') + '</div>'
+  html = html.replace('<header class="ld-head"', '<header class="ld-head"').replace('<section class="ld-hero', '<div class="ld-page" id="pg-home"' + (L.homeNoFoot ? ' data-nofoot="1"' : '') + '><section class="ld-hero') + '</div>'
     + pages.map(function(pg) {
         if (pg.post) {
           // A news post: its date and tags, title, summary and picture, its blocks, then back to the news.
           var back = pages.filter(function(x) { return !x.post && (x.blocks || []).some(function(bb) { return bb.type === 'posts'; }); })[0] || null;
-          return '<div class="ld-page ld-post" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'News') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '" data-desc="' + h(pg.seoDesc || pg.summary || '') + '" hidden>'
+          return '<div class="ld-page ld-post" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'News') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '" data-desc="' + h(pg.seoDesc || pg.summary || '') + '"' + (pg.noFoot ? ' data-nofoot="1"' : '') + ' hidden>'
             + '<section class="ld-ptop ld-post-top"><div class="ld-in"><div class="ld-narrow"><p class="ld-post-meta"><time datetime="' + h(pg.date || '') + '">' + h(ldDate(pg.date)) + '</time>' + (pg.tags ? ' · ' + h(pg.tags) : '') + (pg.author ? ' · ' + h(pg.author) : '') + (preview && pg.draft ? ' · <b>Draft: not published</b>' : '') + '</p>'
             + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.summary ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|summary', 1) + '>' + ldFmt(pg.summary) + '</div>' : '') + '</div>'
             + (pg.image ? '<img class="ld-post-img" src="' + h(pg.image) + '" alt="' + h(pg.imageAlt || '') + '"/>' : '') + '</div></section>'
@@ -9578,7 +9578,7 @@ function buildLanding(preview) {
         }
         // A page with a password: marked, so the published site can leave its content out of every other page's file.
         var lk = pg.password ? h(pg.id) : '', ts = ldTopStyle(pg);
-        return ldLockWrap(lk, '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden' + (ts.over ? ' data-over="' + ts.over + '"' : '') + '><section class="ld-ptop' + ts.cls + '"' + (ts.st ? ' style="' + ts.st + '"' : '') + '>' + ts.html + '<div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
+        return ldLockWrap(lk, '<div class="ld-page" id="pg-' + h(pg.id) + '" data-title="' + h(pg.seoTitle || ((pg.title || 'Page') + ' · ' + (P.seoTitle || P.name || 'Consultation'))) + '"' + (pg.seoDesc ? ' data-desc="' + h(pg.seoDesc) + '"' : '') + ' hidden' + (ts.over ? ' data-over="' + ts.over + '"' : '') + (pg.noFoot ? ' data-nofoot="1"' : '') + '><section class="ld-ptop' + ts.cls + '"' + (ts.st ? ' style="' + ts.st + '"' : '') + '>' + ts.html + '<div class="ld-in">' + (pg.eyebrow ? ldTag(pg.eyebrow, 'page|' + pg.id + '|eyebrow') : '')
           + '<h1' + ldEd('page|' + pg.id + '|title') + '>' + h(pg.title) + '</h1>' + (pg.intro ? '<div class="ld-ptop-text"' + ldEd('page|' + pg.id + '|intro', 1) + '>' + ldFmt(pg.intro) + '</div>' : '') + '</div></section>'
           + '<main>' + ldBlocksHTML(pg.blocks) + '</main></div>');
       }).join('')
@@ -9837,7 +9837,7 @@ function buildLanding(preview) {
     + '.ld-ptop.al-c{text-align:center}.ld-ptop.al-c h1,.ld-ptop.al-c .ld-ptop-text{margin-left:auto;margin-right:auto}'
     + '@media(max-width:900px){.ld-ptop.h-m,.ld-ptop.h-l,.ld-ptop.h-full{padding-bottom:36px}.ld-ptop.h-m{min-height:40vh}.ld-ptop.h-l{min-height:56vh}}'
     + '@media(max-width:900px){.ld-ptop{padding:110px 20px 24px}.ld-foot2{padding:48px 20px 24px}.ld-foot-in{grid-template-columns:1fr;gap:28px}}'
-    + '.ld-nav-links{display:contents}' + ldHeadCSS(L);
+    + '.ld-nav-links{display:contents}html.ld-no-foot .ld-foot2{display:none}' + ldHeadCSS(L);
   // Runtime: header state, mobile menu, story hand-off. Runs after the narrative's script in the export.
   var js = function(PREVIEW, FBS, PAGES, STORY, START, SP) {
     SP = SP || null;
@@ -9861,6 +9861,9 @@ function buildLanding(preview) {
       _ldShown = true;
       curPage = id || null;
       document.querySelectorAll('.ld-page').forEach(function(pg) { pg.hidden = pg.id !== 'pg-' + (id || 'home'); });
+      // A page can go without the footer.
+      var pgNow = document.getElementById('pg-' + (id || 'home'));
+      root.classList.toggle('ld-no-foot', !!(pgNow && pgNow.hasAttribute('data-nofoot')));
       // The page's own title and description while it's open (the tab, bookmarks and history).
       if (!PREVIEW) {
         var pe = id && document.getElementById('pg-' + id), md = document.querySelector('meta[name="description"]');
@@ -14483,6 +14486,7 @@ function renderLandingEditor() {
       + (H.bg === 'image' ? ldImage('Background image', 'hero', 'image', H.image, 'A wide photo or render, at least 1600px across.') : '')
       + (H.bg === 'video' ? ldField('Video: an MP4 file, or a Vimeo or YouTube link', 'hero', 'video', H.video, 'https://vimeo.com/… or https://…/flythrough.mp4', 'An MP4 address plays most smoothly. A Vimeo or YouTube link plays silently on a loop, without its controls; on Vimeo, the video’s privacy setting must allow it to be embedded on other sites.') + ldImage('Still image while it loads', 'hero', 'image', H.image, 'Shown until the video plays, and on phones that don’t autoplay. The video plays muted, on a loop.') : '')
       + ldField('Note under the buttons', 'hero', 'note', H.note, 'Optional, e.g. Fly-through shows a similar store')
+      + '<div class="lr" style="margin-bottom:8px"><span class="ll">Footer on the home page</span><button class="tg' + (L.homeNoFoot ? '' : ' on') + '" data-flag-s="land" data-flag-k="homeNoFoot" data-flag-on="1"></button></div>'
       + (H.bg === 'map' && !P.mapboxToken ? '<p style="font-size:11px;color:var(--amber)">Add your Mapbox token in Settings for the map background.</p>' : '')
       + (H.bg !== 'plain' ? '<div class="f"><label class="fl">Darken the background <span id="ld-ov-v">' + Math.round((H.overlay != null ? H.overlay : 0.45) * 100) + '%</span></label><input type="range" min="0" max="0.85" step="0.05" data-s="hero" data-k="overlay" data-num="1" value="' + (H.overlay != null ? H.overlay : 0.45) + '"/></div>' : '')
       + '</div>';
@@ -14494,6 +14498,10 @@ function renderLandingEditor() {
       + ldArea('Address', 'land', 'footAddress', L.footAddress, 'Freepost address, if there is one', 3)
       + ldField('Links heading', 'land', 'footLinksTitle', L.footLinksTitle, 'Links')
       + ldArea('Links', 'land', 'footLinks', L.footLinks, 'Privacy notice | https://…\nAccessibility | https://…\n# Get involved\nEvents | /events/\nNewsletter | /register/', 6, 'One per line: the label, a bar ( | ), then the address. Your pages are listed first. For another column, start a line with # and its heading, then its links (or plain lines of text) below.')
+      + '</div><div class="rs"><div class="st">Show the footer on' + infoBtn('Untick a page to leave the footer off it: a landing page for a campaign, a full-screen map, a page that ends with its own contact strip. Each page’s own settings have the same switch.') + '</div>'
+      + '<div class="ld-scl">' + [{ id: 'home', title: 'Home', off: !!L.homeNoFoot }].concat(L.pages.filter(function(x) { return x.title; }).map(function(x) { return { id: x.id, title: (x.post ? 'News: ' : '') + x.title, off: !!x.noFoot }; })).map(function(x) {
+          return '<label class="ld-sc-row' + (x.off ? '' : ' on') + '"><input type="checkbox" data-foot-pg="' + h(x.id) + '"' + (x.off ? '' : ' checked') + '/><span class="nm">' + h(x.title) + '</span></label>';
+        }).join('') + '</div>'
       + '</div><div class="rs"><div class="st">Logos</div>'
       + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
       + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
@@ -14602,6 +14610,7 @@ function renderLandingEditor() {
         + (pgE.image ? ldField('Picture description (for screen readers)', 'page', 'imageAlt', pgE.imageAlt, '') : '')
         + ldField('Tags', 'page', 'tags', pgE.tags, 'e.g. Events, Planning', 'Separate with commas. A News posts block can list only posts with a tag.')
         + ldField('Written by', 'page', 'author', pgE.author, 'Optional')
+        + '<div class="lr" style="margin-bottom:8px"><span class="ll">Footer on this page</span><button class="tg' + (pgE.noFoot ? '' : ' on') + '" data-flag-s="page" data-flag-k="noFoot" data-flag-on="1"></button></div>'
         + '<div class="lr" style="margin-bottom:8px"><span class="ll">Draft' + infoBtn('A draft shows here but isn’t published: it’s left out of the site, lists, the sitemap and the RSS feed.') + '</span><button class="tg' + (pgE.draft ? ' on' : '') + '" data-flag-s="page" data-flag-k="draft" data-flag-on="1"></button></div>'
         + '<div class="f"><label class="fl">Web address</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">/' + h(pPath) + '</code><input type="text" data-s="page" data-k="slug" value="' + ldEsc(pgE.slug || ldSlug(pgE.title)) + '"/><code style="font-size:11px;color:var(--ghost)">/</code></div></div></div>'
         + '<div class="rs"><div class="st">Search and sharing</div>'
@@ -14614,6 +14623,7 @@ function renderLandingEditor() {
       + ldField('Title', 'page', 'title', pgE.title, 'e.g. Frequently asked questions')
       + '<div class="f"><label class="fl">Web address' + infoBtn('The end of this page’s address: yoursite.co.uk/<b>' + h(pgE.slug || ldSlug(pgE.title)) + '</b>/ once published. In an exported file it opens at #/' + h(pgE.slug || ldSlug(pgE.title)) + '. Changing it after publishing breaks old links: add the old address under Site, Search and links, Redirects.') + '</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">/</code><input type="text" data-s="page" data-k="slug" value="' + ldEsc(pgE.slug || ldSlug(pgE.title)) + '"/><code style="font-size:11px;color:var(--ghost)">/</code></div></div>'
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">In the menu</span><button class="tg' + (pgE.nav !== false ? ' on' : '') + '" data-flag-s="page" data-flag-k="nav"></button></div>'
+      + '<div class="lr" style="margin-bottom:8px"><span class="ll">Footer on this page</span><button class="tg' + (pgE.noFoot ? '' : ' on') + '" data-flag-s="page" data-flag-k="noFoot" data-flag-on="1"></button></div>'
       + (function() {
           // Drop-down menus: a page can sit under a top-level page, one level deep.
           if (pgE.nav === false) return '';
@@ -14830,6 +14840,15 @@ function renderLandingEditor() {
   ldGoLinks(rp);
   var rdA = rp.querySelector('[data-s="pub"][data-k="redirects"]'), rdN = el('ld-rd-n');
   if (rdA && rdN) rdA.addEventListener('input', function() { var n = ldRedirects(rdA.value).length, t = rdA.value.split('\n').filter(function(x) { return x.trim(); }).length; rdN.textContent = t ? n + ' of ' + t + ' line' + (t > 1 ? 's' : '') + ' will work' + (n < t ? ': check the others start with / and have a new address after a space.' : '.') : 'Used once the site is published.'; });
+  rp.querySelectorAll('[data-foot-pg]').forEach(function(c) {
+    c.onchange = function() {
+      var L0 = ldEnsure(), id = c.dataset.footPg, pg = id === 'home' ? null : L0.pages.filter(function(x) { return x.id === id; })[0];
+      if (id === 'home') { if (c.checked) delete L0.homeNoFoot; else L0.homeNoFoot = true; }
+      else if (pg) { if (c.checked) delete pg.noFoot; else pg.noFoot = true; }
+      c.closest('.ld-sc-row').classList.toggle('on', c.checked);
+      markDirty(); LDPAGE = id; renderLandingList(); ldRefresh();
+    };
+  });
   rp.querySelectorAll('[data-sw-s]').forEach(function(bt) {
     bt.onclick = function() { var o = ldScope(bt.dataset.swS); if (!o) return; o[bt.dataset.swK] = bt.dataset.c; markDirty(); renderLandingEditor(); ldRefresh(); };
   });
