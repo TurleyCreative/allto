@@ -368,7 +368,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
     <label class="btn btn-g btn-ic" id="btn-open-proj" title="Open a team project or a .allto file" style="cursor:pointer"><span class="ico-h" data-icon="folder-open" data-icon-size="13"></span>Open<input type="file" id="open-proj-file" accept=".allto,.json,application/json" style="display:none"/></label>
     <button class="btn btn-g btn-ic" id="btn-save-proj" title="Save to team projects, or as a .allto file (Ctrl+S)"><span class="ico-h" data-icon="save" data-icon-size="13"></span>Save</button>
     <div style="width:1px;height:18px;background:var(--border2);margin:0 2px"></div>
-    <button class="btn btn-g btn-ic" id="btn-preview" onclick="previewInNewTab()"><span class="ico-h" data-icon="play" data-icon-size="13"></span>Preview</button>
+    <button class="btn btn-g btn-ic" id="btn-preview"><span class="ico-h" data-icon="play" data-icon-size="13"></span>Preview</button>
     <button class="btn btn-g btn-ic" id="btn-copy-link"><span class="ico-h" data-icon="link" data-icon-size="13"></span>Share</button>
     <button class="btn btn-dl btn-ic" id="btn-export"><span class="ico-h" data-icon="download" data-icon-size="13"></span>Export</button>
   </div></div>
@@ -15328,6 +15328,17 @@ function styleCSS(baseCss) {
     + '.chapter h1,.chapter h2,.ld-hero h1,.ld-block h2,.v-title,.r-left h1,.thanks h2,.pw h1,.sp h1,.sp h2{font-weight:var(--head-w)}'
     + '#navbar,#drawer,.ld-block.t-dark{background:var(--dark)}'
     + '.ld-btn,.ld-nav a.ld-nav-cta,.ld-card,.ld-it-img img,.ld-it-ph,.go,.opt,.plot,.kpi,.pc,.scen,.r-qr,.money,.pw input,.pw button,.sp-btn,.sp-card{border-radius:var(--radius)}';
+  // The map story's text panel in a colour of its own: its colours are redefined inside it, so text, buttons and
+  // dividers all follow.
+  var hx = /^#[0-9a-f]{6}$/i;
+  if (S.proseOn && hx.test(S.proseBg || '')) {
+    var pb = S.proseBg, pdk = ldInkFor(pb) === '#ffffff', pi = hx.test(S.proseInk || '') ? S.proseInk : pdk ? '#ffffff' : (S.ink || '#0f0e0d');
+    css += '#prose,#mob-drawer-handle{--paper:' + pb + ';--ink:' + pi + ';--ghost:color-mix(in srgb,' + pi + ' 60%,' + pb + ');--mid:color-mix(in srgb,' + pi + ' 16%,' + pb + ');background:' + pb + ';color:' + pi + '}'
+      + '#prose{border-right-color:color-mix(in srgb,' + pi + ' 16%,' + pb + ')}'
+      // (headings and paragraphs keep any colour set in Settings, Text styles)
+      + [P.h1Color ? '' : '#prose .chapter h1', P.h2Color ? '' : '#prose .chapter h2', '#prose .chapter .lead h3', '#prose .chapter .lead details>summary', '#prose .sq-likert-opt'].filter(Boolean).join(',') + '{color:var(--ink)}'
+      + (P.pColor ? '' : '#prose .chapter .lead,#prose .chapter p{color:color-mix(in srgb,' + pi + ' 84%,' + pb + ')}');
+  }
   if (!S.caps) css += noCapsCSS(baseCss || '');
   return css;
 }
@@ -15443,6 +15454,12 @@ function renderStyleEditor() {
     + stColour('Text', 'ink', S.ink)
     + stColour('Dark', 'dark', S.dark, 'The narrative’s side bar and dark sections')
     + stColour('Positive', 'teal', P.progressColor || '#2a7c6b', 'Progress bar, “pays back” and other good news') + '</div>'
+    + '<div class="rs"><div class="st">Map story text panel' + infoBtn('The column of text beside the map in the map story (the narrative), and its panel on phones. Normally it’s the background colour; give it a colour of its own, such as a client’s brand colour. Its text, buttons and dividers change to suit.') + '</div>'
+    + '<div class="lr" style="margin-bottom:8px"><span class="ll">A colour of its own</span><button class="tg' + (S.proseOn ? ' on' : '') + '" id="st-prose-on"></button></div>'
+    + (S.proseOn ? stColour('Panel colour', 'proseBg', /^#[0-9a-f]{6}$/i.test(S.proseBg || '') ? S.proseBg : '#1f4d3a')
+      + (brandCols().length ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin:-4px 0 12px">' + brandCols().map(function(x) { return '<button type="button" data-prose-sw="' + h(x.c) + '" title="' + h(x.n || 'Brand colour') + '" style="width:22px;height:22px;padding:0;border-radius:4px;cursor:pointer;background:' + h(x.c) + ';border:' + (String(S.proseBg || '').toLowerCase() === x.c.toLowerCase() ? '2px solid var(--ink)' : '1px solid var(--border)') + '"></button>'; }).join('') + '</div>' : '')
+      + stColour('Text', 'proseInk', /^#[0-9a-f]{6}$/i.test(S.proseInk || '') ? S.proseInk : ldInkFor(/^#[0-9a-f]{6}$/i.test(S.proseBg || '') ? S.proseBg : '#1f4d3a'), S.proseInk ? '<a href="#" id="st-prose-auto">Back to automatic</a> (white or black to suit the panel)' : 'Automatic: white or black to suit the panel. Change it to choose your own.') : '')
+    + '</div>'
     + stBrandHTML()
     + '<div class="rs"><div class="st">Shape, sizes and labels</div>'
     + '<div class="f"><label class="fl">Corner rounding <span id="st-rad-v">' + (+S.radius || 0) + 'px</span></label><input type="range" min="0" max="20" step="1" data-s="style" data-k="radius" data-num="1" value="' + (+S.radius || 0) + '"/></div>'
@@ -15487,6 +15504,9 @@ function renderStyleEditor() {
   var kit = el('st-kit'); if (kit) kit.addEventListener('change', function() { P.typekitId = kit.value.trim() || 'dfg2dug'; done(); });
   stAnimBind(rp, done);
   stBrandBind(rp, done);
+  var pon = el('st-prose-on'); if (pon) pon.onclick = function() { S.proseOn = !S.proseOn; if (S.proseOn && !/^#[0-9a-f]{6}$/i.test(S.proseBg || '')) S.proseBg = (brandCols()[0] || {}).c || S.dark || '#1f4d3a'; done(); renderStyleEditor(); };
+  rp.querySelectorAll('[data-prose-sw]').forEach(function(b) { b.onclick = function() { S.proseBg = b.dataset.proseSw; done(); renderStyleEditor(); }; });
+  var pau = el('st-prose-auto'); if (pau) pau.onclick = function(e) { e.preventDefault(); delete S.proseInk; done(); renderStyleEditor(); };
   var lic = el('st-licence'); if (lic) lic.onclick = function() { S.fontLicence = !S.fontLicence; markDirty(); renderStyleEditor(); };
   var upB = el('st-up-btn'), upF = el('st-up-file');
   if (upB && upF) {

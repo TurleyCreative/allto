@@ -87,6 +87,13 @@ Images tabs carry icons too.
 kit fonts offer all nine (the kit's web project decides which exist). Raleway, Montserrat, Poppins, Open Sans, Lato,
 Nunito, Roboto and Rubik are in the font list.
 
+**Footer on chosen pages.** Each page and news post has a Footer on this page switch (the home page's is under Hero),
+and Site, Footer lists every page under Show the footer on.
+
+**Map story text panel (Style tab, Colours).** Gives the column of text beside the map in the map story a colour of
+its own (brand colours one click away); its text turns white or black to suit, or takes a colour you choose, and its
+buttons and dividers follow. Heading and paragraph colours set in Settings, Text styles still win.
+
 **Header design (Pages tab, Site, Header and menu).** For matching a client's own website: quick styles (Classic,
 Brand colour, Centred, Minimal, Dark), five layouts (logo left with the menu right, in the middle or beside it; logo
 in the middle; logo above the menu), the header's colour (brand colours one click away) and word colour, a hover
