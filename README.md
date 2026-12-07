@@ -75,6 +75,13 @@ another, image wipes, counting key numbers and a slower-moving hero picture. Eac
 moves for visitors who have asked their device for less motion.
 The allto loading animation can be switched off per site (Style tab, Animation).
 
+**Pages tab sidebar.** Four tabs: **Blocks** (the page being edited: its hero or title, its blocks and Add a block),
+**Pages** (Use pages, site templates, the pages and news posts), **Site** (header and menu, footer, announcement bar,
+pop-up, map story, page not found, search and links, Labs) and **Publish** (publishing, visitors, client comments,
+history and site check, with the number of things to fix on the tab). Choosing something in the preview or from Site
+check opens the tab it is on, and the last tab is remembered. The Map tab's Scenes, Markers, Zones, Lines, Props and
+Images tabs carry icons too.
+
 **Editing on the page (Pages tab).** Select words in a paragraph for the text toolbar: Heading 1 to 4, large,
 body or small text, bold, italic, links and lists (stored as plain marks: `#`, `{large}`, `**`, `*`, `- `). Click a
 button for its toolbar: filled, outline or link, colour, corners, where it goes, or remove it. A block's tool bar has a
@@ -101,7 +108,7 @@ use the site's share settings, because the site is one file.
 a link to the privacy notice. Sign-ups go to the site's SharePoint connection with `type` "register", like every
 other response, so the flow's Switch can file them in their own list.
 
-**Site check (Pages tab, Site).** Lists what to fix before publishing (missing images or links, buttons going
+**Site check (Pages tab, Publish).** Lists what to fix before publishing (missing images or links, buttons going
 nowhere, a form with nowhere to send, a scrolling map with too few scenes) and suggestions (share image, descriptions,
 events that have passed, page weight). Click one to go to it.
 
@@ -111,7 +118,7 @@ switched on, the library is shared with the team (`/projects/library` on the Wor
 saved an item, or an admin, can replace or remove it); otherwise it is kept in the browser. "Add a page" also offers
 templates: About the proposals, Questions and answers, Get involved, Documents, About the team.
 
-**Publish (Pages tab, Site).** One click sends the site to Cloudflare Pages through the allto Worker, at
+**Publish (Pages tab, Publish).** One click sends the site to Cloudflare Pages through the allto Worker, at
 `allto-<site name>.pages.dev` and then the client's own domain (add it in the panel; the panel shows the CNAME record
 to set and the domain's status). Each page gets its own address with its own title, description and share image for
 link previews. Admins publish; it needs the Worker secret `CF_PAGES_TOKEN` (see `docs/cloudflare.md`).
@@ -126,14 +133,14 @@ Each page can also be hidden from search engines, and shows its own share previe
 
 **Page not found (Pages tab, Site).** The words and button on the page shown for an address the site doesn't have.
 
-**Visitors (Pages tab, Site).** Visits and page views over 7, 30 or 90 days, top pages, where visitors came from,
+**Visitors (Pages tab, Publish).** Visits and page views over 7, 30 or 90 days, top pages, where visitors came from,
 countries and devices, from Cloudflare Web Analytics (cookie-free, so no consent banner for it). Switch it off per
 site. Needs the analytics permissions on the publishing token (`docs/cloudflare.md`).
 
-**History (Pages tab, Site).** What changed since the site was last published (click one to go to it), and the
+**History (Pages tab, Publish).** What changed since the site was last published (click one to go to it), and the
 project's earlier saved versions from team projects (the last 20), any of which can be opened and saved back.
 
-**News (Pages tab, News).** Write a post: a title, date, summary, picture, tags and author, then any blocks. Each post
+**News (Pages tab, Pages, News).** Write a post: a title, date, summary, picture, tags and author, then any blocks. Each post
 has its own page at `/news/<post>/`; a **News posts** block lists the latest (cards or a list, all or by tag) on any
 page, and **Add a page → News** makes a page of every post. A post dated in the future shows in lists from that day; a
 draft isn't published. Published sites get an RSS feed (`rss.xml`) and the posts in the sitemap.
@@ -187,12 +194,12 @@ lined up with the content, full-width halves and columns follow both. Phones kee
 Layout, each with its icon, and has a Find box (Enter adds the first match). A new block goes after the selected block,
 or at the end of the page when none is selected.
 
-**Site templates (Pages tab, Site, Website).** Start a whole site from a template: Consultation, Company website (About,
+**Site templates (Pages tab, Pages, Website).** Start a whole site from a template: Consultation, Company website (About,
 Services, News, Contact), Event, or Blank. It replaces the pages, news posts, header, footer and blocks; the map story's
 scenes and the settings stay. Save the current site as a template for the team (shared like the library, or kept in the
 browser); its pages, sections and settings come with it, with fresh ids each time it's used.
 
-**Duplicate site (Pages tab, Site, Website).** Copies the whole project under a new name with its own site address, so
+**Duplicate site (Pages tab, Pages, Website).** Copies the whole project under a new name with its own site address, so
 publishing the copy never touches the original. Signed in with team projects on, the copy is saved as a new project.
 
 **Password pages.** A page's settings have Needs a password. The published site asks for it before showing that page
@@ -201,12 +208,12 @@ small Cloudflare script on the site checks it against a scrambled (salted SHA-25
 30 days. Changing the password asks everyone again. Locked pages stay out of the sitemap and search engines. It's a
 light gate for a members' area or a draft for a client, not a vault: anyone with the password can share it.
 
-**Preview for comments (Pages tab, Site, Publish).** Publish a preview to `preview.allto-<site>.pages.dev` without
+**Preview for comments (Pages tab, Publish).** Publish a preview to `preview.allto-<site>.pages.dev` without
 touching the live site. A Comments button on the preview lets a client click any section and leave a comment with their
-name; a numbered pin marks the section. Client comments (Pages tab, Site) lists them: Show goes to the section in the
+name; a numbered pin marks the section. Client comments (Pages tab, Publish) lists them: Show goes to the section in the
 editor, Resolve removes it from the preview too. The preview isn't listed by search engines.
 
-**Publish later (Pages tab, Site, Publish).** Choose a date and time: the site as it is now is built and kept, and the
+**Publish later (Pages tab, Publish).** Choose a date and time: the site as it is now is built and kept, and the
 allto Worker publishes it then (it checks every 10 minutes). Keep editing meanwhile; changes made after scheduling wait
 for the next publish. Cancel any time. If it fails the panel says why.
 
@@ -254,7 +261,7 @@ on Own phone layout to arrange a separate 390-wide phone artboard. You can also 
 target each layer, or play them one by one. Site check flags an empty canvas, a picture layer without a picture, a
 picture without a description, and text that would shrink below 12px on phones.
 
-**Labs (Pages tab, Labs).** Ten experimental extras, each off until switched on there. With a lab off its options
+**Labs (Pages tab, Site, Labs).** Ten experimental extras, each off until switched on there. With a lab off its options
 are hidden and anything already set with it is left out of the published site. People who ask their device for less
 motion get a still version, and so do browsers without the feature.
 - **Scroll timelines.** Motion, When: While scrolling. Play an interaction as the part comes in, while it passes or as

@@ -292,6 +292,14 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <script src="../shared/allto-pen.js"></script>
 <style>.pen-hint{position:absolute;left:0;top:0;z-index:5;pointer-events:none;background:#141414;color:#fff;font-size:11.5px;font-weight:600;padding:4px 8px;white-space:nowrap}.pen-measures{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}.pen-m{position:absolute;left:0;top:0;background:rgba(20,20,20,.86);color:#fff;font-size:11.5px;font-weight:600;padding:3px 7px;white-space:nowrap}.pen-m.ang{background:#2433e0}</style>
 <style>
+#lp>.tabs,.ld-tabs{position:sticky;top:0;z-index:4;display:flex;gap:2px;padding:4px 10px 0;background:var(--panel,#fff);border-bottom:1px solid var(--border)}
+#lp>.tabs .tab,.ld-tabs .tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px 8px;margin-bottom:-1px;font-size:11px;font-weight:600;letter-spacing:0;color:#9a9994;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;cursor:pointer;user-select:none;position:relative}
+#lp>.tabs .tab:hover,.ld-tabs .tab:hover{color:var(--ink);background:var(--bg)}
+#lp>.tabs .tab.on,.ld-tabs .tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+#lp>.tabs .tab svg,.ld-tabs .tab svg{display:block;width:15px;height:15px}
+.tab-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-tabs .tab .ld-chk-n{position:absolute;top:4px;left:calc(50% + 5px);transform:scale(.85);transform-origin:left top}
+.ld-tp{display:none}.ld-tp.on{display:block}
 #lp-landing{display:none}#ld-stage{display:none;position:absolute;inset:0;z-index:40;background-color:#eef1f7;background-image:radial-gradient(circle,#a9b3c9 1px,transparent 1.3px);background-size:18px 18px;background-position:9px 9px;justify-content:center;align-items:stretch}
 #lp-style{display:none}#app.ld-mode #lp>.tabs,#app.ld-mode #lp>.tc,#app.st-mode #lp>.tabs,#app.st-mode #lp>.tc{display:none!important}#app.ld-mode #lp-landing,#app.st-mode #lp-style{display:block}#app.ld-mode #ld-stage,#app.st-mode #ld-stage{display:flex}
 .st-preset{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;width:100%;text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:6px;cursor:pointer;color:inherit;font:inherit}
@@ -363,12 +371,12 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   </div></div>
 <div id="lp">
   <div class="tabs">
-    <div class="tab on" id="tab-sc">Scenes</div>
-    <div class="tab" id="tab-mk">Markers</div>
-    <div class="tab" id="tab-zn">Zones</div>
-    <div class="tab" id="tab-ln">Lines</div>
-    <div class="tab" id="tab-pr">Props</div>
-    <div class="tab" id="tab-ov">Images</div>
+    <div class="tab on" id="tab-sc"><span data-icon="film" data-icon-size="15"></span><span class="tab-t">Scenes</span></div>
+    <div class="tab" id="tab-mk"><span data-icon="map-pin" data-icon-size="15"></span><span class="tab-t">Markers</span></div>
+    <div class="tab" id="tab-zn"><span data-icon="pentagon" data-icon-size="15"></span><span class="tab-t">Zones</span></div>
+    <div class="tab" id="tab-ln"><span data-icon="route" data-icon-size="15"></span><span class="tab-t">Lines</span></div>
+    <div class="tab" id="tab-pr"><span data-icon="trees" data-icon-size="15"></span><span class="tab-t">Props</span></div>
+    <div class="tab" id="tab-ov"><span data-icon="image" data-icon-size="15"></span><span class="tab-t">Images</span></div>
   </div>
   <div class="tc on" id="tc-sc">
     <div class="ps"><div class="st">Scenes <button class="ab" id="btn-add-sc" aria-label="Add scene"><span data-icon="plus" data-icon-size="13"></span></button></div><div id="scene-list"></div></div>
@@ -655,7 +663,8 @@ Object.assign(LUCIDE_PATHS, {
   'calendar': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
   'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   'images': '<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>',
-  'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
+  'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  'layout-list': '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/>'
 });
 function lucideSVG(name, size, color) {
   size = size || 16;
@@ -13999,14 +14008,37 @@ function lbPillImage(m) {
 }
 function ldScope(s) { var L = ldEnsure(); return s === 'labs' ? ldLabs() : s === 'labon' ? ldLabs().on : s === 'hero' ? L.hero : s === 'land' ? L : s === 'page' ? ldPage() : s === 'pub' ? (P.publish || (P.publish = {})) : s === 'ann' ? (L.announce || (L.announce = {})) : s === 'pop' ? (L.popup || (L.popup = {})) : s === 'cvl' ? ldCvLayer() : s === 'cvm' ? (function() { var l = ldCvLayer(); return l ? (l.m || (l.m = {})) : null; })() : ldBlock(); }
 
+// The Pages sidebar's tabs: Blocks (the page being edited), Pages (pages and news), Site (header, footer and the
+// rest), Publish (publishing, visitors, comments, history, site check). Selecting something elsewhere (a block in the
+// preview, a Site check item) opens the tab that holds it.
+var LDTAB = null, _ldTabSel = null;
+var LD_TABS = [['blocks', 'Blocks', 'layout-list'], ['pages', 'Pages', 'file-text'], ['site', 'Site', 'panel-top'], ['pub', 'Publish', 'upload']];
+function ldTabFor(sel) {
+  if (!sel) return null;
+  if (/^(head|foot|announce|popup|nf|links|labs)$/.test(sel)) return 'site';
+  if (sel === 'story') return LDTAB === 'blocks' ? 'blocks' : 'site';
+  if (/^(publish|stats|comments|history|check)$/.test(sel)) return 'pub';
+  if (sel === 'sitetpl') return 'pages';
+  return 'blocks';
+}
 function renderLandingList() {
   var L = ldEnsure(), box = el('ld-list');
   if (!box) return;
+  if (!LDTAB) { try { LDTAB = localStorage.getItem('allto:ldtab'); } catch (e) {} if (!LD_TABS.some(function(t) { return t[0] === LDTAB; })) LDTAB = ldTabFor(LDSEL) || 'blocks'; _ldTabSel = LDSEL; }
+  if (LDSEL !== _ldTabSel) { var tf = ldTabFor(LDSEL); if (tf) LDTAB = tf; _ldTabSel = LDSEL; }
+  var tabNote = function(k) {
+    if (k === 'pub') { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return n ? '<span class="ld-chk-n">' + n + '</span>' : ''; }
+    return '';
+  };
+  var tabBar = '<div class="ld-tabs" role="tablist">' + LD_TABS.map(function(t) {
+    return '<div class="tab' + (LDTAB === t[0] ? ' on' : '') + '" role="tab" tabindex="0" aria-selected="' + (LDTAB === t[0]) + '" data-ld-tab="' + t[0] + '">' + lucideSVG(t[2], 15, 'currentColor') + '<span class="tab-t">' + t[1] + '</span>' + tabNote(t[0]) + '</div>';
+  }).join('') + '</div>';
+  var tp = function(k) { return '<div class="ld-tp' + (LDTAB === k ? ' on' : '') + '" data-tp="' + k + '">'; };
   var on = P.layout === 'landing';
   var item = function(id, num, name, actions) {
     return '<div class="si' + (LDSEL === id ? ' on' : '') + '" data-ld-sel="' + id + '"><span class="in">' + num + '</span><span class="nm">' + name + '</span>' + (actions || '') + '</div>';
   };
-  var html = '<div class="ps"><div class="st">Website</div>'
+  var html = tabBar + tp('pages') + '<div class="ps"><div class="st">Website</div>'
     + '<div class="lr"><span class="ll">Use pages</span><button class="tg' + (on ? ' on' : '') + '" id="ld-on"></button></div>'
     + '<p style="font-size:11px;line-height:1.55;color:var(--ghost);margin:8px 0 0">' + (on ? 'The site opens on the home page below, with its other pages in the menu.' : 'Off: the site opens straight on the narrative. Turn on to build a website of pages around it.') + '</p>'
     + (TEXT_ONLY ? '' : '<div style="display:flex;gap:5px;margin-top:10px"><button class="btn btn-g btn-ic" id="ld-tpl-open" style="flex:1;font-size:11px;justify-content:center">' + lucideSVG('layout-grid', 11, 'currentColor') + 'Site templates</button><button class="btn btn-g btn-ic" id="ld-dup" style="flex:1;font-size:11px;justify-content:center">' + lucideSVG('copy', 11, 'currentColor') + 'Duplicate site</button></div>') + '</div>';
@@ -14029,7 +14061,7 @@ function renderLandingList() {
           + '<div class="ia"><button class="ib d" data-pg-a="del" data-i="' + i + '" title="Delete the post">' + lucideSVG('trash-2', 12, 'currentColor') + '</button></div></div>';
       }).join('')
     + '<button class="btn btn-g btn-ic" id="ld-post-add" style="width:100%;margin-top:6px;font-size:11px">' + lucideSVG('pen-line', 11, 'currentColor') + 'Write a post</button></div>';
-  html += '<div class="ps"><div class="st">Site</div>'
+  html += '</div>' + tp('site') + '<div class="ps">'
     + item('head', lucideSVG('panel-top', 12, 'currentColor'), 'Header and menu')
     + item('foot', lucideSVG('panel-bottom', 12, 'currentColor'), 'Footer')
     + item('announce', lucideSVG('megaphone', 12, 'currentColor'), 'Announcement bar' + ((L.announce || {}).on ? ' <span style="color:var(--ghost);font-size:10.5px">· on</span>' : ''))
@@ -14037,15 +14069,15 @@ function renderLandingList() {
     + (L.story !== false ? item('story', lucideSVG('map', 12, 'currentColor'), 'Map story') : '')
     + item('nf', lucideSVG('file-x', 12, 'currentColor'), 'Page not found')
     + item('links', lucideSVG('search', 12, 'currentColor'), 'Search and links')
-    + item('publish', lucideSVG('upload', 12, 'currentColor'), 'Publish' + (P.publish && P.publish.at ? ' <span style="color:var(--ghost);font-size:10.5px">· live' + (P.publish.snap && ldChanges().length ? ', changed' : '') + '</span>' : '') + (P.publish && P.publish.sched ? ' <span style="color:var(--ghost);font-size:10.5px">· scheduled</span>' : ''))
+    + (TEXT_ONLY ? '' : (function() { var n = LD_LABS.filter(function(x) { return ldLab(x[0]); }).length; return item('labs', lucideSVG('flask-conical', 12, 'currentColor'), 'Labs' + (n ? ' <span style="color:var(--ghost);font-size:10.5px">· ' + n + ' on</span>' : '')); })())
+    + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, at the end of the home page or of a page you choose under Map story, which also picks its scenes. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
+  html += '</div>' + tp('pub') + '<div class="ps">' + item('publish', lucideSVG('upload', 12, 'currentColor'), 'Publish' + (P.publish && P.publish.at ? ' <span style="color:var(--ghost);font-size:10.5px">· live' + (P.publish.snap && ldChanges().length ? ', changed' : '') + '</span>' : '') + (P.publish && P.publish.sched ? ' <span style="color:var(--ghost);font-size:10.5px">· scheduled</span>' : ''))
     + (P.publish && P.publish.at ? item('stats', lucideSVG('bar-chart-3', 12, 'currentColor'), 'Visitors') : '')
     + (P.publish && P.publish.preview ? item('comments', lucideSVG('message-square', 12, 'currentColor'), 'Client comments') : '')
     + item('history', lucideSVG('history', 12, 'currentColor'), 'History')
-    + (TEXT_ONLY ? '' : (function() { var n = LD_LABS.filter(function(x) { return ldLab(x[0]); }).length; return item('labs', lucideSVG('flask-conical', 12, 'currentColor'), 'Labs' + (n ? ' <span style="color:var(--ghost);font-size:10.5px">· ' + n + ' on</span>' : '')); })())
-    + (function() { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return item('check', lucideSVG('check-circle', 12, 'currentColor'), 'Site check' + (n ? ' <span class="ld-chk-n">' + n + '</span>' : '')); })()
-    + '<div class="lr" style="margin-top:6px"><span class="ll">Include the map story' + infoBtn('The narrative: scenes with the map, at the end of the home page or of a page you choose under Map story, which also picks its scenes. Turn off for a site of ordinary pages only (map blocks still work).') + '</span><button class="tg' + (L.story !== false ? ' on' : '') + '" id="ld-story"></button></div></div>';
+    + (function() { var n = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length; return item('check', lucideSVG('check-circle', 12, 'currentColor'), 'Site check' + (n ? ' <span class="ld-chk-n">' + n + '</span>' : '')); })() + '</div></div>';
   var pgEd = ldPage();
-  html += '<div class="ps"><div class="st">' + (pgEd ? h(pgEd.title || 'Page') : 'Home page') + '</div>'
+  html += tp('blocks') + '<div class="ps"><div class="st">' + (pgEd ? h(pgEd.title || 'Page') : 'Home page') + '</div>'
     + (pgEd ? item('page', lucideSVG('type', 12, 'currentColor'), 'Page title and introduction') : item('hero', lucideSVG('image', 12, 'currentColor'), 'Hero')) + '</div>';
   html += '<div class="ps"><div class="st">Blocks</div>';
   ldBlocks().forEach(function(b, i) {
@@ -14084,8 +14116,12 @@ function renderLandingList() {
       })()
     + '<button class="btn btn-g btn-ic" data-ld-add-lib="1" style="width:100%;margin-top:5px;font-size:11px;justify-content:center">' + lucideSVG('book-open', 11, 'currentColor') + 'From the library</button>';
   if (L.story !== false && (pgEd ? pgEd.id : null) === ldStoryPage()) html += '<div class="si' + (LDSEL === 'story' ? ' on' : '') + '" data-ld-sel="story" style="margin-top:10px"><span class="in">' + lucideSVG('map', 12, 'currentColor') + '</span><span class="nm">' + h(L.storyLabel || 'The proposals') + ' <span style="color:var(--ghost)">· the map story (' + ldStoryScenes().length + ' of ' + P.scenes.length + ' scenes)</span></span></div>';
-  html += '</div>';
+  html += '</div></div>';
   box.innerHTML = html;
+  box.querySelectorAll('[data-ld-tab]').forEach(function(t) {
+    var go = function() { LDTAB = t.dataset.ldTab; try { localStorage.setItem('allto:ldtab', LDTAB); } catch (e) {} renderLandingList(); var lp = el('lp'); if (lp) lp.scrollTop = 0; };
+    t.onclick = go; t.onkeydown = function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
   var tplO = el('ld-tpl-open'); if (tplO) tplO.onclick = function() { LDSEL = 'sitetpl'; renderLandingList(); renderLandingEditor(); };
   var dupB = el('ld-dup'); if (dupB) dupB.onclick = ldDuplicateSite;
   var tgl = el('ld-on');
