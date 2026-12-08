@@ -340,6 +340,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 #ld-stage.both #ld-frame-m{width:390px;height:100%;border:0;background:#fff;border-radius:18px;box-shadow:0 0 0 8px #0f0e0d,0 18px 48px rgba(40,52,80,.25);display:block}
 #ld-stage.both .ld-dev{top:10px;bottom:auto}
 .ld-ip summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:12px;list-style:none}.ld-ip-cur{display:inline-flex;width:18px;height:18px}
+.ld-bn-pre{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.ld-bn-pre .btn{display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:10.5px;padding:6px;height:auto}.ld-bn-mini{display:grid;grid-auto-rows:7px;gap:2px;height:auto}.ld-bn-mini i{background:var(--ghost);opacity:.45;border-radius:1.5px}.ld-bn-pre .btn:hover .ld-bn-mini i{background:var(--accent);opacity:.8}.ld-bn-map{display:grid;grid-auto-rows:30px;grid-auto-flow:dense;gap:3px;padding:6px;border:1px solid var(--border);border-radius:6px;background:rgba(127,127,127,.06)}.ld-bn-map button{border:0;border-radius:4px;font:600 11px/1 var(--mono,monospace);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);transition:box-shadow .12s,transform .12s}.ld-bn-map button:hover{transform:scale(.97)}.ld-bn-map button.on{box-shadow:inset 0 0 0 2.5px var(--ink),0 0 0 2px var(--bg)}.ld-bn-sw{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ld-bn-sw button[data-bn-col]{width:22px;height:22px;border-radius:50%;border:1px solid var(--border2);cursor:pointer;padding:0}.ld-bn-sw button[data-bn-col].on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}.ld-bn-sw input[type=color]{width:26px;height:26px;padding:0;border:1px solid var(--border2);border-radius:50%;overflow:hidden;cursor:pointer}.ld-bn-sw .btn{height:24px;padding:0 8px}.ld-dt-ed{border-top:1px dashed var(--border2);margin:4px 0 8px;padding-top:6px}.ld-dt-ed summary{font-size:11px;font-weight:600;cursor:pointer;padding:4px 0 8px}.ld-dt-ed[open] summary{color:var(--accent)}
 .ld-ip-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-height:180px;overflow:auto;border:1px solid var(--border);border-top:0;padding:5px;border-radius:0 0 5px 5px}.ld-ip-grid button{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:4px;color:inherit;cursor:pointer}.ld-ip-grid button:hover{background:rgba(127,127,127,.15)}.ld-ip-grid button.on{background:var(--accent);color:#fff}
 .ld-dev{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--border2);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}#ld-stage.phone .ld-dev{top:10px;bottom:auto}.ld-dev .btn:disabled{opacity:.4;cursor:default}.ld-dev .btn{font-size:11px;padding:5px 10px;background:var(--bg)}.ld-dev .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 </style>
@@ -645,6 +646,12 @@ var LUCIDE_PATHS = {
   'panel-bottom': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/>',
   'monitor': '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
   'smartphone': '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  'layout-dashboard': '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  'gallery-horizontal-end': '<path d="M2 7v10"/><path d="M6 5v14"/><rect width="12" height="18" x="10" y="3" rx="2"/>',
+  'separator-horizontal': '<line x1="3" x2="21" y1="12" y2="12"/><polyline points="8 8 12 4 16 8"/><polyline points="16 16 12 20 8 16"/>',
+  'list-ordered': '<path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
   'qr-code': '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
   'pen-tool': '<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>',
   'arrow-up-right': '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
@@ -9307,22 +9314,26 @@ var LD_TYPES = {
   embed:     { label: 'Embed',           icon: 'code' },
   artwork:   { label: 'Artwork (SVG or Lottie)', icon: 'pen-tool' },
   canvas:    { label: 'Canvas (free layout)', icon: 'move' },
-  marquee:   { label: 'Marquee (scrolling words)', icon: 'move-horizontal', lab: 'text' }
+  marquee:   { label: 'Marquee (scrolling words)', icon: 'move-horizontal', lab: 'text' },
+  carousel:  { label: 'Carousel', icon: 'gallery-horizontal-end', alias: 'cards' },
+  bento:     { label: 'Bento grid', icon: 'layout-dashboard' },
+  divider:   { label: 'Divider', icon: 'separator-horizontal' },
+  vtimeline: { label: 'Timeline down the page', icon: 'list-ordered', alias: 'timeline' }
 };
 // The Add a block picker: groups, and shorter names where the full one would wrap.
 var LD_PICK = [
   ['Words', ['text', 'quote', 'quotes', 'cta', 'buttons', 'faq', 'tabs', 'marquee']],
   ['Pictures and media', ['imageText', 'split', 'logoText', 'gallery', 'video', 'compare', 'logos', 'artwork', 'embed']],
-  ['Lists', ['facts', 'cards', 'timeline', 'documents', 'events', 'people', 'plans', 'posts']],
+  ['Lists', ['facts', 'cards', 'carousel', 'timeline', 'vtimeline', 'documents', 'events', 'people', 'plans', 'posts']],
   ['Map and forms', ['map', 'register', 'form']],
-  ['Layout', ['canvas']]
+  ['Layout', ['bento', 'divider', 'canvas']]
 ];
-var LD_PICK_NAME = { split: 'Split, full width', faq: 'Questions (FAQ)', register: 'Updates sign-up', artwork: 'SVG or Lottie', canvas: 'Canvas (free layout)', marquee: 'Marquee', plans: 'Services or prices' };
+var LD_PICK_NAME = { vtimeline: 'Timeline, vertical', bento: 'Bento grid', split: 'Split, full width', faq: 'Questions (FAQ)', register: 'Updates sign-up', artwork: 'SVG or Lottie', canvas: 'Canvas (free layout)', marquee: 'Marquee', plans: 'Services or prices' };
 var LD_FORM_KINDS = [['text', 'Short answer'], ['textarea', 'Long answer'], ['email', 'Email address'], ['tel', 'Phone number'], ['postcode', 'Postcode'], ['number', 'Number'], ['date', 'Date'], ['select', 'Drop-down'], ['radio', 'One of several choices'], ['checkboxes', 'Tick boxes']];
 var LD_ITEM_FIELDS = {
   facts:    [['value', 'Figure', 'e.g. 240'], ['label', 'Label', 'e.g. new homes']],
   cards:    [['title', 'Title', ''], ['body', 'Text', '']],
-  timeline: [['date', 'When', 'e.g. Spring 2026'], ['title', 'Stage', ''], ['body', 'Text', '']],
+  timeline: [['date', 'When', 'e.g. Spring 2026'], ['title', 'Stage', ''], ['body', 'Text', ''], ['status', 'This stage is', '', 'select', [['', 'Not marked'], ['done', 'Done'], ['now', 'Happening now'], ['next', 'Still to come']]]],
   faq:      [['title', 'Question', ''], ['body', 'Answer', '']],
   documents:[['title', 'Title', 'e.g. Site location plan'], ['link', 'Link to the file', 'https://…'], ['meta', 'Details', 'e.g. PDF, 2.4 MB']],
   events:   [['date', 'When', 'e.g. Thursday 12 March, 4pm to 7pm'], ['title', 'What', 'e.g. Drop-in exhibition'], ['place', 'Where', 'e.g. Flixton Village Hall'], ['start', 'Calendar start', 'YYYY-MM-DD HH:MM'], ['end', 'Calendar end', 'YYYY-MM-DD HH:MM']],
@@ -9336,9 +9347,10 @@ var LD_ITEM_FIELDS = {
   plans:    [['title', 'Name', 'e.g. Pre-application advice'], ['meta', 'Price or detail', 'e.g. From £950'], ['body', 'What’s included (one per line)', ''], ['button', 'Button', 'Optional, e.g. Get in touch'], ['link', 'Button goes to', 'https://… or /contact/'], ['featured', 'Highlight', '', 'select', [['', 'No'], ['yes', 'Yes: stands out']]]]
 };
 /** Item kinds whose items carry an image (uploaded with the same picker as card images). */
-var LD_ITEM_IMAGES = { gallery: 1, people: 1, quotes: 1, logos: 1 };
+var LD_ITEM_IMAGES = { gallery: 1, people: 1, quotes: 1, logos: 1, timeline: 1 };
 var LD_ITEM_NAMES = { facts: 'Figure', cards: 'Card', timeline: 'Stage', faq: 'Question', documents: 'Document', events: 'Event', people: 'Contact', gallery: 'Image', form: 'Question', tabs: 'Tab', quotes: 'Testimonial', logos: 'Logo', buttons: 'Button', plans: 'Option' };
 function ldNewBlock(type) {
+  if (LD_TYPES[type] && LD_TYPES[type].alias) return ldAliasBlock(type);
   var b = { id: 'lb' + Date.now() + Math.floor(Math.random() * 1000), type: type, nav: '', tone: 'paper', eyebrow: '', heading: '', body: '' };
   if (type === 'imageText') { b.image = ''; b.side = 'right'; }
   if (type === 'facts') { b.heading = 'At a glance'; b.items = [{ value: '240', label: 'new homes' }, { value: '30%', label: 'affordable' }, { value: '1.2 ha', label: 'of open space' }]; }
@@ -9376,6 +9388,8 @@ function ldNewBlock(type) {
   }
   if (type === 'marquee') { b.heading = ''; b.mq = 'Have your say\nPublic consultation\nDrop-in events this spring'; b.mqSpeed = 30; b.mqDir = 'l'; b.mqSize = 72; b.mqSep = '✦'; b.mqFont = 'head'; b.mqStyle = 'alt'; b.spaceTop = 48; b.spaceBottom = 48; }
   if (type === 'artwork') { b.heading = ''; b.art = ''; b.artW = 100; b.align = 'center'; b.play = 'view'; b.caption = ''; }
+  if (type === 'bento') ldBentoDefault(b);
+  if (type === 'divider') { b.dvStyle = 'line'; b.dvW = 2; b.dvLen = 'content'; b.spaceTop = 32; b.spaceBottom = 32; }
   if (type === 'compare') { b.heading = 'Before and after'; b.body = 'Drag the handle to compare the site today with the proposals.'; b.image = ''; b.image2 = ''; b.beforeLabel = 'Today'; b.afterLabel = 'Proposed'; b.cmpStart = 50; b.cmpRatio = '16/9'; }
   return b;
 }
@@ -10389,28 +10403,34 @@ function buildLanding(preview) {
   };
   var slugs = {};
   pages.forEach(function(pg) { slugs[ldPagePath(pg)] = pg.id; });
-  return { css: css + LD_MOTION_CSS + LD_CANVAS_CSS + LD_LABS_CSS + ldLabsDynCSS(), html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
+  return { css: css + LD_MOTION_CSS + LD_CANVAS_CSS + LD_LABS_CSS + LD_LAYOUT_CSS + ldLabsDynCSS(), html: html, foot: foot, js: '(' + js.toString() + ')(' + (preview ? 'true' : 'false') + ',' + JSON.stringify(story ? feedbackSceneIndexes() : []) + ',' + JSON.stringify(slugs).replace(/</g, '\\u003c') + ',' + (story ? 'true' : 'false') + ',' + JSON.stringify(preview && LDSEL === 'nf' ? '404' : preview && LDPAGE !== 'home' ? LDPAGE : null) + ',' + JSON.stringify(ldStoryPage()) + ');'
     + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');'
     + '(' + ldLabsRuntime.toString() + ')(' + JSON.stringify(ldLabsCfg(preview)).replace(/</g, '\\u003c') + ');'
-    + '(' + ldMotionRuntime.toString() + ')(' + JSON.stringify(ldMotionCfg(preview)).replace(/</g, '\\u003c') + ');' };
+    + '(' + ldMotionRuntime.toString() + ')(' + JSON.stringify(ldMotionCfg(preview)).replace(/</g, '\\u003c') + ');'
+    + '(' + ldLayoutRuntime.toString() + ')(' + (preview ? 'true' : 'false') + ');' };
 }
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
 // line icon), fan (overlapping playing cards), panel (image over a coloured panel, cut corners) and
 // photo (rounded image with a round button tucked in its corner, text and tags below).
-var LD_CARD_STYLES = [['simple', 'Simple'], ['plain', 'Icons with text (no boxes)'], ['icon', 'Icon cards'], ['fan', 'Playing cards (fanned)'], ['panel', 'Image and colour panel'], ['photo', 'Photo with round button']];
+var LD_CARD_STYLES = [['simple', 'Simple'], ['plain', 'Icons with text (no boxes)'], ['icon', 'Icon cards'], ['fan', 'Playing cards (fanned)'], ['panel', 'Image and colour panel'], ['photo', 'Photo with round button'], ['print', 'Posters (colour, slightly askew)'], ['overlay', 'Words over the picture'], ['numbered', 'Numbered'], ['outline', 'Outlined, filling on hover']];
 var LD_CARD_FIELDS = {
   simple: ['icon', 'title', 'body', 'link'],
   plain: ['icon', 'title', 'body', 'link'],
   icon: ['icon', 'title', 'meta', 'color', 'link'],
   fan: ['image', 'icon', 'title', 'color', 'link'],
   panel: ['image', 'title', 'color', 'link'],
-  photo: ['image', 'icon', 'title', 'body', 'meta', 'color', 'link']
+  photo: ['image', 'icon', 'title', 'body', 'meta', 'color', 'link'],
+  print: ['image', 'icon', 'meta', 'title', 'body', 'tag', 'color', 'link'],
+  overlay: ['image', 'meta', 'title', 'body', 'link'],
+  numbered: ['title', 'body', 'meta', 'link'],
+  outline: ['icon', 'meta', 'title', 'body', 'color', 'link']
 };
 var LD_CARD_PALETTES = {
   icon: ['#ffffff', 'accent', ''],
   fan: ['#f3501f', '#f6ead8', '#1d8fd8', '#2ee59d', '#1f1e1d'],
   panel: ['#c486c8', '#e6ad37', '#e8693f'],
-  photo: ['#f2c99b', '#a9cc9c', '#b7acd8']
+  photo: ['#f2c99b', '#a9cc9c', '#b7acd8'],
+  print: ['#5b8db8', '#f0441c', '#e07bcf', '#7c7a1e', '#f2b134']
 };
 /** Dark text on light colours, white on dark. */
 function ldInkFor(c) {
@@ -10430,9 +10450,11 @@ function ldCardsHTML(b, items, I) {
   var colourOf = function(x) { var c = x.it.color || pal[x.i % (pal.length || 1)] || ''; return c === 'accent' ? (P.accentColor || '#c0392b') : c; };
   // The outer element is the still hit area; only the card inside it moves on hover, so the card
   // never slides out from under the pointer (which is what made hover effects flicker).
+  var open = b.cardOpen === 'page';
   var wrap = function(x, cls, style, inner, outerStyle) {
-    var tag = x.it.link && !_LD_PREVIEW ? 'a' : 'div';
-    return '<' + tag + ' class="ld-cw ld-cw-' + st + '"' + (outerStyle ? ' style="' + outerStyle + '"' : '') + (tag === 'a' ? ' href="' + h(x.it.link) + '" target="_blank" rel="noopener"' : '') + '>'
+    var tag = !open && x.it.link && !_LD_PREVIEW ? 'a' : 'div';
+    return '<' + tag + ' class="ld-cw ld-cw-' + st + (open ? ' ld-dt-go' : '') + '"' + (outerStyle ? ' style="' + outerStyle + '"' : '') + (tag === 'a' ? ' href="' + h(x.it.link) + '" target="_blank" rel="noopener"' : '')
+      + (open ? ' role="button" tabindex="0" aria-haspopup="dialog" data-dt="' + x.i + '"' : '') + '>'
       + '<div class="' + cls + '"' + (style ? ' style="' + style + '"' : '') + '>' + inner + '</div></' + tag + '>';
   };
   var title = function(x, tagName) { return '<' + (tagName || 'h3') + I(x.i, 'title') + '>' + h(x.it.title) + '</' + (tagName || 'h3') + '>'; };
@@ -10466,11 +10488,622 @@ function ldCardsHTML(b, items, I) {
   else if (st === 'plain') html = items.map(function(x) {
     return wrap(x, 'ld-plain-card', '', (x.it.icon ? '<div class="ld-plain-ic">' + ldCardIcon(x.it.icon, 64) + '</div>' : '') + (x.it.title ? title(x) : '') + text(x));
   }).join('');
+  else if (st === 'print') html = items.map(function(x, k) {
+    var c = colourOf(x) || '#5b8db8', ink = ldInkFor(c) || '#141414', r = [-2, 1.4, -0.8, 1.8, -1.4, 0.8][k % 6];
+    return wrap(x, 'ld-pr-card', '--r:' + r + 'deg', '<div class="ld-pr-img" style="background:' + c + '">' + (x.it.image ? '<img src="' + h(x.it.image) + '" alt="' + h(x.it.alt || '') + '" loading="lazy"/>' : x.it.icon ? ldCardIcon(x.it.icon, 96, ink) : '') + '</div>'
+      + '<div class="ld-pr-h">' + (x.it.meta ? '<span class="ld-pr-m"' + I(x.i, 'meta') + '>' + h(x.it.meta) + '</span>' : '') + title(x) + '</div>' + text(x)
+      + (x.it.tag ? '<span class="ld-pill" style="background:' + c + ';color:' + ink + '"' + I(x.i, 'tag') + '>' + h(x.it.tag) + '</span>' : ''));
+  }).join('');
+  else if (st === 'overlay') html = items.map(function(x) {
+    return wrap(x, 'ld-ov-card', '', (x.it.image ? '<img src="' + h(x.it.image) + '" alt="' + h(x.it.alt || '') + '" loading="lazy"/>' : '<div class="ld-ph"></div>') + '<div class="ld-ov-t">' + meta(x) + title(x) + text(x) + '</div>');
+  }).join('');
+  else if (st === 'numbered') html = items.map(function(x, k) {
+    return wrap(x, 'ld-nb-card', '', '<div class="ld-nb-n">' + ldPad2(k + 1) + '</div>' + title(x) + text(x) + meta(x));
+  }).join('');
+  else if (st === 'outline') html = items.map(function(x) {
+    var c = colourOf(x);
+    return wrap(x, 'ld-ol-card', c ? '--cc:' + c + ';--ci:' + (ldInkFor(c) || '#141414') : '', (x.it.icon ? '<div class="ld-ol-ic">' + ldCardIcon(x.it.icon, 30) + '</div>' : '') + meta(x) + title(x) + text(x) + (x.it.link || open ? '<span class="ld-ol-go" aria-hidden="true">' + ldCardIcon('arrow-up-right', 18) + '</span>' : ''));
+  }).join('');
   else html = items.map(function(x) {
     return wrap(x, 'ld-card', '', (x.it.icon ? '<div class="ld-card-ic">' + ldCardIcon(x.it.icon, 30) + '</div>' : '') + title(x) + text(x));
   }).join('');
-  return '<div class="ld-cards s-' + st + '">' + html + '</div>';
+  var o = ldCardsOpts(b), grid = '<div class="ld-cards s-' + st + o.cls + '"' + (o.st ? ' style="' + o.st + '"' : '') + '>' + html + '</div>';
+  return (b.cardsLay === 'carousel' ? ldCarouselHTML(b, grid, items) : grid) + (open ? ldDetailHTML(b, items, colourOf) : '');
 }
+// ===== Layouts: card set-ups, carousels, cards that open into a page, bento grids, dividers, vertical timelines =====
+/** Classes and inline settings shared by every card style: columns, gap, rounding, shadow, hover, picture shape, alignment. */
+function ldCardsOpts(b) {
+  var cls = '', st = '';
+  if (+b.cCols && b.cardsLay !== 'carousel') cls += ' cols-' + Math.max(1, Math.min(6, +b.cCols));
+  if (b.cHover) cls += ' h-' + b.cHover;
+  if (b.cShadow) cls += ' sh-' + b.cShadow;
+  if (b.cAlign === 'center') cls += ' al-c';
+  if (b.cRatio) cls += ' r-' + b.cRatio;
+  if (b.cGap != null && b.cGap !== '') st += '--cgap:' + (+b.cGap) + 'px;';
+  if (b.cRad != null && b.cRad !== '') st += '--crad:' + (+b.cRad) + 'px;';
+  if (b.cardsLay === 'carousel') { cls += ' car'; st += '--cw:' + Math.max(180, Math.min(600, +b.carW || 300)) + 'px;'; }
+  return { cls: cls, st: st };
+}
+function ldPad2(n) { return (n < 10 ? '0' : '') + n; }
+function ldLines(t) { return String(t || '').split('\n').map(function(l) { return l.trim(); }).filter(Boolean); }
+/** The carousel around a row of cards: arrows, and dots, a progress bar or a scale of the cards' small labels. */
+function ldCarouselHTML(b, grid, items) {
+  var nav = b.carNav || 'dots', pin = b.carMove === 'pin', n = items.length;
+  var navH = nav === 'dots' ? '<div class="ld-car-dots">' + items.map(function(x, k) { return '<button type="button" aria-label="Go to ' + (k + 1) + ' of ' + n + '"></button>'; }).join('') + '</div>'
+    : nav === 'bar' ? '<div class="ld-car-bar" aria-hidden="true"><i></i></div>'
+    : nav === 'scale' ? '<div class="ld-car-sc"><i class="ld-car-sc-dot" aria-hidden="true"></i>' + items.map(function(x, k) {
+        return '<button type="button" style="left:' + (n > 1 ? (k / (n - 1) * 100).toFixed(3) : 0) + '%" aria-label="Go to ' + h(x.it.title || String(k + 1)) + '"><span>' + h(x.it.meta || ldPad2(k + 1)) + '</span></button>'; }).join('') + '</div>'
+    : '<div></div>';
+  var arrows = b.carArrows === 'off' ? '' : '<div class="ld-car-ar"><button type="button" class="ld-car-p" aria-label="Previous">' + ldCardIcon('chevron-left', 20) + '</button><button type="button" class="ld-car-n" aria-label="Next">' + ldCardIcon('chevron-right', 20) + '</button></div>';
+  return '<div class="ld-car' + (b.carBleed === 'off' ? '' : ' bleed') + (pin ? ' pin' : '') + '" data-auto="' + (pin ? 0 : +b.carAuto || 0) + '" role="region" aria-roledescription="carousel" aria-label="' + h(b.heading || 'Carousel') + '">'
+    + (pin ? '<div class="ld-car-hint" aria-hidden="true">' + h(b.carHint || 'Scroll to move along') + ' <span>⟶</span></div>' : '')
+    + grid + (nav === 'none' && !arrows ? '' : '<div class="ld-car-ctl">' + navH + arrows + '</div>') + '</div>';
+}
+/** Each card's (or tile's) full page, hidden until it's opened; the page runtime moves it into the overlay. */
+function ldDetailHTML(b, list, colourOf) {
+  if (!list.length) return '';
+  return '<div class="ld-dts" hidden>' + list.map(function(x, k) {
+    var it = x.it, c = colourOf(x) || b.dtColor || '#f3ede2', ink = ldInkFor(c) || '#141414';
+    var steps = ldLines(it.steps), stats = ldLines(it.stats).map(function(l) { return l.split('|').map(function(s) { return s.trim(); }); });
+    var nx = list[(k + 1) % list.length], lk = it.link ? ldLinkHref(it.link) : null;
+    var mline = [it.meta, it.tag].filter(Boolean).map(h).join('<i>·</i>');
+    return '<div class="ld-dt" data-dt="' + x.i + '" data-c="' + h(c) + '" data-ink="' + ink + '" data-t="' + h(it.title || it.value || '') + '">'
+      + '<div class="ld-dt-top"><button type="button" class="ld-dt-back" data-dt-x="1">' + ldCardIcon('arrow-left', 15) + h(b.dtBack || 'Back') + '</button><button type="button" class="ld-dt-x" data-dt-x="1" aria-label="Close">' + ldCardIcon('x', 18) + '</button></div>'
+      + '<div class="ld-dt-in"><div class="ld-dt-n" aria-hidden="true">' + ldPad2(k + 1) + '</div>'
+      + '<div class="ld-dt-art">' + (it.image ? '<img src="' + h(it.image) + '" alt="' + h(it.alt || '') + '"/>' : it.icon ? ldCardIcon(it.icon, 180, ink) : '') + '</div>'
+      + '<div class="ld-dt-txt">' + (mline ? '<div class="ld-dt-m">' + mline + '</div>' : '') + '<h2>' + h(it.title || it.value || '') + '</h2>'
+      + (it.lead || it.body ? '<div class="ld-dt-lead">' + ldFmt(it.lead || it.body) + '</div>' : '')
+      + (steps.length ? '<ol class="ld-dt-steps">' + steps.map(function(s, j) { return '<li><span>' + ldPad2(j + 1) + '</span><p>' + h(s) + '</p></li>'; }).join('') + '</ol>' : '')
+      + (stats.length ? '<div class="ld-dt-stats">' + stats.map(function(s) { return '<div><b>' + h(s[0]) + '</b>' + (s[1] ? '<small>' + h(s[1]) + '</small>' : '') + '</div>'; }).join('') + '</div>' : '')
+      + (lk ? '<a class="ld-dt-link" href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(it.button || 'Find out more') + ' ' + ldCardIcon('arrow-up-right', 15) + '</a>' : '')
+      + '</div></div>'
+      + (list.length > 1 ? '<div class="ld-dt-foot"><span>' + ldPad2(k + 1) + ' / ' + ldPad2(list.length) + '</span><button type="button" class="ld-dt-next" data-dt-next="' + nx.i + '">Next: ' + h(nx.it.title || nx.it.value || '') + ' <span>⟶</span></button></div>' : '')
+      + '</div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- Bento grid ---------- */
+var LD_BN_PAL = ['#3f7f4a', '#e3c55f', '#f26b2a', '#c79a63', '#f7efdd', '#d9a6f5', '#1f1e1d', '#5b8db8'];
+var LD_BN_KINDS = [['text', 'Words'], ['figure', 'A big figure'], ['chart', 'A figure with a chart'], ['image', 'A picture']];
+var LD_BN_PRESETS = [
+  ['showcase', 'Showcase', 4, 170, [[2, 2, 'image'], [1, 2, 'text'], [1, 2, 'chart'], [1, 1, 'figure'], [2, 1, 'chart'], [1, 1, 'figure']]],
+  ['mosaic', 'Mosaic', 4, 190, [[2, 2, 'image'], [1, 1, 'figure'], [1, 1, 'text'], [1, 1, 'text'], [1, 1, 'figure']]],
+  ['magazine', 'Magazine', 3, 220, [[1, 2, 'image'], [2, 1, 'text'], [1, 1, 'figure'], [1, 1, 'chart']]],
+  ['stats', 'Row of figures', 4, 200, [[1, 1, 'figure'], [1, 1, 'figure'], [1, 1, 'figure'], [1, 1, 'figure']]],
+  ['feature', 'Feature and list', 3, 160, [[2, 3, 'image'], [1, 1, 'text'], [1, 1, 'figure'], [1, 1, 'text']]]
+];
+/** A sample tile of a kind, for new grids and the Add buttons. */
+function ldBnTile(kind, k) {
+  var c = LD_BN_PAL[k % LD_BN_PAL.length];
+  if (kind === 'image') return { kind: 'image', w: 2, h: 2, title: 'Riverside', color: '#7a8a7c', image: '' };
+  if (kind === 'figure') return { kind: 'figure', w: 1, h: 1, meta: 'New homes', value: '240', body: 'Family houses and apartments', color: c, icon: 'home' };
+  if (kind === 'chart') return { kind: 'chart', w: 1, h: 2, meta: 'Affordable homes', value: '30%', body: 'Of all the new homes', color: c, chart: 'pie', vals: '30', color2: '#f5d63d' };
+  return { kind: 'text', w: 1, h: 2, meta: 'The vision', title: 'A neighbourhood shaped by the people who live here', body: 'Tell us what matters to you.', color: '#f7efdd' };
+}
+function ldBentoDefault(b) {
+  b.heading = ''; b.bnCols = 4; b.bnRow = 170; b.bnGap = 0; b.bnRad = 0; b.bnWide = 'content';
+  b.items = [
+    { kind: 'image', w: 2, h: 2, title: 'Riverside', color: '#7a8a7c', image: '' },
+    { kind: 'text', w: 1, h: 2, meta: 'The vision', title: 'Homes for the next generation', body: 'A new neighbourhood shaped by the people who live here.', color: '#f7efdd' },
+    { kind: 'chart', w: 1, h: 2, meta: 'Affordable homes', value: '30%', body: 'Of all the new homes', color: '#c79a63', chart: 'pie', vals: '30', color2: '#f5d63d' },
+    { kind: 'figure', w: 1, h: 1, meta: 'New homes', value: '240', body: 'Houses and apartments', color: '#3f7f4a', icon: 'home', go: 'link', link: '' },
+    { kind: 'chart', w: 2, h: 1, meta: 'Open space', value: '1.2 ha', body: '', color: '#e3c55f', chart: 'peaks', vals: '0.8, 0.4', labels: 'Park, Play', color2: '#3f7f4a' },
+    { kind: 'figure', w: 1, h: 1, meta: 'Trees to plant', value: '400', body: 'See the landscape plan', color: '#f26b2a', icon: 'trees' }
+  ];
+  return b;
+}
+/** A small chart for a tile: a pie slice, overlapping peaks or bars, drawn from the tile's numbers. */
+function ldBnChart(it, ink) {
+  var vals = String(it.vals || '').split(/[,;]+/).map(function(v) { return parseFloat(v); }).filter(function(v) { return isFinite(v); });
+  var labels = String(it.labels || '').split(',').map(function(s) { return s.trim(); });
+  var c2 = /^#[0-9a-f]{6}$/i.test(it.color2 || '') ? it.color2 : '#f5d63d', soft = ink === '#ffffff' ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.12)';
+  if (!vals.length) return '';
+  if (it.chart === 'pie') {
+    var p = Math.max(0, Math.min(100, vals[0])) / 100, a = p * Math.PI * 2, x = 50 + 46 * Math.sin(a), y = 50 - 46 * Math.cos(a);
+    var slice = p >= 0.999 ? '<circle cx="50" cy="50" r="46" fill="' + c2 + '"/>' : p <= 0 ? '' : '<path d="M50 50L50 4A46 46 0 ' + (p > 0.5 ? 1 : 0) + ' 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + 'Z" fill="' + c2 + '"/>';
+    var lx = 50 + 28 * Math.sin(a / 2), ly = 50 - 28 * Math.cos(a / 2);
+    return '<svg class="ld-bt-ch pie" viewBox="0 0 100 100" role="img" aria-label="' + h(vals[0] + '%') + '"><circle cx="50" cy="50" r="46" fill="' + soft + '"/>' + slice
+      + (labels[0] ? '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="7" fill="' + (ldInkFor(c2) || '#141414') + '">' + h(labels[0]) + '</text>' : '') + '</svg>';
+  }
+  var mx = Math.max.apply(null, vals.map(Math.abs)) || 1, n = vals.length, cols = [c2, '#d9a6f5', '#5b8db8', '#f26b2a', '#ffffff'];
+  if (it.chart === 'bars') {
+    var bw = 200 / n;
+    return '<svg class="ld-bt-ch bars" viewBox="0 0 200 100" preserveAspectRatio="xMidYMax meet" role="img" aria-label="' + h(vals.join(', ')) + '">' + vals.map(function(v, i) {
+      var hh = Math.max(2, Math.abs(v) / mx * 82);
+      return '<rect x="' + (i * bw + bw * 0.14).toFixed(1) + '" y="' + (100 - hh).toFixed(1) + '" width="' + (bw * 0.72).toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="' + cols[i % cols.length] + '"/>'
+        + (labels[i] ? '<text x="' + (i * bw + bw / 2).toFixed(1) + '" y="' + (96 - hh).toFixed(1) + '" text-anchor="middle" font-size="9" fill="currentColor" opacity=".75">' + h(labels[i]) + '</text>' : '');
+    }).join('') + '</svg>';
+  }
+  // Peaks: stepped mountains, tallest first, each labelled with its number.
+  var step = 200 / (n + 1);
+  return '<svg class="ld-bt-ch peaks" viewBox="0 0 200 100" preserveAspectRatio="xMidYMax meet" role="img" aria-label="' + h(vals.join(', ')) + '">' + vals.map(function(v, i) {
+    var hh = Math.max(8, Math.abs(v) / mx * 92), cx = step * (i + 1), half = step * 0.95;
+    var d = i === 0 ? 'M' + (cx - half - 10).toFixed(1) + ' 100L' + (cx - half * 0.45).toFixed(1) + ' ' + (100 - hh * 0.55).toFixed(1) + 'L' + (cx - half * 0.2).toFixed(1) + ' ' + (100 - hh * 0.55).toFixed(1) + 'L' + cx.toFixed(1) + ' ' + (100 - hh).toFixed(1) + 'L' + (cx + half).toFixed(1) + ' 100Z'
+      : 'M' + (cx - half).toFixed(1) + ' 100L' + cx.toFixed(1) + ' ' + (100 - hh).toFixed(1) + 'L' + (cx + half).toFixed(1) + ' 100Z';
+    return '<path d="' + d + '" fill="' + cols[i % cols.length] + '"/><text x="' + cx.toFixed(1) + '" y="88" text-anchor="middle" font-size="8.5" fill="' + (ldInkFor(cols[i % cols.length]) || '#141414') + '" opacity=".7">' + h(labels[i] || String(vals[i])) + '</text>';
+  }).join('') + '</svg>';
+}
+function ldBentoHTML(b, I) {
+  var cols = Math.max(2, Math.min(6, +b.bnCols || 4)), rowH = Math.max(60, Math.min(480, +b.bnRow || 170)), gap = Math.max(0, Math.min(48, b.bnGap != null ? +b.bnGap : 0)), rad = Math.max(0, Math.min(48, +b.bnRad || 0));
+  var all = (b.items || []).map(function(it, i) { return { it: it, i: i }; });
+  var colourOf = function(x) { var c = x.it.color || ''; return c === 'accent' ? (P.accentColor || '#c0392b') : /^#[0-9a-f]{6}$/i.test(c) ? c : ''; };
+  var arrow = ldCardIcon('arrow-up-right', 18);
+  var tiles = all.map(function(x) {
+    var it = x.it, w = Math.max(1, Math.min(cols, +it.w || 1)), hh = Math.max(1, Math.min(4, +it.h || 1)), kind = it.kind || 'text', c = colourOf(x), ink = ldInkFor(c);
+    var go = it.go === 'page' ? 'page' : it.go === 'link' && it.link ? 'link' : '', lk = go === 'link' ? ldLinkHref(it.link) : null, tag = lk && !_LD_PREVIEW ? 'a' : 'div';
+    var m = it.meta ? '<div class="ld-bt-m"' + I(x.i, 'meta') + '>' + h(it.meta) + '</div>' : '';
+    var ic = it.icon && kind !== 'image' ? '<span class="ld-bt-ic">' + ldCardIcon(it.icon, 26) + '</span>' : '';
+    var inner = '';
+    if (kind === 'image') inner = (it.image ? '<img class="ld-bt-bg" src="' + h(it.image) + '" alt="' + h(it.alt || '') + '" loading="lazy"/>' : '')
+      + (it.title || it.meta ? '<div class="ld-bt-ov">' + m + (it.title ? '<h3 class="ld-bt-t"' + I(x.i, 'title') + '>' + h(it.title) + '</h3>' : '') + '</div>' : '');
+    else if (kind === 'figure' || kind === 'chart') inner = '<div class="ld-bt-head">' + m + ic + '</div><b class="ld-bt-v"' + I(x.i, 'value') + '>' + h(it.value || '') + '</b>'
+      + (kind === 'chart' ? ldBnChart(it, ink || '#141414') : '')
+      + (it.body ? '<div class="ld-bt-f"><span' + I(x.i, 'body') + '>' + h(it.body) + '</span>' + (go ? '<i class="ld-bt-go">' + arrow + '</i>' : '') + '</div>' : go ? '<div class="ld-bt-f"><span></span><i class="ld-bt-go">' + arrow + '</i></div>' : '');
+    else inner = '<div class="ld-bt-head">' + m + ic + '</div>' + (it.title ? '<h3 class="ld-bt-t"' + I(x.i, 'title') + '>' + h(it.title) + '</h3>' : '')
+      + (it.body || it.image ? '<div class="ld-bt-foot">' + (it.image ? '<img src="' + h(it.image) + '" alt="' + h(it.alt || '') + '" loading="lazy"/>' : '') + (it.body ? '<div' + I(x.i, 'body', 1) + '>' + ldFmt(it.body) + '</div>' : '') + (go ? '<i class="ld-bt-go">' + arrow + '</i>' : '') + '</div>' : go ? '<i class="ld-bt-go solo">' + arrow + '</i>' : '');
+    return '<' + tag + ' class="ld-bt k-' + kind + ' bw-' + w + ' bh-' + hh + (c ? '' : ' no-c') + (go ? ' go' : '') + (go === 'page' ? ' ld-dt-go' : '') + '"'
+      + (c ? ' style="background:' + c + ';color:' + ink + '"' : '') + (tag === 'a' ? ' href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') : '')
+      + (go === 'page' ? ' role="button" tabindex="0" aria-haspopup="dialog" data-dt="' + x.i + '"' : '') + ' data-bt="' + x.i + '">' + inner + '</' + tag + '>';
+  }).join('');
+  var grid = '<div class="ld-bn" style="--bnc:' + cols + ';--bnr:' + rowH + 'px;--bng:' + gap + 'px;--bnrad:' + rad + 'px">' + (tiles || (_LD_PREVIEW ? '<div class="ld-it-ph" style="grid-column:1/-1">Add tiles on the right</div>' : '')) + '</div>';
+  return grid + ldDetailHTML(b, all.filter(function(x) { return x.it.go === 'page'; }), colourOf);
+}
+
+/* ---------- Dividers ---------- */
+var LD_DV_STYLES = [['line', 'Line'], ['dashed', 'Dashed line'], ['dotted', 'Dotted line'], ['double', 'Double line'], ['fade', 'Line that fades at the ends'], ['wave', 'Wavy line'], ['zigzag', 'Zigzag line'], ['dots', 'Row of dots'], ['ornament', 'Line with a symbol in the middle'], ['label', 'Line with a word in the middle'],
+  ['edge-wave', 'Section edge: wave'], ['edge-curve', 'Section edge: curve'], ['edge-slant', 'Section edge: slant'], ['edge-zig', 'Section edge: zigzag'], ['edge-hills', 'Section edge: hills']];
+function ldDividerHTML(b) {
+  var s = b.dvStyle || 'line', w = Math.max(1, Math.min(16, +b.dvW || 2));
+  var col = b.dvCol === 'accent' ? 'var(--accent)' : b.dvCol === 'custom' && /^#[0-9a-f]{6}$/i.test(b.dvHex || '') ? b.dvHex : 'currentColor';
+  if (/^edge-/.test(s)) {
+    var fill = /^#[0-9a-f]{6}$/i.test(b.dvFill || '') ? b.dvFill : '#ffffff', hgt = Math.max(16, Math.min(260, +b.dvH || 90)), d = '';
+    if (s === 'edge-wave') d = 'M0 55C150 95 300 95 450 60S750 5 900 35 1100 80 1200 50V100H0Z';
+    else if (s === 'edge-curve') d = 'M0 0Q600 190 1200 0V100H0Z';
+    else if (s === 'edge-slant') d = 'M0 100L1200 0V100Z';
+    else if (s === 'edge-hills') d = 'M0 70Q100 20 200 60T400 50T600 65T800 40T1000 60T1200 45V100H0Z';
+    else { d = 'M0 100'; for (var z = 0; z <= 24; z++) d += 'L' + (z * 50) + ' ' + (z % 2 ? 100 : 30); d += 'V100Z'; }
+    return '<div class="ld-dv-edge' + (b.dvFlip ? ' flip' : '') + (b.dvMirror ? ' mir' : '') + '" style="height:' + hgt + 'px"><svg viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="' + d + '" fill="' + fill + '"/></svg></div>';
+  }
+  var len = { full: '100%', content: '100%', half: '50%', third: '33%', short: '120px' }[b.dvLen || 'content'] || '100%', inner = '';
+  if (/^(line|dashed|dotted|double)$/.test(s)) inner = '<hr class="ld-dv-l" style="border-top:' + (s === 'double' ? Math.max(3, w * 3) : w) + 'px ' + (s === 'line' ? 'solid' : s) + ' ' + col + '"/>';
+  else if (s === 'fade') inner = '<hr class="ld-dv-l" style="border:0;height:' + w + 'px;background:linear-gradient(90deg,transparent,' + col + ' 30%,' + col + ' 70%,transparent)"/>';
+  else if (s === 'dots') inner = '<div class="ld-dv-dots" role="separator" style="height:' + (w * 3 + 4) + 'px;background:radial-gradient(circle,' + col + ' ' + (w * 0.9).toFixed(1) + 'px,transparent ' + (w * 0.9 + 0.6).toFixed(1) + 'px) 0 50%/' + (w * 6) + 'px 100% repeat-x"></div>';
+  else if (s === 'wave' || s === 'zigzag') {
+    var pw = 10 + w * 7, ph = 6 + w * 3, mid = ph / 2, pid = 'dvp-' + String(b.id).replace(/[^a-z0-9]/gi, '');
+    var path = s === 'wave' ? 'M0 ' + mid + ' Q' + (pw / 4) + ' ' + (mid - ph / 2 + w / 2) + ' ' + (pw / 2) + ' ' + mid + ' T' + pw + ' ' + mid : 'M0 ' + (ph - w / 2) + ' L' + (pw / 2) + ' ' + (w / 2) + ' L' + pw + ' ' + (ph - w / 2);
+    inner = '<svg class="ld-dv-svg" role="separator" width="100%" height="' + ph + '" style="color:' + col + '"><defs><pattern id="' + pid + '" width="' + pw + '" height="' + ph + '" patternUnits="userSpaceOnUse"><path d="' + path + '" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round"/></pattern></defs><rect width="100%" height="100%" fill="url(#' + pid + ')"/></svg>';
+  }
+  else {
+    var mid2 = s === 'label' ? '<span class="ld-dv-w"' + ldEd('block|' + b.id + '|dvText') + '>' + h(b.dvText || 'Phase two') + '</span>' : '<span class="ld-dv-o">' + (b.dvSym && LUCIDE_PATHS[b.dvSym] ? ldCardIcon(b.dvSym, 18 + w * 2) : h(b.dvSym || '✦')) + '</span>';
+    inner = '<div class="ld-dv-orn" role="separator" style="--dvc:' + col + ';--dvw:' + w + 'px"><i></i>' + mid2 + '<i></i></div>';
+  }
+  return '<div class="' + (b.dvLen === 'full' ? 'ld-dv-full' : 'ld-in') + '"><div class="ld-dv al-' + (b.dvAlign || 'c') + '" style="width:' + len + '">' + inner + '</div></div>';
+}
+
+/* ---------- Timelines down the page ---------- */
+var LD_TL_STYLES = [['across', 'Across the page'], ['rail', 'Down the page, line on the left'], ['centre', 'Down the page, alternating sides'], ['steps', 'Numbered steps'], ['cards', 'Cards on a line, alternating']];
+function ldVTimelineHTML(b, items, I) {
+  var s = b.tlStyle, mk = b.tlMarker || (s === 'steps' ? 'num' : 'dot');
+  return '<ol class="ld-vt v-' + s + ' m-' + mk + (b.tlProgress === 'scroll' ? ' prog' : '') + (b.tlLine === 'dashed' ? ' dash' : '') + '">' + items.map(function(x, k) {
+    var it = x.it, stt = /^(done|now|next)$/.test(it.status || '') ? it.status : '';
+    return '<li class="' + (stt ? 'st-' + stt : '') + (k % 2 ? ' alt' : '') + '"><span class="ld-vt-m" aria-hidden="true">' + (mk === 'num' ? ldPad2(k + 1) : mk === 'icon' && it.icon ? ldCardIcon(it.icon, 16) : '') + '</span>'
+      + '<div class="ld-vt-d">' + (it.date ? '<small' + I(x.i, 'date') + '>' + h(it.date) + '</small>' : '') + (stt === 'now' ? '<span class="ld-vt-now">' + h(b.tlNow || 'We are here') + '</span>' : '') + '</div>'
+      + '<div class="ld-vt-c">' + (it.image ? '<img src="' + h(it.image) + '" alt="" loading="lazy"/>' : '') + (it.title ? '<h3' + I(x.i, 'title') + '>' + h(it.title) + '</h3>' : '') + (it.body ? '<div class="ld-vt-b"' + I(x.i, 'body', 1) + '>' + ldFmt(it.body) + '</div>' : '') + '</div></li>';
+  }).join('') + '</ol>';
+}
+
+/* ---------- New blocks from the picker that are set-ups of existing ones ---------- */
+function ldAliasBlock(type) {
+  if (type === 'carousel') {
+    var c = ldNewBlock('cards');
+    c.eyebrow = 'The proposals'; c.heading = 'Five things that will change'; c.cardStyle = 'print'; c.cardsLay = 'carousel'; c.carNav = 'scale'; c.cardOpen = 'page'; c.dtBack = 'Back to the proposals'; c.carW = 300;
+    c.items = [
+      { meta: 'Phase 1', title: 'New homes', body: '240 homes, from family houses to apartments.', tag: 'Living', icon: 'home', lead: 'A mix of homes for families, first-time buyers and people looking to downsize.', steps: 'Family houses with gardens\nApartments around a new square\nHomes for older people near the shops', stats: '240 | new homes\n30% | affordable\n2027 | first homes' },
+      { meta: 'Phase 1', title: 'A new park', body: 'Open space at the heart of the site, for everyone.', tag: 'Green', icon: 'trees', lead: 'A park that links the river to the village, with play, paths and places to sit.', steps: 'A riverside walk\nA play area for younger children\nWildflower meadows', stats: '1.2 ha | of parkland\n400 | new trees' },
+      { meta: 'Phase 2', title: 'Getting around', body: 'Safer routes for walking and cycling.', tag: 'Travel', icon: 'bike', lead: 'Streets designed for people first, with quiet routes to the station and school.', steps: 'A cycle path to the station\nA safer crossing on the high street', stats: '2 km | of new paths\n8 min | walk to the station' },
+      { meta: 'Phase 2', title: 'Shops and cafés', body: 'Small shops around a new square.', tag: 'Local', icon: 'building-2', lead: 'Ground-floor spaces for local businesses, facing a new square.', steps: 'A corner café\nSpace for a local shop', stats: '6 | small shops' },
+      { meta: 'Phase 3', title: 'The school', body: 'More places at the village school.', tag: 'Learning', icon: 'school', lead: 'Money towards more places at the village school, agreed with the council.', steps: 'Two new classrooms\nA new entrance away from the main road', stats: '60 | more places' }
+    ];
+    return c;
+  }
+  if (type === 'vtimeline') {
+    var t = ldNewBlock('timeline');
+    t.heading = 'What happens when'; t.tlStyle = 'centre'; t.tlProgress = 'scroll';
+    t.items = [{ date: 'Spring 2026', title: 'First ideas', body: 'We shared early ideas and asked what matters to you.', status: 'done' },
+      { date: 'Now', title: 'Consultation', body: 'Tell us what you think of the proposals.', status: 'now' },
+      { date: 'Later this year', title: 'Planning application', body: 'We’ll submit the application with a report on what you told us.', status: 'next' },
+      { date: 'Next year', title: 'Decision', body: 'The council decides whether to grant permission.', status: 'next' }];
+    return t;
+  }
+  return ldNewBlock('text');
+}
+
+/* ---------- Editor panels ---------- */
+var _ldBnSel = {};
+function ldLayoutPanelHTML(b) {
+  var out = '';
+  if (b.type === 'cards') {
+    var car = b.cardsLay === 'carousel', open = b.cardOpen === 'page';
+    out += '</div><div class="rs"><div class="st">Layout' + infoBtn('How the cards sit: a grid, or a carousel that moves sideways. A carousel can follow the page as it scrolls (it pins in place and the cards move across), or be swiped and dragged.') + '</div>'
+      + ldSelect('Lay out as', 'block', 'cardsLay', b.cardsLay || 'grid', [['grid', 'A grid'], ['carousel', 'A carousel (moves sideways)']], true)
+      + (car ? ldRange('Card width', 'carW', +b.carW || 300, 180, 600, 10, 'px')
+          + ldSelect('Moves with', 'block', 'carMove', b.carMove || 'swipe', [['swipe', 'Swiping, dragging and the arrows'], ['pin', 'Scrolling down the page (pins in place)']], true)
+          + (b.carMove === 'pin' ? ldField('Hint above the cards', 'block', 'carHint', b.carHint, 'Scroll to move along') : '')
+          + ldSelect('Shows where you are with', 'block', 'carNav', b.carNav || 'dots', [['dots', 'Dots'], ['bar', 'A progress bar'], ['scale', 'A scale of the cards’ small labels'], ['none', 'Nothing']])
+          + ldSelect('Arrows', 'block', 'carArrows', b.carArrows || 'on', [['on', 'Show'], ['off', 'Hide']])
+          + ldSelect('Cards run to the screen edge', 'block', 'carBleed', b.carBleed || 'on', [['on', 'Yes'], ['off', 'No, they stay in the column']])
+          + (b.carMove === 'pin' ? '' : ldSelect('Moves on by itself', 'block', 'carAuto', String(+b.carAuto || 0), [['0', 'No'], ['4', 'Every 4 seconds'], ['6', 'Every 6 seconds'], ['9', 'Every 9 seconds']]))
+        : ldSelect('Columns', 'block', 'cCols', String(+b.cCols || ''), [['', 'As many as fit'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]))
+      + ldRange('Space between cards', 'cGap', b.cGap != null && b.cGap !== '' ? +b.cGap : 20, 0, 64, 2, 'px')
+      + ldRange('Corner rounding', 'cRad', b.cRad != null && b.cRad !== '' ? +b.cRad : (b.cardStyle === 'print' || b.cardStyle === 'numbered' || b.cardStyle === 'outline' ? 0 : 6), 0, 40, 1, 'px')
+      + ldSelect('Shadow', 'block', 'cShadow', b.cShadow || '', [['', 'None'], ['soft', 'Soft'], ['strong', 'Strong']])
+      + ldSelect('On hover', 'block', 'cHover', b.cHover || '', [['', 'The style’s own'], ['lift', 'Lift'], ['tilt', 'Tilt'], ['zoom', 'Zoom the picture'], ['none', 'Nothing']])
+      + ldSelect('Picture shape', 'block', 'cRatio', b.cRatio || '', [['', 'The style’s own'], ['tall', 'Tall (4:5)'], ['square', 'Square'], ['wide', 'Wide (4:3)'], ['pano', 'Panorama (16:9)']])
+      + ldSelect('Text', 'block', 'cAlign', b.cAlign || '', [['', 'Left'], ['center', 'Centred']])
+      + ldSelect('Clicking a card', 'block', 'cardOpen', b.cardOpen || '', [['', 'Follows its link, if it has one'], ['page', 'Opens it as a full page']], true)
+      + (open ? ldField('Back link on the full page', 'block', 'dtBack', b.dtBack, 'Back') + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Each card opens full screen in its own colour, growing out of where it was clicked, with its picture, more words, numbered points and figures (fill them in under each card). Next moves through the cards; Back, Esc or the phone’s back button closes it.</div>' : '');
+  }
+  if (b.type === 'timeline') {
+    var vs = b.tlStyle && b.tlStyle !== 'across';
+    out += '</div><div class="rs"><div class="st">Set-up</div>'
+      + ldSelect('Style', 'block', 'tlStyle', b.tlStyle || 'across', LD_TL_STYLES, true)
+      + (vs ? ldSelect('Markers', 'block', 'tlMarker', b.tlMarker || (b.tlStyle === 'steps' ? 'num' : 'dot'), [['dot', 'Dots'], ['ring', 'Rings'], ['num', 'Numbers'], ['icon', 'Icons (pick one per stage)']], true)
+        + ldSelect('Line', 'block', 'tlLine', b.tlLine || '', [['', 'Solid'], ['dashed', 'Dashed']])
+        + ldSelect('As you scroll', 'block', 'tlProgress', b.tlProgress || '', [['', 'Nothing moves'], ['scroll', 'The line fills in and stages light up']]) : '')
+      + ldField('Label on the current stage', 'block', 'tlNow', b.tlNow, 'We are here')
+      + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Mark each stage Done, Happening now or Still to come below: done stages fill in, the current one is ringed and labelled, and the rest are paler.</div>';
+  }
+  if (b.type === 'divider') {
+    var edge = /^edge-/.test(b.dvStyle || '');
+    out += '</div><div class="rs"><div class="st">Divider</div>'
+      + ldSelect('Style', 'block', 'dvStyle', b.dvStyle || 'line', LD_DV_STYLES, true)
+      + (edge ? '<div class="f"><label class="fl">Shape colour' + infoBtn('Match it to the section below, and set this block’s Background (above) to the section above: the shape then joins the two.') + '</label><div class="cr"><input type="color" data-s="block" data-k="dvFill" value="' + (/^#[0-9a-f]{6}$/i.test(b.dvFill || '') ? b.dvFill : '#ffffff') + '"/><input type="text" data-s="block" data-k="dvFill" value="' + ldEsc(b.dvFill || '') + '" placeholder="#ffffff" style="flex:1"/></div></div>'
+          + ldRange('Height', 'dvH', +b.dvH || 90, 16, 260, 2, 'px')
+          + '<div class="lr" style="margin-bottom:8px"><span class="ll">Upside down</span><button class="tg' + (b.dvFlip ? ' on' : '') + '" data-flag-s="block" data-flag-k="dvFlip" data-flag-on="1"></button></div>'
+          + '<div class="lr" style="margin-bottom:8px"><span class="ll">Mirror</span><button class="tg' + (b.dvMirror ? ' on' : '') + '" data-flag-s="block" data-flag-k="dvMirror" data-flag-on="1"></button></div>'
+        : ldSelect('Colour', 'block', 'dvCol', b.dvCol || '', [['', 'The text colour'], ['accent', 'The accent colour'], ['custom', 'Your own']], true)
+          + (b.dvCol === 'custom' ? '<div class="f"><label class="fl">Your colour</label><div class="cr"><input type="color" data-s="block" data-k="dvHex" value="' + (/^#[0-9a-f]{6}$/i.test(b.dvHex || '') ? b.dvHex : '#c0392b') + '"/><input type="text" data-s="block" data-k="dvHex" value="' + ldEsc(b.dvHex || '') + '" placeholder="#c0392b" style="flex:1"/></div></div>' : '')
+          + ldRange('Thickness', 'dvW', +b.dvW || 2, 1, 16, 1, 'px')
+          + ldSelect('Length', 'block', 'dvLen', b.dvLen || 'content', [['content', 'The page column'], ['full', 'Edge to edge'], ['half', 'Half'], ['third', 'A third'], ['short', 'Short']])
+          + (/^(half|third|short)$/.test(b.dvLen || '') ? ldSelect('Line up', 'block', 'dvAlign', b.dvAlign || 'c', [['l', 'Left'], ['c', 'Centre'], ['r', 'Right']]) : '')
+          + (b.dvStyle === 'ornament' ? ldField('Symbol', 'block', 'dvSym', b.dvSym, '✦  (or an icon name, e.g. leaf)') : '')
+          + (b.dvStyle === 'label' ? ldField('Word', 'block', 'dvText', b.dvText, 'e.g. Phase two') : ''));
+  }
+  return out;
+}
+/** Extra fields under each card when cards open as full pages. */
+function ldCardDetailFields(b, it, i, CF) {
+  if (b.cardOpen !== 'page') return '';
+  return '<details class="ld-dt-ed"><summary>Its full page</summary>'
+    + '<div class="f"><label class="fl">Opening words</label><textarea data-s="item" data-i="' + i + '" data-k="lead" rows="3" placeholder="Uses the card’s text if left blank">' + ldEsc(it.lead) + '</textarea></div>'
+    + '<div class="f"><label class="fl">Numbered points (one per line)</label><textarea data-s="item" data-i="' + i + '" data-k="steps" rows="3" placeholder="Optional">' + ldEsc(it.steps) + '</textarea></div>'
+    + '<div class="f"><label class="fl">Figures (one per line: figure | what it is)</label><textarea data-s="item" data-i="' + i + '" data-k="stats" rows="3" placeholder="240 | new homes">' + ldEsc(it.stats) + '</textarea></div>'
+    + (CF.indexOf('image') < 0 ? '<div class="f"><label class="fl">Picture</label>' + (it.image ? '<img src="' + ldEsc(it.image) + '" alt="" style="display:block;width:100%;max-height:90px;object-fit:cover;border-radius:4px;margin-bottom:6px"/>' : '')
+      + '<div style="display:flex;gap:6px"><button class="btn btn-g" data-card-img="' + i + '" style="flex:1">' + (it.image ? 'Replace' : 'Upload image') + '</button>' + (it.image ? '<button class="btn btn-g" data-card-img-clear="' + i + '">Remove</button>' : '') + '</div></div>' : '')
+    + (it.link ? ldItemField(i, 'button', 'Link label', it.button, 'Find out more') : '')
+    + '</details>';
+}
+function ldItemField(i, k, label, v, ph) { return '<div class="f"><label class="fl">' + label + '</label><input type="text" data-s="item" data-i="' + i + '" data-k="' + k + '" value="' + ldEsc(v) + '" placeholder="' + ldEsc(ph || '') + '"/></div>'; }
+function ldIconPickHTML(i, it) {
+  return '<div class="f"><label class="fl">Icon</label><details class="ld-ip"><summary><span class="ld-ip-cur">' + (it.icon ? ldCardIcon(it.icon, 18) : '') + '</span>' + (it.icon ? (/^data:/.test(it.icon) ? 'Uploaded icon' : h(it.icon)) : 'None') + '</summary>'
+    + '<div class="ld-ip-grid"><button data-card-icon="' + i + '" data-name="" title="No icon">–</button>' + Object.keys(LUCIDE_PATHS).map(function(k) { return '<button data-card-icon="' + i + '" data-name="' + k + '" title="' + k + '"' + (it.icon === k ? ' class="on"' : '') + '>' + lucideSVG(k, 16, 'currentColor') + '</button>'; }).join('') + '</div>'
+    + '<button class="btn btn-g" data-card-icon-up="' + i + '" style="width:100%;margin-top:6px">Upload your own (SVG or PNG)</button></details></div>';
+}
+function ldBentoPanelHTML(b) {
+  var cols = Math.max(2, Math.min(6, +b.bnCols || 4)), items = b.items || [], sel = Math.max(0, Math.min(items.length - 1, _ldBnSel[b.id] || 0));
+  var out = '</div><div class="rs"><div class="st">Grid' + infoBtn('Tiles fill the grid left to right. Pick a ready-made layout, then click a tile in the map below to change its size, colour and words. On phones the grid narrows to two columns, then one.') + '</div>'
+    + '<div class="f"><label class="fl">Ready-made layouts</label><div class="ld-bn-pre">' + LD_BN_PRESETS.map(function(p) {
+        return '<button type="button" class="btn btn-g" data-bn-pre="' + p[0] + '" title="' + h(p[1]) + ': keeps your tiles’ words and pictures"><span class="ld-bn-mini" style="grid-template-columns:repeat(' + p[2] + ',1fr)">' + p[4].map(function(t) { return '<i style="grid-column:span ' + t[0] + ';grid-row:span ' + t[1] + '"></i>'; }).join('') + '</span>' + h(p[1]) + '</button>';
+      }).join('') + '</div></div>'
+    + ldSelect('Columns', 'block', 'bnCols', String(cols), [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], true)
+    + ldRange('Row height', 'bnRow', +b.bnRow || 170, 60, 480, 10, 'px')
+    + ldRange('Space between tiles', 'bnGap', b.bnGap != null ? +b.bnGap : 0, 0, 48, 1, 'px')
+    + ldRange('Corner rounding', 'bnRad', +b.bnRad || 0, 0, 48, 1, 'px')
+    + ldSelect('Width', 'block', 'bnWide', b.bnWide || 'content', [['content', 'The page column'], ['full', 'Edge to edge']])
+    + '</div><div class="rs"><div class="st">Tiles</div>'
+    + '<div class="ld-bn-map" style="grid-template-columns:repeat(' + cols + ',1fr)">' + items.map(function(it, i) {
+        var c = /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '#e9e5dc';
+        return '<button type="button" data-bn-sel="' + i + '" class="' + (i === sel ? 'on' : '') + '" style="grid-column:span ' + Math.max(1, Math.min(cols, +it.w || 1)) + ';grid-row:span ' + Math.max(1, Math.min(4, +it.h || 1)) + ';background:' + c + ';color:' + (ldInkFor(c) || '#141414') + '" title="Tile ' + (i + 1) + '">' + (i + 1) + '</button>';
+      }).join('') + '</div>'
+    + '<div style="display:flex;gap:6px;margin:8px 0 12px"><button class="btn btn-g btn-ic" data-bn-add="text" style="flex:1;justify-content:center">' + lucideSVG('plus', 12, 'currentColor') + 'Add a tile</button></div>';
+  var it = items[sel];
+  if (!it) return out;
+  var kind = it.kind || 'text', i = sel;
+  out += '<div style="border:1px solid var(--border);border-radius:6px;padding:10px 10px 2px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:4px;margin-bottom:8px"><span style="font-size:11px;font-weight:600;flex:1">Tile ' + (i + 1) + '</span>'
+    + '<button class="ib" data-bn-mv="-1" title="Earlier"' + (i ? '' : ' disabled') + '>' + lucideSVG('chevron-left', 13, 'currentColor') + '</button><button class="ib" data-bn-mv="1" title="Later"' + (i < items.length - 1 ? '' : ' disabled') + '>' + lucideSVG('chevron-right', 13, 'currentColor') + '</button>'
+    + '<button class="ib" data-bn-dup="1" title="Duplicate">' + lucideSVG('copy', 13, 'currentColor') + '</button><button class="ib d" data-ld-item-del="' + i + '" title="Remove">' + lucideSVG('x', 13, 'currentColor') + '</button></div>'
+    + '<div class="f"><label class="fl">Shows</label><select data-s="item" data-i="' + i + '" data-k="kind">' + LD_BN_KINDS.map(function(o) { return '<option value="' + o[0] + '"' + (kind === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+    + '<div style="display:flex;gap:8px"><div class="f" style="flex:1"><label class="fl">Width</label><select data-s="item" data-i="' + i + '" data-k="w" data-re="1">' + [1, 2, 3, 4, 5, 6].filter(function(n) { return n <= cols; }).map(function(n) { return '<option value="' + n + '"' + ((+it.w || 1) === n ? ' selected' : '') + '>' + n + ' column' + (n > 1 ? 's' : '') + '</option>'; }).join('') + '</select></div>'
+    + '<div class="f" style="flex:1"><label class="fl">Height</label><select data-s="item" data-i="' + i + '" data-k="h" data-re="1">' + [1, 2, 3, 4].map(function(n) { return '<option value="' + n + '"' + ((+it.h || 1) === n ? ' selected' : '') + '>' + n + ' row' + (n > 1 ? 's' : '') + '</option>'; }).join('') + '</select></div></div>'
+    + '<div class="f"><label class="fl">Colour</label><div class="ld-bn-sw">' + LD_BN_PAL.concat(['#ffffff']).map(function(c) { return '<button type="button" data-bn-col="' + c + '" title="' + c + '" style="background:' + c + '"' + (String(it.color || '').toLowerCase() === c ? ' class="on"' : '') + '></button>'; }).join('')
+    + '<input type="color" data-card-col="' + i + '" value="' + h(/^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '#ffffff') + '" title="Your own colour"/><button type="button" class="btn btn-g" data-card-col-clear="' + i + '" style="font-size:10.5px">None</button></div></div>'
+    + ldItemField(i, 'meta', 'Small label', it.meta, 'e.g. New homes');
+  if (kind === 'figure' || kind === 'chart') out += ldItemField(i, 'value', 'Big figure', it.value, 'e.g. 240 or 30%');
+  if (kind === 'text' || kind === 'image') out += ldItemField(i, 'title', kind === 'image' ? 'Words over the picture' : 'Heading', it.title, '');
+  if (kind !== 'image') out += '<div class="f"><label class="fl">' + (kind === 'text' ? 'Text at the bottom' : 'Caption') + '</label><textarea data-s="item" data-i="' + i + '" data-k="body" rows="2" style="min-height:44px">' + ldEsc(it.body) + '</textarea></div>';
+  if (kind === 'chart') out += '<div class="f"><label class="fl">Chart</label><select data-s="item" data-i="' + i + '" data-k="chart">' + [['pie', 'A pie slice (one percentage)'], ['peaks', 'Peaks'], ['bars', 'Bars']].map(function(o) { return '<option value="' + o[0] + '"' + ((it.chart || 'pie') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+    + ldItemField(i, 'vals', 'Numbers (separate with commas)', it.vals, it.chart === 'pie' ? 'e.g. 30' : 'e.g. 18.2, 6.4')
+    + ldItemField(i, 'labels', 'Labels (separate with commas)', it.labels, 'Optional')
+    + '<div class="f"><label class="fl">Chart colour</label><div class="cr"><input type="color" data-bn-c2="' + i + '" value="' + h(/^#[0-9a-f]{6}$/i.test(it.color2 || '') ? it.color2 : '#f5d63d') + '"/></div></div>';
+  if (kind === 'image' || kind === 'text') out += '<div class="f"><label class="fl">' + (kind === 'image' ? 'Picture' : 'Small round picture (optional)') + '</label>' + (it.image ? '<img src="' + ldEsc(it.image) + '" alt="" style="display:block;width:100%;max-height:90px;object-fit:cover;border-radius:4px;margin-bottom:6px"/>' : '')
+    + '<div style="display:flex;gap:6px"><button class="btn btn-g" data-card-img="' + i + '" style="flex:1">' + (it.image ? 'Replace' : 'Upload image') + '</button>' + (it.image ? '<button class="btn btn-g" data-card-img-clear="' + i + '">Remove</button>' : '') + '</div></div>'
+    + (it.image ? ldItemField(i, 'alt', 'Picture description (for screen readers)', it.alt, '') : '');
+  if (kind !== 'image') out += ldIconPickHTML(i, it);
+  out += '<div class="f"><label class="fl">Clicking the tile</label><select data-s="item" data-i="' + i + '" data-k="go" data-re="1">' + [['', 'Does nothing'], ['link', 'Opens a link'], ['page', 'Opens it as a full page']].map(function(o) { return '<option value="' + o[0] + '"' + ((it.go || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+  if (it.go === 'link') out += ldItemField(i, 'link', 'Goes to', it.link, 'https://…, /contact/ or #section');
+  if (it.go === 'page') out += ldItemField(i, 'title', 'Title on its page', it.title, kind === 'text' || kind === 'image' ? '' : 'Uses the big figure if left blank')
+    + ldCardDetailFields({ cardOpen: 'page' }, it, i, ['image']) + ldField('Back link on the full page', 'block', 'dtBack', b.dtBack, 'Back');
+  return out + '</div>';
+}
+function ldLayoutBind(rp, b) {
+  var done = function() { markDirty(); renderLandingEditor(); ldRefresh(); };
+  rp.querySelectorAll('[data-bn-sel]').forEach(function(bt) { bt.onclick = function() { _ldBnSel[b.id] = +bt.dataset.bnSel; renderLandingEditor(); }; });
+  rp.querySelectorAll('[data-bn-pre]').forEach(function(bt) {
+    bt.onclick = function() {
+      var p = LD_BN_PRESETS.filter(function(x) { return x[0] === bt.dataset.bnPre; })[0]; if (!p) return;
+      b.bnCols = p[2]; b.bnRow = p[3]; b.items = b.items || [];
+      p[4].forEach(function(t, k) { var it = b.items[k]; if (!it) { it = ldBnTile(t[2], k); b.items.push(it); } it.w = t[0]; it.h = t[1]; });
+      done();
+    };
+  });
+  rp.querySelectorAll('[data-bn-add]').forEach(function(bt) { bt.onclick = function() { b.items = b.items || []; var t = ldBnTile('figure', b.items.length); t.w = 1; t.h = 1; b.items.push(t); _ldBnSel[b.id] = b.items.length - 1; done(); }; });
+  rp.querySelectorAll('[data-bn-mv]').forEach(function(bt) {
+    bt.onclick = function() { var i = _ldBnSel[b.id] || 0, j = i + (+bt.dataset.bnMv); if (j < 0 || j >= b.items.length) return; var t = b.items[i]; b.items[i] = b.items[j]; b.items[j] = t; _ldBnSel[b.id] = j; done(); };
+  });
+  rp.querySelectorAll('[data-bn-dup]').forEach(function(bt) { bt.onclick = function() { var i = _ldBnSel[b.id] || 0; b.items.splice(i + 1, 0, JSON.parse(JSON.stringify(b.items[i]))); _ldBnSel[b.id] = i + 1; done(); }; });
+  rp.querySelectorAll('[data-bn-col]').forEach(function(bt) { bt.onclick = function() { var it = b.items[_ldBnSel[b.id] || 0]; if (it) { it.color = bt.dataset.bnCol; done(); } }; });
+  rp.querySelectorAll('[data-bn-c2]').forEach(function(inp) { inp.addEventListener('input', function() { var it = b.items[+inp.dataset.bnC2]; if (it) { it.color2 = inp.value; markDirty(); ldRefresh(); } }); });
+  if (b.type === 'bento') rp.querySelectorAll('[data-ld-item-del]').forEach(function(bt) { bt.addEventListener('click', function() { _ldBnSel[b.id] = Math.max(0, (_ldBnSel[b.id] || 0) - 1); }); });
+}
+
+/* ---------- Styles ---------- */
+var LD_LAYOUT_CSS = ''
+  // Card set-ups shared by every style
+  + '.ld-cards[style*="--cgap"]{gap:var(--cgap)}.ld-cards.cols-1{grid-template-columns:1fr}.ld-cards.cols-2{grid-template-columns:repeat(2,1fr)}.ld-cards.cols-3{grid-template-columns:repeat(3,1fr)}.ld-cards.cols-4{grid-template-columns:repeat(4,1fr)}.ld-cards.cols-5{grid-template-columns:repeat(5,1fr)}.ld-cards.cols-6{grid-template-columns:repeat(6,1fr)}'
+  + '@media(max-width:900px){.ld-cards.cols-3,.ld-cards.cols-4,.ld-cards.cols-5,.ld-cards.cols-6{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.ld-cards[class*="cols-"]{grid-template-columns:1fr}}'
+  + '.ld-cards[style*="--crad"] .ld-card,.ld-cards[style*="--crad"] .ld-ic-card,.ld-cards[style*="--crad"] .ld-ph-img,.ld-cards[style*="--crad"] .ld-plain-card,.ld-ov-card{border-radius:var(--crad,6px)}.ld-pr-img,.ld-nb-card,.ld-ol-card{border-radius:var(--crad,0)}'
+  + '.ld-cards.sh-soft .ld-cw>div{box-shadow:0 10px 30px -12px rgba(0,0,0,.22)}.ld-cards.sh-strong .ld-cw>div{box-shadow:0 24px 50px -16px rgba(0,0,0,.45)}.ld-cards.sh-soft .ld-cw-print>div,.ld-cards.sh-strong .ld-cw-print>div{box-shadow:none}.ld-cards.sh-soft .ld-pr-img{box-shadow:0 10px 30px -12px rgba(0,0,0,.3)}.ld-cards.sh-strong .ld-pr-img{box-shadow:0 24px 50px -16px rgba(0,0,0,.5)}'
+  + '.ld-cards.al-c .ld-cw>div{text-align:center}.ld-cards.al-c .ld-card-ic,.ld-cards.al-c .ld-plain-ic,.ld-cards.al-c .ld-ol-ic{margin-left:auto;margin-right:auto}.ld-cards.al-c .ld-pr-h{justify-content:center}'
+  + '.ld-cw-print>div,.ld-cw-overlay>div,.ld-cw-numbered>div,.ld-cw-outline>div,.ld-cards[class*=" h-"] .ld-cw>div{transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s,background .3s,color .3s}.ld-cards.h-lift .ld-cw:hover>div{transform:translate3d(0,-8px,0)!important}.ld-cards.h-tilt .ld-cw:hover>div{transform:rotate(-1.6deg) scale(1.02)!important}.ld-cards.h-none .ld-cw:hover>div{transform:none!important}'
+  + '.ld-cards.h-zoom img,.ld-ov-card>img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}.ld-cards.h-zoom .ld-cw:hover img{transform:scale(1.06)}.ld-cards.h-zoom .ld-cw>div{overflow:hidden}'
+  + '.ld-cards.r-tall .ld-pr-img,.ld-cards.r-tall .ld-ph-img,.ld-cards.r-tall .ld-ov-card,.ld-cards.r-tall .ld-pn-img{aspect-ratio:4/5}.ld-cards.r-square .ld-pr-img,.ld-cards.r-square .ld-ph-img,.ld-cards.r-square .ld-ov-card,.ld-cards.r-square .ld-pn-img{aspect-ratio:1}'
+  + '.ld-cards.r-wide .ld-pr-img,.ld-cards.r-wide .ld-ph-img,.ld-cards.r-wide .ld-ov-card,.ld-cards.r-wide .ld-pn-img{aspect-ratio:4/3}.ld-cards.r-pano .ld-pr-img,.ld-cards.r-pano .ld-ph-img,.ld-cards.r-pano .ld-ov-card,.ld-cards.r-pano .ld-pn-img{aspect-ratio:16/9}'
+  + '.ld-dt-go{cursor:pointer}.ld-dt-go:focus-visible{outline:2px solid var(--accent);outline-offset:4px}'
+  // Print: posters in colour, slightly askew, straightening on hover
+  + '.ld-cards.s-print{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--cgap,28px);margin-top:44px;align-items:start}'
+  + '.ld-pr-card{transform:rotate(var(--r,0deg))}.ld-cw-print:hover .ld-pr-card{transform:rotate(0) translate3d(0,-6px,0)}'
+  + '.ld-pr-img{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:var(--crad,0)}.ld-pr-img img{width:100%;height:100%;object-fit:cover;display:block}.ld-pr-img svg{width:44%;height:auto}'
+  + '.ld-pr-h{display:flex;align-items:baseline;gap:12px;margin:16px 0 6px}.ld-pr-m{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.04em;color:var(--accent);white-space:nowrap}.ld-pr-card h3{margin:0;font-size:calc(19px * var(--hk,1));font-weight:700}'
+  + '.ld-pr-card .ld-cb{font-size:13.5px;line-height:1.5;opacity:.6;margin-bottom:10px}.ld-pill{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:20px}'
+  // Overlay: words over the picture
+  + '.ld-cards.s-overlay{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:40px}.ld-ov-card{position:relative;aspect-ratio:4/5;overflow:hidden;background:var(--mid);color:#fff;display:flex;align-items:flex-end;border-radius:var(--crad,6px)}'
+  + '.ld-ov-card>img,.ld-ov-card>.ld-ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ld-ov-card::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.72))}'
+  + '.ld-ov-t{position:relative;z-index:1;padding:24px}.ld-ov-t h3{margin:0 0 6px;font-size:calc(22px * var(--hk,1))}.ld-ov-t .ld-cb{font-size:14px;line-height:1.5;opacity:.85}.ld-ov-t .ld-cm{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-bottom:8px}'
+  // Numbered and outline
+  + '.ld-cards.s-numbered{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--cgap,36px);margin-top:40px}.ld-nb-card{border-top:1.5px solid currentColor;padding-top:18px}.ld-nb-n{font-family:var(--f-head);font-size:56px;line-height:1;font-weight:300;color:var(--accent);margin-bottom:18px}.ld-nb-card h3{margin:0 0 8px;font-size:calc(19px * var(--hk,1))}.ld-nb-card .ld-cb{font-size:14.5px;line-height:1.6;opacity:.8}.ld-nb-card .ld-cm{font-size:12px;opacity:.6;margin-top:10px}'
+  + '.ld-cards.s-outline{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:40px}.ld-ol-card{position:relative;border:1.5px solid currentColor;padding:28px 26px 56px;height:100%;box-sizing:border-box}.ld-cw-outline:hover .ld-ol-card{background:var(--cc,var(--accent));color:var(--ci,#fff);border-color:var(--cc,var(--accent))}'
+  + '.ld-ol-ic{margin-bottom:18px}.ld-ol-card h3{margin:0 0 8px;font-size:calc(20px * var(--hk,1))}.ld-ol-card .ld-cb{font-size:14.5px;line-height:1.6;opacity:.85}.ld-ol-card .ld-cm{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:10px}.ld-ol-go{position:absolute;right:20px;bottom:18px;opacity:.7}'
+  // Carousel
+  + 'section.ld-block:has(.ld-car.bleed),section.ld-block:has(.ld-bn-full),section.ld-block:has(.ld-dv-full){overflow-x:clip}'
+  + '.ld-car{position:relative;margin-top:40px}.ld-cards.car{display:flex;grid-template-columns:none;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:0;padding:14px 0 18px;align-items:stretch;overscroll-behavior-x:contain}.ld-cards.car::-webkit-scrollbar{display:none}'
+  + '.ld-cards.car>.ld-cw{flex:0 0 min(var(--cw,300px),82vw);width:min(var(--cw,300px),82vw);scroll-snap-align:start;margin:0;height:auto}.ld-cards.car.s-fan>.ld-cw{transform:none}.ld-cards.car.drag{scroll-snap-type:none;cursor:grabbing;user-select:none}'
+  + '.ld-car.bleed .ld-cards.car{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding-left:calc(50vw - 50%);padding-right:calc(50vw - 50%)}'
+  + '.ld-car-ctl{display:flex;align-items:center;gap:20px;margin-top:18px}.ld-car-ctl>:first-child{flex:1;min-width:0}.ld-car-ar{display:flex;gap:8px}'
+  + '.ld-car-ar button{width:44px;height:44px;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,color .2s,opacity .2s}.ld-car-ar button:hover{background:currentColor}.ld-car-ar button:hover svg{stroke:var(--bgc,var(--paper))}.ld-car-ar button[disabled]{opacity:.3;pointer-events:none}'
+  + '.ld-car-dots{display:flex;gap:8px;flex-wrap:wrap}.ld-car-dots button{width:9px;height:9px;padding:0;border-radius:9px;border:0;background:currentColor;opacity:.25;cursor:pointer;transition:width .3s,opacity .3s}.ld-car-dots button.on{width:26px;opacity:1;background:var(--accent)}'
+  + '.ld-car-bar{height:3px;background:rgba(127,127,127,.25);border-radius:3px;overflow:hidden}.ld-car-bar i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left;transform:scaleX(var(--p,0))}'
+  + '.ld-car-sc{position:relative;height:34px;margin:0 16px 0 0;border-top:1px solid currentColor;border-color:rgba(127,127,127,.45)}.ld-car-sc button{position:absolute;top:-1px;transform:translateX(-50%);background:none;border:0;padding:0;color:inherit;cursor:pointer;font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;opacity:.55}'
+  + '.ld-car-sc button::before{content:"";display:block;width:1px;height:7px;background:currentColor;margin:0 auto 6px}.ld-car-sc button.on{opacity:1;color:var(--accent)}.ld-car-sc-dot{position:absolute;top:-6px;left:calc(var(--p,0) * 100%);width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--accent);transition:left .08s linear}'
+  + '.ld-car-hint{font:10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;opacity:.65;text-align:right;margin:-8px 0 8px}'
+  + '@media(min-width:761px){.ld-car.pin.on .ld-cards.car{overflow:visible;scroll-snap-type:none;will-change:transform}.ld-pinsec{padding-top:0!important;padding-bottom:0!important}.ld-pinsec>.ld-in{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:calc(var(--hh,76px) + 12px) 0 24px}}'
+  // The full page a card opens into
+  + '.ld-dt-ov{position:fixed;inset:0;z-index:400;overflow:auto;overscroll-behavior:contain;background:var(--dc,#f3ede2);color:var(--di,#141414);clip-path:circle(0 at var(--x,50%) var(--y,50%));visibility:hidden;transition:clip-path .75s cubic-bezier(.7,0,.2,1),visibility 0s .75s,background .45s,color .45s}'
+  + '.ld-dt-ov.on{clip-path:circle(150vmax at var(--x,50%) var(--y,50%));visibility:visible;transition:clip-path .8s cubic-bezier(.7,0,.2,1),visibility 0s,background .45s,color .45s}html.ld-dt-open,html.ld-dt-open body{overflow:hidden}'
+  + '.ld-dt{min-height:100%;display:flex;flex-direction:column;padding:22px 48px 26px;box-sizing:border-box}.ld-dt-top{display:flex;justify-content:space-between;align-items:center}'
+  + '.ld-dt-back,.ld-dt-x,.ld-dt-next{background:none;border:0;color:inherit;font:11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;gap:10px;padding:8px 0}'
+  + '.ld-dt-x{width:40px;height:40px;justify-content:center;border-radius:50%;border:1.5px solid currentColor;padding:0}.ld-dt-back:hover,.ld-dt-next:hover{text-decoration:underline;text-underline-offset:4px}'
+  + '.ld-dt-in{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px 64px;align-items:center;position:relative;max-width:1180px;width:100%;margin:0 auto;padding:40px 0}'
+  + '.ld-dt-n{position:absolute;top:10px;left:0;font-family:var(--f-head);font-size:clamp(56px,7vw,104px);font-weight:700;line-height:1;opacity:.16}'
+  + '.ld-dt-art{display:flex;align-items:center;justify-content:center;min-height:280px}.ld-dt-art img{max-width:100%;max-height:62vh;object-fit:contain;display:block}.ld-dt-art svg{width:min(260px,60%);height:auto}'
+  + '.ld-dt-m{font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-bottom:14px}.ld-dt-m i{font-style:normal;margin:0 10px;opacity:.6}'
+  + '.ld-dt-txt h2{font-size:clamp(38px,5vw,68px);line-height:1;margin:0 0 18px;font-weight:700;letter-spacing:-.02em}.ld-dt-lead{font-size:18px;line-height:1.5;max-width:34em;margin-bottom:22px}.ld-dt-lead p{margin:0 0 .6em}'
+  + '.ld-dt-steps{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:12px;max-width:36em}.ld-dt-steps li{display:grid;grid-template-columns:34px 1fr;font-size:14.5px;line-height:1.5}.ld-dt-steps span{font:11px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.6}.ld-dt-steps p{margin:0;opacity:.9}'
+  + '.ld-dt-stats{display:flex;flex-wrap:wrap;gap:16px 40px;margin-bottom:10px}.ld-dt-stats b{display:block;font-family:var(--f-head);font-size:26px;line-height:1.1}.ld-dt-stats small{display:block;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.65;margin-top:4px}'
+  + '.ld-dt-link{display:inline-flex;align-items:center;gap:8px;margin-top:16px;color:inherit;font-weight:600;text-underline-offset:4px}'
+  + '.ld-dt-foot{display:flex;justify-content:space-between;align-items:center;max-width:1180px;width:100%;margin:0 auto;font:11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;opacity:.8}'
+  + '.ld-dt-ov.on .ld-dt-in>*{animation:ldDtUp .7s cubic-bezier(.2,.7,.2,1) both}.ld-dt-ov.on .ld-dt-art{animation-delay:.28s}.ld-dt-ov.on .ld-dt-txt{animation-delay:.38s}.ld-dt-ov.on .ld-dt-n{animation-delay:.2s}'
+  + '@keyframes ldDtUp{from{opacity:0;transform:translate3d(0,26px,0)}to{opacity:1;transform:none}}.ld-dt-ov.swap .ld-dt-in>*{animation:none;opacity:0;transition:opacity .2s}'
+  + '@media(max-width:760px){.ld-dt{padding:16px 20px 22px}.ld-dt-in{grid-template-columns:1fr;gap:18px;padding:56px 0 24px}.ld-dt-art{min-height:0;max-height:40vh}.ld-dt-art img{max-height:38vh}.ld-dt-lead{font-size:16px}}'
+  + '@media(prefers-reduced-motion:reduce){.ld-dt-ov,.ld-dt-ov.on{transition:none}.ld-dt-ov.on .ld-dt-in>*{animation:none}}'
+  // Bento grid
+  + '.ld-bn{display:grid;grid-template-columns:repeat(var(--bnc,4),minmax(0,1fr));grid-auto-rows:minmax(var(--bnr,170px),auto);grid-auto-flow:dense;gap:var(--bng,0);margin-top:36px}.ld-narrow+.ld-bn,.ld-block h2+.ld-bn{margin-top:36px}.ld-in>.ld-bn:first-child{margin-top:0}'
+  + '.ld-bn-full{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}.ld-bn-full .ld-bn{margin-top:0}'
+  + '.ld-bt{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:24px 24px 20px;border-radius:var(--bnrad,0);color:inherit;text-decoration:none;min-width:0;box-sizing:border-box}.ld-bt.no-c{background:rgba(127,127,127,.1)}'
+  + '.ld-bn .bw-2{grid-column:span 2}.ld-bn .bw-3{grid-column:span 3}.ld-bn .bw-4{grid-column:span 4}.ld-bn .bw-5{grid-column:span 5}.ld-bn .bw-6{grid-column:span 6}.ld-bn .bh-2{grid-row:span 2}.ld-bn .bh-3{grid-row:span 3}.ld-bn .bh-4{grid-row:span 4}'
+  + '.ld-bt.go{cursor:pointer}.ld-bt.go:hover{filter:brightness(1.04)}.ld-bt.go:hover .ld-bt-go{transform:translate(3px,-3px)}.ld-bt-go{display:inline-flex;transition:transform .3s;font-style:normal}.ld-bt-go.solo{position:absolute;right:20px;bottom:18px}'
+  + '.ld-bt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ld-bt-m{font-size:15px;line-height:1.35;max-width:16em}.ld-bt-ic{flex:0 0 auto;opacity:.85}'
+  + '.ld-bt-t{font-size:clamp(24px,2.6vw,40px);line-height:1.08;font-weight:400;margin:auto 0;padding:18px 0;letter-spacing:-.01em}.k-image .ld-bt-t{margin:0;padding:0;font-size:clamp(28px,3.4vw,52px)}'
+  + '.ld-bt-v{display:block;font-family:var(--f-head);font-weight:400;font-size:clamp(40px,5.6vw,92px);line-height:1;letter-spacing:-.02em;margin:auto 0 14px;position:relative;z-index:1}.bh-1 .ld-bt-v{font-size:clamp(34px,4.4vw,72px)}'
+  + '.ld-bt-f{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 25%,transparent);padding-top:12px;font-size:14px;position:relative;z-index:1}'
+  + '.ld-bt-foot{display:flex;align-items:center;gap:14px;font-size:13.5px;line-height:1.45}.ld-bt-foot img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:0 0 auto}.ld-bt-foot p{margin:0}.ld-bt-foot .ld-bt-go{margin-left:auto}'
+  + '.k-image{padding:0;justify-content:flex-start}.ld-bt-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ld-bt-ov{position:relative;z-index:1;padding:22px 24px}.k-image .ld-bt-m{margin-bottom:8px}.k-image.go:hover .ld-bt-bg{transform:scale(1.04)}.ld-bt-bg{transition:transform .8s cubic-bezier(.2,.7,.2,1)}'
+  + '.ld-bt-ch{display:block;width:100%;height:auto;max-height:70%;margin-top:auto}.k-chart .ld-bt-v{margin-top:18px}.k-chart.bw-1 .ld-bt-ch{max-height:52%;margin:8px auto 12px;width:auto;max-width:100%}'
+  + '.k-chart:not(.bw-1) .ld-bt-ch{position:absolute;right:0;bottom:0;width:52%;height:88%;max-height:none}.k-chart:not(.bw-1) .ld-bt-ch.pie{right:20px;bottom:22px;width:auto;height:62%}.k-chart:not(.bw-1) .ld-bt-f{max-width:44%;border-top:0}'
+  + '@media(max-width:900px){.ld-bn{grid-template-columns:repeat(2,minmax(0,1fr))}.ld-bn .bw-3,.ld-bn .bw-4,.ld-bn .bw-5,.ld-bn .bw-6{grid-column:span 2}.ld-bn .bh-3,.ld-bn .bh-4{grid-row:span 2}}'
+  + '@media(max-width:560px){.ld-bn{grid-template-columns:1fr;grid-auto-rows:minmax(calc(var(--bnr,170px) * .85),auto)}.ld-bn .ld-bt{grid-column:auto!important}.ld-bn .bh-2,.ld-bn .bh-3,.ld-bn .bh-4{grid-row:span 2}.k-chart:not(.bw-1) .ld-bt-f{max-width:none}}'
+  // Dividers
+  + '.ld-b-divider{--pt:32px;--pb:32px}.ld-block.ld-b-divider:not(.ld-sp){padding-top:32px;padding-bottom:32px}section.ld-block.ld-b-divider:has(.ld-dv-edge){padding:0!important}.ld-dv{margin:0 auto}.ld-dv.al-l{margin-left:0}.ld-dv.al-r{margin-right:0}.ld-dv-full{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}'
+  + '.ld-dv-l{margin:0;border:0;border-top-color:currentColor}.ld-dv-svg{display:block}.ld-dv-orn{display:flex;align-items:center;gap:18px;color:var(--dvc)}.ld-dv-orn i{flex:1;height:var(--dvw);background:currentColor}.ld-dv-o{display:flex;font-size:22px;line-height:1}.ld-dv-w{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:inherit;white-space:nowrap}'
+  + '.ld-dv-edge{position:relative;line-height:0}.ld-dv-edge svg{display:block;width:100%;height:100%}.ld-dv-edge.flip svg{transform:scaleY(-1)}.ld-dv-edge.mir svg{transform:scaleX(-1)}.ld-dv-edge.flip.mir svg{transform:scale(-1,-1)}'
+  // Timelines down the page
+  + '.ld-block{--bgc:var(--paper)}.ld-block.t-white{--bgc:#fff}.ld-block.t-dark{--bgc:var(--dark,#0f0e0d)}.ld-block.t-accent{--bgc:var(--accent)}'
+  + '.ld-tl .ld-tl-img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--rad,4px);margin-bottom:14px}.ld-tl li.st-next::before{background:var(--bgc);border:2px solid currentColor;box-sizing:border-box}.ld-tl li.st-next{opacity:.6}.ld-tl li.st-now::before{box-shadow:0 0 0 4px var(--bgc),0 0 0 6px var(--accent)}'
+  + '.ld-vt{list-style:none;margin:48px 0 0;padding:0;position:relative;--lx:11px;--mk:14px}.ld-vt.m-num,.ld-vt.m-icon{--lx:19px;--mk:38px}.ld-vt.v-steps{--lx:24px;--mk:48px}'
+  + '.ld-vt::before,.ld-vt::after{content:"";position:absolute;left:var(--lx);top:8px;bottom:8px;width:2px;margin-left:-1px;background:currentColor;opacity:.22}.ld-vt.dash::before{background:repeating-linear-gradient(currentColor 0 7px,transparent 7px 14px)}'
+  + '.ld-vt::after{opacity:1;background:var(--accent);transform-origin:top;transform:scaleY(var(--p,0));transition:transform .15s linear}.ld-vt:not(.prog)::after{display:none}'
+  + '.ld-vt>li{position:relative;padding:0 0 48px calc(var(--lx) * 2 + 22px)}.ld-vt>li:last-child{padding-bottom:0}'
+  + '.ld-vt-m{position:absolute;left:var(--lx);top:3px;width:var(--mk);height:var(--mk);margin-left:calc(var(--mk) / -2);border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;z-index:1;transition:background .3s,color .3s,box-shadow .3s;box-sizing:border-box}'
+  + '.ld-vt.m-ring .ld-vt-m{background:var(--bgc);border:2.5px solid var(--accent)}.ld-vt.m-num .ld-vt-m,.ld-vt.m-icon .ld-vt-m{background:var(--bgc);color:inherit;border:1.5px solid currentColor}.ld-vt.v-steps .ld-vt-m{font-size:15px;top:-6px}'
+  + '.ld-vt li.st-done .ld-vt-m{background:var(--accent);border-color:var(--accent);color:#fff}.ld-vt li.st-now .ld-vt-m{box-shadow:0 0 0 5px var(--bgc),0 0 0 7px var(--accent);animation:ldVtPulse 2.4s ease-in-out infinite}.ld-vt li.st-next .ld-vt-m{background:var(--bgc);border:2px solid currentColor;color:inherit;opacity:.55}.ld-vt li.st-next .ld-vt-c,.ld-vt li.st-next .ld-vt-d{opacity:.62}'
+  + '.ld-vt.prog li:not(.on):not(.st-done):not(.st-now) .ld-vt-m{background:var(--bgc);color:inherit;border:2px solid currentColor}.ld-vt.prog li.on .ld-vt-m{background:var(--accent);border-color:var(--accent);color:#fff}'
+  + '@keyframes ldVtPulse{50%{box-shadow:0 0 0 5px var(--bgc),0 0 0 11px color-mix(in srgb,var(--accent) 35%,transparent)}}@media(prefers-reduced-motion:reduce){.ld-vt li.st-now .ld-vt-m{animation:none}.ld-vt::after{transition:none}}'
+  + '.ld-vt-d small{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-bottom:8px}.ld-vt-now{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;background:var(--accent);color:#fff;padding:4px 9px;border-radius:20px;margin-bottom:10px}'
+  + '.ld-vt-c h3{margin:0 0 8px;font-size:calc(20px * var(--hk,1));font-weight:600}.ld-vt.v-steps .ld-vt-c h3{font-size:calc(24px * var(--hk,1))}.ld-vt-b{font-size:15px;line-height:1.6;opacity:.82;max-width:40em}.ld-vt-b p{margin:0 0 .5em}.ld-vt-c img{display:block;width:100%;max-width:420px;aspect-ratio:16/10;object-fit:cover;border-radius:var(--rad,6px);margin-bottom:14px}'
+  + '.ld-vt.v-cards .ld-vt-c{background:#fff;color:#141414;border-radius:var(--rad,10px);padding:22px 24px;box-shadow:0 14px 34px -18px rgba(0,0,0,.35)}.t-dark .ld-vt.v-cards .ld-vt-c{background:rgba(255,255,255,.07);color:inherit;box-shadow:none}'
+  + '@media(min-width:761px){.ld-vt.v-centre,.ld-vt.v-cards{--lx:50%}.ld-vt.v-centre>li,.ld-vt.v-cards>li{display:grid;grid-template-columns:1fr 1fr;column-gap:84px;padding-left:0}'
+  + '.ld-vt.v-centre .ld-vt-d,.ld-vt.v-cards .ld-vt-d{grid-column:1;grid-row:1;text-align:right;padding-top:2px}.ld-vt.v-centre .ld-vt-c,.ld-vt.v-cards .ld-vt-c{grid-column:2;grid-row:1}'
+  + '.ld-vt.v-centre>li.alt .ld-vt-d,.ld-vt.v-cards>li.alt .ld-vt-d{grid-column:2;text-align:left}.ld-vt.v-centre>li.alt .ld-vt-c,.ld-vt.v-cards>li.alt .ld-vt-c{grid-column:1;text-align:right}.ld-vt.v-centre>li.alt .ld-vt-c img,.ld-vt.v-cards>li.alt .ld-vt-c img{margin-left:auto}.ld-vt.v-centre>li.alt .ld-vt-b,.ld-vt.v-cards>li.alt .ld-vt-b{margin-left:auto}}';
+
+/* ---------- Runs on the published page (and the editor's preview) ---------- */
+function ldLayoutRuntime(PREVIEW) {
+  var root = document.documentElement, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var wide = function() { return !window.matchMedia || matchMedia('(min-width:761px)').matches; };
+  /* Carousels */
+  var cars = [].slice.call(document.querySelectorAll('.ld-car'));
+  cars.forEach(function(car) {
+    var tr = car.querySelector('.ld-cards'), cards = tr ? [].slice.call(tr.children) : [], n = cards.length;
+    if (!tr || !n) return;
+    var dots = [].slice.call(car.querySelectorAll('.ld-car-dots button')), ticks = [].slice.call(car.querySelectorAll('.ld-car-sc button'));
+    var prev = car.querySelector('.ld-car-p'), next = car.querySelector('.ld-car-n'), sec = car.closest('section.ld-block'), inner = sec && sec.querySelector(':scope>.ld-in');
+    var pinned = function() { return car.classList.contains('pin') && wide() && !reduce && inner; };
+    var p = 0, dist = 0;
+    var max = function() { return Math.max(0, tr.scrollWidth - tr.clientWidth); };
+    var paint = function() {
+      car.style.setProperty('--p', p.toFixed(4));
+      var at = Math.round(p * (n - 1));
+      dots.forEach(function(d, i) { d.classList.toggle('on', i === at); });
+      ticks.forEach(function(d, i) { d.classList.toggle('on', i === at); });
+      if (prev) prev.disabled = p <= 0.001; if (next) next.disabled = p >= 0.999;
+    };
+    var layoutPin = function() {
+      if (!pinned()) { if (sec.classList.contains('ld-pinsec')) { sec.classList.remove('ld-pinsec'); sec.style.height = ''; car.classList.remove('on'); tr.style.transform = ''; } return; }
+      car.classList.add('on'); sec.classList.add('ld-pinsec'); tr.style.transform = '';
+      dist = Math.max(0, tr.scrollWidth - tr.clientWidth);
+      sec.style.height = (innerHeight + dist) + 'px';
+    };
+    var onScroll = function() {
+      if (pinned()) {
+        if (!dist) return;
+        var r = sec.getBoundingClientRect();
+        // The page snaps to the hero and the map story: not while a pinned carousel is on screen, or it would jump.
+        var vis = r.top < innerHeight && r.bottom > 0;
+        if (vis !== !!car._snapOff) { car._snapOff = vis; root.style.scrollSnapType = vis ? 'none' : ''; }
+        p = Math.max(0, Math.min(1, -r.top / dist));
+        tr.style.transform = 'translate3d(' + (-p * dist).toFixed(1) + 'px,0,0)';
+      } else { var m = max(); p = m ? tr.scrollLeft / m : 0; }
+      paint();
+    };
+    var go = function(q) {
+      q = Math.max(0, Math.min(1, q));
+      // The page scrolls on scrollingElement (the map story has its own window.scrollTo).
+      if (pinned()) { var se = document.scrollingElement || root; se.scrollTo({ top: se.scrollTop + sec.getBoundingClientRect().top + q * dist, behavior: reduce ? 'auto' : 'smooth' }); }
+      else tr.scrollTo({ left: q * max(), behavior: reduce ? 'auto' : 'smooth' });
+    };
+    var stepBy = function(d) {
+      if (pinned()) { go((Math.round(p * (n - 1)) + d) / Math.max(1, n - 1)); return; }
+      var cw = cards[0].getBoundingClientRect().width + (parseFloat(getComputedStyle(tr).columnGap) || 0);
+      tr.scrollBy({ left: d * cw, behavior: reduce ? 'auto' : 'smooth' });
+    };
+    if (prev) prev.onclick = function() { stepBy(-1); };
+    if (next) next.onclick = function() { stepBy(1); };
+    dots.concat(ticks).forEach(function(d) { d.onclick = function() { var i = dots.indexOf(d) >= 0 ? dots.indexOf(d) : ticks.indexOf(d); go(n > 1 ? i / (n - 1) : 0); }; });
+    tr.addEventListener('scroll', function() { if (!pinned()) onScroll(); }, { passive: true });
+    window.addEventListener('scroll', function() { if (pinned()) onScroll(); }, { passive: true });
+    // Snap lines the first card up with the page column, not the screen edge, when the row runs to the edge.
+    var padFix = function() { if (pinned()) return; var pl = parseFloat(getComputedStyle(tr).paddingLeft) || 0; tr.style.scrollPaddingLeft = pl + 'px'; tr.style.scrollPaddingRight = (parseFloat(getComputedStyle(tr).paddingRight) || 0) + 'px'; if (!tr._ldInit) { tr._ldInit = 1; tr.scrollLeft = 0; } };
+    var relayout = function() { layoutPin(); padFix(); onScroll(); };
+    window.addEventListener('resize', relayout); window.addEventListener('hashchange', function() { setTimeout(relayout, 60); }); window.addEventListener('load', relayout);
+    setTimeout(relayout, 30); setTimeout(relayout, 600);
+    // Dragging with a mouse (touch already swipes); a drag doesn't count as a click on a card.
+    var dragX = null, startL = 0, moved = false;
+    tr.addEventListener('pointerdown', function(e) { if (e.pointerType !== 'mouse' || e.button || pinned()) return; if (PREVIEW && e.target.closest('[data-ed]')) return; dragX = e.clientX; startL = tr.scrollLeft; moved = false; });
+    window.addEventListener('pointermove', function(e) { if (dragX == null) return; var dx = e.clientX - dragX; if (Math.abs(dx) > 5 && !moved) { moved = true; tr.classList.add('drag'); } if (moved) tr.scrollLeft = startL - dx; });
+    window.addEventListener('pointerup', function() {
+      if (dragX == null) return; dragX = null;
+      if (moved) { tr.classList.remove('drag'); var cw = cards[0].getBoundingClientRect().width + (parseFloat(getComputedStyle(tr).columnGap) || 0); tr.scrollTo({ left: Math.round(tr.scrollLeft / cw) * cw, behavior: 'smooth' }); setTimeout(function() { moved = false; }, 0); }
+    });
+    tr.addEventListener('click', function(e) { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+    // Moving on by itself, paused while the pointer or focus is on it, or it's off screen.
+    var auto = +car.getAttribute('data-auto') || 0, hold = false, seen = false;
+    if (auto && !reduce && !PREVIEW) {
+      car.addEventListener('pointerenter', function() { hold = true; }); car.addEventListener('pointerleave', function() { hold = false; });
+      car.addEventListener('focusin', function() { hold = true; }); car.addEventListener('focusout', function() { hold = false; });
+      if ('IntersectionObserver' in window) new IntersectionObserver(function(es) { seen = es[0].isIntersecting; }).observe(car); else seen = true;
+      setInterval(function() { if (hold || !seen || document.hidden || root.classList.contains('ld-dt-open')) return; if (p >= 0.995) go(0); else stepBy(1); }, auto * 1000);
+    }
+  });
+  /* Cards and tiles that open into a full page, growing out of where they were clicked */
+  var ov = null, from = null, pushed = false;
+  var place = function(x, y) { ov.style.setProperty('--x', x + 'px'); ov.style.setProperty('--y', y + 'px'); };
+  var fill = function(src) {
+    ov.innerHTML = src.outerHTML; ov.firstChild.removeAttribute('data-dt');
+    ov.style.setProperty('--dc', src.getAttribute('data-c')); ov.style.setProperty('--di', src.getAttribute('data-ink'));
+    ov.setAttribute('aria-label', src.getAttribute('data-t') || 'Details');
+  };
+  var close = function(fromPop) {
+    if (!ov || !ov.classList.contains('on')) return;
+    if (from && from.isConnected) { var r = from.getBoundingClientRect(); place(r.left + r.width / 2, r.top + r.height / 2); }
+    ov.classList.remove('on'); root.classList.remove('ld-dt-open');
+    if (from && from.focus) try { from.focus({ preventScroll: true }); } catch (x) {}
+    if (pushed && !fromPop) { pushed = false; try { history.back(); } catch (x) {} }
+    pushed = false;
+  };
+  var open = function(card, x, y) {
+    var sec = card.closest('section.ld-block'), i = card.getAttribute('data-dt'), src = sec && sec.querySelector('.ld-dts .ld-dt[data-dt="' + i + '"]');
+    if (!src) return;
+    if (!ov) {
+      ov = document.createElement('div'); ov.className = 'ld-dt-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
+      ov.addEventListener('click', function(e) {
+        if (e.target.closest('[data-dt-x]')) { close(); return; }
+        var nx = e.target.closest('[data-dt-next]');
+        if (nx) {
+          var s2 = ov._sec && ov._sec.querySelector('.ld-dts .ld-dt[data-dt="' + nx.getAttribute('data-dt-next') + '"]'), c2 = ov._sec && ov._sec.querySelector('[data-dt="' + nx.getAttribute('data-dt-next') + '"].ld-dt-go');
+          if (!s2) return;
+          if (c2) from = c2;
+          ov.classList.add('swap'); setTimeout(function() { fill(s2); ov.scrollTop = 0; ov.classList.remove('swap'); var f = ov.querySelector('.ld-dt-next') || ov.querySelector('.ld-dt-x'); if (f) f.focus(); }, reduce ? 0 : 200);
+        }
+      });
+      ov.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        if (e.key !== 'Tab') return;
+        var f = [].slice.call(ov.querySelectorAll('button,a[href]')); if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      });
+      window.addEventListener('popstate', function() { if (ov.classList.contains('on')) { pushed = false; close(true); } });
+    }
+    from = card; ov._sec = sec; fill(src); ov.scrollTop = 0; place(x, y);
+    ov.getBoundingClientRect();
+    ov.classList.add('on'); root.classList.add('ld-dt-open');
+    if (!PREVIEW) try { history.pushState({ ldDt: 1 }, ''); pushed = true; } catch (x) {}
+    setTimeout(function() { var b = ov.querySelector('.ld-dt-x'); if (b) b.focus({ preventScroll: true }); }, reduce ? 0 : 450);
+  };
+  document.addEventListener('click', function(e) {
+    var card = e.target.closest && e.target.closest('.ld-dt-go');
+    if (!card || (ov && ov.contains(card))) return;
+    if (PREVIEW && e.target.closest('[data-ed]')) return;
+    e.preventDefault(); open(card, e.clientX, e.clientY);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var card = e.target.closest && e.target.closest('.ld-dt-go'); if (!card || e.target !== card) return;
+    e.preventDefault(); var r = card.getBoundingClientRect(); open(card, r.left + r.width / 2, r.top + r.height / 2);
+  });
+  /* Timelines whose line fills in as the page scrolls */
+  var vts = [].slice.call(document.querySelectorAll('.ld-vt.prog'));
+  if (vts.length) {
+    var tick = function() {
+      vts.forEach(function(ol) {
+        var r = ol.getBoundingClientRect(); if (!r.height) return;
+        var line = innerHeight * 0.62, q = reduce ? 1 : Math.max(0, Math.min(1, (line - r.top) / r.height));
+        ol.style.setProperty('--p', q.toFixed(4));
+        [].forEach.call(ol.children, function(li) { var m = li.querySelector('.ld-vt-m'); if (m) li.classList.toggle('on', m.getBoundingClientRect().top < line || reduce); });
+      });
+    };
+    window.addEventListener('scroll', tick, { passive: true }); window.addEventListener('resize', tick); window.addEventListener('hashchange', function() { setTimeout(tick, 60); }); tick(); setTimeout(tick, 400);
+  }
+}
+
 var _LD_PREVIEW = false;
 /** In the editor's preview, text can be edited in place: data-ed names what it edits (data-ml: paragraphs). */
 function ldEd(ref, ml) { return _LD_PREVIEW ? ' data-ed="' + h(ref) + '"' + (ml ? ' data-ml="1"' : '') : ''; }
@@ -10496,7 +11129,7 @@ function ldAnimRuntime(A) {
   // A wipe starts fully clipped, which the browser counts as out of view: watch its block instead.
   var reveal = function(im, fromLeft) { im.classList.add('ld-reveal', fromLeft ? 'from-l' : 'from-r'); var w = im.parentNode; (w._ldApply = w._ldApply || []).push(im); targets.push(w); };
   var side = function(st, fromLeft) { return st === 'slide' ? (fromLeft ? 'left' : 'right') : st; };
-  var GROUPS = '.ld-cards,.ld-facts,.ld-tl,.ld-gal,.ld-docs,.ld-ev,.ld-people,.ld-faq';
+  var GROUPS = '.ld-cards,.ld-facts,.ld-tl,.ld-vt,.ld-bn,.ld-gal,.ld-docs,.ld-ev,.ld-people,.ld-faq';
   document.querySelectorAll('section.ld-block[data-anim]').forEach(function(sec) {
     var st = sec.getAttribute('data-anim');
     var sp = sec.querySelector('.ld-split');
@@ -11841,7 +12474,7 @@ function ldMotionRuntime(M) {
   var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var HOVER = !!(window.matchMedia && matchMedia('(hover: hover)').matches);
   var de = document.documentElement, q = function(r, s) { return [].slice.call(r.querySelectorAll(s)); };
-  var GROUPS = '.ld-cards,.ld-facts,.ld-tl,.ld-gal,.ld-docs,.ld-ev,.ld-people,.ld-faq,.ld-quotes,.ld-plans,.ld-logos,.ld-actions';
+  var GROUPS = '.ld-cards,.ld-facts,.ld-tl,.ld-vt,.ld-bn,.ld-gal,.ld-docs,.ld-ev,.ld-people,.ld-faq,.ld-quotes,.ld-plans,.ld-logos,.ld-actions';
   var NOTLAYER = /^(defs|style|title|desc|metadata|linearGradient|radialGradient|clipPath|mask|pattern|symbol|filter|marker)$/i;
   var layersOf = function(sec) {
     var cvs = sec.querySelector('.ld-cv'); if (cvs) return q(cvs, '.ld-cv-l');
@@ -13419,8 +14052,12 @@ function ldBlockHTML(b) {
   else if (b.type === 'facts') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
     + '<div class="ld-facts">' + items.map(function(x) { return '<div class="ld-fact"><b' + I(x.i, 'value') + '>' + h(x.it.value) + '</b><span' + I(x.i, 'label') + '>' + h(x.it.label) + '</span></div>'; }).join('') + '</div></div>';
   else if (b.type === 'cards') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '') + ldCardsHTML(b, items, I) + '</div>';
+  else if (b.type === 'timeline' && b.tlStyle && b.tlStyle !== 'across') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '') + ldVTimelineHTML(b, items, I) + '</div>';
+  else if (b.type === 'bento') inner = b.bnWide === 'full' ? (head || b.body ? '<div class="ld-in"><div class="ld-narrow">' + head + (b.body ? body() : '') + '</div></div>' : '') + '<div class="ld-bn-full">' + ldBentoHTML(b, I) + '</div>'
+    : '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + ldBentoHTML(b, I) + '</div>';
+  else if (b.type === 'divider') inner = ldDividerHTML(b);
   else if (b.type === 'timeline') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
-    + '<ol class="ld-tl">' + items.map(function(x) { return '<li><small' + I(x.i, 'date') + '>' + h(x.it.date) + '</small><h3' + I(x.i, 'title') + '>' + h(x.it.title) + '</h3><div' + I(x.i, 'body', 1) + '>' + ldFmt(x.it.body) + '</div></li>'; }).join('') + '</ol></div>';
+    + '<ol class="ld-tl">' + items.map(function(x) { return '<li' + (/^(done|now|next)$/.test(x.it.status || '') ? ' class="st-' + x.it.status + '"' : '') + '>' + (x.it.image ? '<img class="ld-tl-img" src="' + h(x.it.image) + '" alt="" loading="lazy"/>' : '') + '<small' + I(x.i, 'date') + '>' + h(x.it.date) + '</small><h3' + I(x.i, 'title') + '>' + h(x.it.title) + '</h3><div' + I(x.i, 'body', 1) + '>' + ldFmt(x.it.body) + '</div></li>'; }).join('') + '</ol></div>';
   else if (b.type === 'quote') inner = '<div class="ld-in"><div class="ld-narrow ld-quote">' + tag + '<blockquote' + ldEd(B + 'body') + '>' + h(b.body) + '</blockquote>' + (b.by ? '<cite' + ldEd(B + 'by') + '>' + h(b.by) + '</cite>' : '') + '</div></div>';
   else if (b.type === 'map') {
     // The map at a scene's view (or the site), live on the published site; a picture of it in the editor.
@@ -13581,7 +14218,7 @@ function ldBlockHTML(b) {
       + (b.button ? '<a' + ldBtnA(b.btnSt, 'fill') + ' href="' + href + '"' + go + (b.target === 'url' ? ' target="_blank" rel="noopener"' : '') + ldEd(B + 'button') + '>' + h(b.button) + '</a>' : '') + '</div>';
   }
   var sp = b.spaceTop != null || b.spaceBottom != null;
-  var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';' : '') + (bg ? bg.st : '') + (_LD_COL ? 'grid-column:span ' + _LD_COL + ';' : '');
+  var st = (sp ? (b.spaceTop != null ? '--pt:' + (+b.spaceTop) + 'px;' : '') + (b.spaceBottom != null ? '--pb:' + (+b.spaceBottom) + 'px;' : '') : '') + (custom ? 'background:' + b.toneColor + ';color:' + ldInkFor(b.toneColor) + ';--bgc:' + b.toneColor + ';' : '') + (bg ? bg.st : '') + (_LD_COL ? 'grid-column:span ' + _LD_COL + ';' : '');
   if (b.type === 'compare' && b.image && b.image2 && ldLab('spot') && b.cmpMode === 'spot') inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + ldSpotHTML(b, /^\d+\/\d+$/.test(b.cmpRatio || '') ? b.cmpRatio : '16/9') + (b.caption ? '<p class="ld-img-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '') + '</div>';
   if (b.type === 'marquee') inner = ldMarqueeHTML(b, head);
   if (bg && bg.html) inner = ldLabBgImg(b, bg.html) + inner;
@@ -14752,8 +15389,9 @@ function renderLandingEditor() {
       + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">You can also drag these in the preview: the bars on the block’s top and bottom edges, and the handle beside the image. Drag the ' + lucideSVG('grip-vertical', 11, 'currentColor').replace('display:block', 'display:inline-block;vertical-align:-1px') + ' handle to move the block.</div>';
     html += '<div class="lr" style="margin-bottom:8px"><span class="ll">Small label</span><button class="tg' + (b.showTag !== false ? ' on' : '') + '" data-tag-s="block"></button></div>'
       + (b.showTag !== false ? ldField('Label', 'block', 'eyebrow', b.eyebrow, 'e.g. Introduction') : '');
-    if (b.type !== 'quote') html += ldField('Heading', 'block', 'heading', b.heading, '');
-    if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
+    if (b.type !== 'quote' && b.type !== 'divider') html += ldField('Heading', 'block', 'heading', b.heading, '');
+    if (b.type === 'divider') { /* no words of its own */ }
+    else if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
     else html += ldArea(b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
     if (b.type === 'imageText' || b.type === 'split') html += ldImage('Image', 'block', 'image', b.image) + ldField('Image description (for screen readers)', 'block', 'alt', b.alt, '') + ldSelect('Image on the', 'block', 'side', b.side || 'right', [['right', 'Right'], ['left', 'Left']])
       + (b.type === 'imageText' ? ldField('Caption', 'block', 'imgCaption', b.imgCaption, 'Optional, e.g. Site location plan') : '')
@@ -14827,7 +15465,9 @@ function renderLandingEditor() {
     if (b.type === 'canvas') html += ldCanvasPanelHTML(b);
     if (b.type === 'embed') html += ldArea('Embed code or web address', 'block', 'code', b.code, '<iframe src="…"></iframe>  or  https://…', 4, 'Paste the embed code a service gives you (a Google Form, a calendar, a booking page, a survey) or its web address. Code with scripts runs only on the published site.')
       + ldRange('Height', 'embedH', +b.embedH || 480, 160, 1200, 10, 'px') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
-    if (b.type === 'cards') {
+    html += ldLayoutPanelHTML(b);
+    if (b.type === 'bento') html += ldBentoPanelHTML(b);
+    else if (b.type === 'cards') {
       var CF = LD_CARD_FIELDS[b.cardStyle || 'simple'];
       html += '</div><div class="rs"><div class="st">Cards</div>' + ldSelect('Card style', 'block', 'cardStyle', b.cardStyle || 'simple', LD_CARD_STYLES, true);
       (b.items || []).forEach(function(it, i) {
@@ -14836,7 +15476,8 @@ function renderLandingEditor() {
           + CF.map(function(f) {
             if (f === 'title') return '<div class="f"><label class="fl">Title</label><input type="text" data-s="item" data-i="' + i + '" data-k="title" value="' + ldEsc(it.title) + '"/></div>';
             if (f === 'body') return '<div class="f"><label class="fl">Text</label><textarea data-s="item" data-i="' + i + '" data-k="body" rows="2" style="min-height:44px">' + ldEsc(it.body) + '</textarea></div>';
-            if (f === 'meta') return '<div class="f"><label class="fl">' + (b.cardStyle === 'photo' ? 'Tags (separate with commas)' : 'Small print') + '</label><input type="text" data-s="item" data-i="' + i + '" data-k="meta" value="' + ldEsc(it.meta) + '" placeholder="' + (b.cardStyle === 'photo' ? 'Homes, Open space' : 'e.g. By the design team') + '"/></div>';
+            if (f === 'meta') return '<div class="f"><label class="fl">' + (b.cardStyle === 'photo' ? 'Tags (separate with commas)' : /^(print|overlay|outline)$/.test(b.cardStyle) ? 'Small label (e.g. a time or phase)' : 'Small print') + '</label><input type="text" data-s="item" data-i="' + i + '" data-k="meta" value="' + ldEsc(it.meta) + '" placeholder="' + (b.cardStyle === 'photo' ? 'Homes, Open space' : 'e.g. By the design team') + '"/></div>';
+            if (f === 'tag') return ldItemField(i, 'tag', 'Tag', it.tag, 'e.g. Homes');
             if (f === 'link') return '<div class="f"><label class="fl">Link (optional)</label><input type="text" data-s="item" data-i="' + i + '" data-k="link" value="' + ldEsc(it.link) + '" placeholder="https://"/></div>';
             if (f === 'color') return '<div class="f"><label class="fl">Colour</label><div class="cr"><input type="color" data-card-col="' + i + '" value="' + h(/^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '#ffffff') + '"/><button class="btn btn-g" data-card-col-clear="' + i + '" style="font-size:10.5px">' + (it.color ? 'Use default' : 'Default colour') + '</button></div></div>';
             if (f === 'image') return '<div class="f"><label class="fl">Image</label>' + (it.image ? '<img src="' + ldEsc(it.image) + '" alt="" style="display:block;width:100%;max-height:90px;object-fit:cover;border-radius:4px;margin-bottom:6px"/>' : '')
@@ -14845,7 +15486,7 @@ function renderLandingEditor() {
               + '<div class="ld-ip-grid"><button data-card-icon="' + i + '" data-name="" title="No icon">–</button>' + Object.keys(LUCIDE_PATHS).map(function(k) { return '<button data-card-icon="' + i + '" data-name="' + k + '" title="' + k + '"' + (it.icon === k ? ' class="on"' : '') + '>' + lucideSVG(k, 16, 'currentColor') + '</button>'; }).join('') + '</div>'
               + '<button class="btn btn-g" data-card-icon-up="' + i + '" style="width:100%;margin-top:6px">Upload your own (SVG or PNG)</button></details></div>';
             return '';
-          }).join('') + '</div>';
+          }).join('') + ldCardDetailFields(b, it, i, CF) + '</div>';
       });
       html += '<button class="btn btn-g btn-ic" id="ld-item-add" style="width:100%">' + lucideSVG('plus', 12, 'currentColor') + 'Add card</button>';
     } else if (LD_ITEM_FIELDS[b.type]) {
@@ -14861,7 +15502,8 @@ function renderLandingEditor() {
               ? '<div class="f"><label class="fl">' + f[1] + '</label><textarea data-s="item" data-i="' + i + '" data-k="' + f[0] + '" rows="' + (f[3] === 'area' ? 3 : 2) + '" style="min-height:44px" placeholder="' + ldEsc(f[2]) + '">' + ldEsc(it[f[0]]) + '</textarea></div>'
               : '<div class="f"><label class="fl">' + f[1] + '</label><input type="text" data-s="item" data-i="' + i + '" data-k="' + f[0] + '" value="' + ldEsc(it[f[0]]) + '" placeholder="' + ldEsc(f[2]) + '"/></div>';
           }).join('')
-          + (LD_ITEM_IMAGES[b.type] ? '<div class="f"><label class="fl">' + (b.type === 'people' ? 'Photo' : 'Image') + '</label>' + (it.image ? '<img src="' + ldEsc(it.image) + '" alt="" style="display:block;width:100%;max-height:90px;object-fit:cover;border-radius:4px;margin-bottom:6px"/>' : '')
+          + (b.type === 'timeline' && b.tlMarker === 'icon' && b.tlStyle && b.tlStyle !== 'across' ? ldIconPickHTML(i, it) : '')
+          + (LD_ITEM_IMAGES[b.type] ? '<div class="f"><label class="fl">' + (b.type === 'people' ? 'Photo' : b.type === 'timeline' ? 'Picture (optional)' : 'Image') + '</label>' + (it.image ? '<img src="' + ldEsc(it.image) + '" alt="" style="display:block;width:100%;max-height:90px;object-fit:cover;border-radius:4px;margin-bottom:6px"/>' : '')
             + '<div style="display:flex;gap:6px"><button class="btn btn-g" data-card-img="' + i + '" style="flex:1">' + (it.image ? 'Replace' : 'Upload image') + '</button>' + (it.image ? '<button class="btn btn-g" data-card-img-clear="' + i + '">Remove</button>' : '') + '</div></div>' : '')
           + '</div>';
       });
@@ -14875,7 +15517,7 @@ function renderLandingEditor() {
   rp.querySelectorAll('[data-ld-pw]').forEach(function(bt) {
     bt.onclick = function() { var pg = ldPage(); if (!pg) return; if (pg.password != null && pg.password !== false) { delete pg.password; delete pg.pwSalt; } else pg.password = ''; markDirty(); renderLandingEditor(); renderLandingList(); };
   });
-  (function() { var bk = ldBlock(); if (!bk || LDSEL !== bk.id) return; if (el('ld-art-svg')) ldArtBind(rp, bk); if (rp.querySelector('[data-cv-add]')) ldCanvasBind(rp, bk); if (rp.querySelector('[data-ix-add]')) ldMotionBind(rp, bk); ldLabsBlockBind(rp, bk); ldLabsLayerBind(rp, bk); })();
+  (function() { var bk = ldBlock(); if (!bk || LDSEL !== bk.id) return; if (el('ld-art-svg')) ldArtBind(rp, bk); if (rp.querySelector('[data-cv-add]')) ldCanvasBind(rp, bk); if (rp.querySelector('[data-ix-add]')) ldMotionBind(rp, bk); ldLayoutBind(rp, bk); ldLabsBlockBind(rp, bk); ldLabsLayerBind(rp, bk); })();
   if (LDSEL === 'labs') ldLabsBind(rp);
   rp.querySelectorAll('[data-ld-share]').forEach(function(bt) {
     bt.onclick = function() { var bb = ldBlock(); if (!bb) return; if (bt.dataset.ldShare === 'on') bb.syncId = 'sy' + Date.now().toString(36); else delete bb.syncId; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };

@@ -100,6 +100,38 @@ editor has changes the preview hasn't got, one button publishes or updates it. T
 Publish, Preview for the client, and never touches the live site. Publishing needs allto on Cloudflare, signed in as an
 admin. The QR code is drawn in the browser by qrcode-generator (MIT), kept in `public/shared/qrcode.min.js`.
 
+**Cards: layouts and set-ups (Cards, Layout).** Every card style now has columns, the space between cards, corner
+rounding, a shadow, a hover effect (lift, tilt, zoom the picture), a picture shape and text alignment. There are four
+new styles: Posters (colour panels set slightly askew, with a small label such as a time and a coloured tag), Words
+over the picture, Numbered, and Outlined (fills with the card's colour on hover).
+
+**Carousel (Add a block, Lists; or Cards, Layout, Lay out as a carousel).** Lays out any card style in a row that moves
+sideways. You set the card width and whether the row runs to the screen edge. The row moves by swiping, dragging or the
+arrows, or by scrolling down the page, where the section pins in place while the cards move across. It shows your place
+with dots, a progress bar or a scale of the cards' small labels, and it can move on by itself. On phones a pinned
+carousel becomes a swipeable row, and page snapping pauses while a pinned carousel is on screen.
+
+**Cards that open into a page (Cards, Clicking a card).** Each card opens full screen in its own colour, growing out of
+where it was clicked. The page has the card's picture or icon, opening words, numbered points and figures (written as
+`figure | what it is`, one per line), a link and Next. Back, Esc or the phone's back button closes it, and focus
+returns to the card. Bento tiles can open the same way.
+
+**Bento grid (Add a block, Layout).** A grid of tiles: words, a big figure, a figure with a chart (a pie slice, peaks or
+bars) or a picture. Each tile has its own width, height and colour, and can open a link or its own full page. There are
+ready-made layouts (Showcase, Mosaic, Magazine, Row of figures, Feature and list), which keep your tiles' content. You set
+the columns, row height, gaps, rounding, and whether the grid sits in the page column or runs edge to edge. You click
+tiles in the small map to edit them. On phones the grid narrows to two columns, then one.
+
+**Divider (Add a block, Layout).** Lines (solid, dashed, dotted, double, fading), a wavy or zigzag line, a row of dots, a
+line with a symbol or a word in the middle, and section edges (wave, curve, slant, zigzag, hills) that join one
+section's colour to the next. Each takes a colour, thickness, length and alignment.
+
+**Timeline set-ups (Timeline, Set-up; or Add a block, Timeline, vertical).** Besides across the page, a timeline can run
+down the page with the line on the left, alternate from side to side, show numbered steps, or show cards along the
+line. Markers can be dots, rings, numbers or icons. The line can fill in as the page scrolls, with each stage lighting
+up as it's reached. Each stage can be marked Done, Happening now (ringed, with a "We are here" label you can change) or
+Still to come, and can have a picture.
+
 **Header design (Pages tab, Site, Header and menu).** For matching a client's own website: quick styles (Classic,
 Brand colour, Centred, Minimal, Dark), five layouts (logo left with the menu right, in the middle or beside it; logo
 in the middle; logo above the menu), the header's colour (brand colours one click away) and word colour, a hover
