@@ -416,7 +416,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <div id="lp-style"><div id="st-list"></div></div>
 </div>
 <div id="mp"><div id="pm"></div>
-  <div id="ld-stage"><div class="ld-dev"><button type="button" class="btn btn-g btn-ic on" data-ld-dev="desktop"><span class="ico-h" data-icon="monitor" data-icon-size="13"></span>Desktop</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="phone"><span class="ico-h" data-icon="smartphone" data-icon-size="13"></span>Phone</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="both"><span class="ico-h" data-icon="columns-2" data-icon-size="13"></span>Both</button></div><div id="ld-dwrap" data-cap="Desktop"><div style="display:contents" id="ld-dclip"><iframe id="ld-frame" title="Pages preview"></iframe></div></div><div id="ld-mwrap" data-cap="Phone"><iframe id="ld-frame-m" title="Pages preview on a phone"></iframe></div></div>
+  <div id="ld-stage"><div class="ld-dev"><button type="button" class="btn btn-g btn-ic on" data-ld-dev="desktop"><span class="ico-h" data-icon="monitor" data-icon-size="13"></span>Desktop</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="phone"><span class="ico-h" data-icon="smartphone" data-icon-size="13"></span>Phone</button><button type="button" class="btn btn-g btn-ic" data-ld-dev="both"><span class="ico-h" data-icon="columns-2" data-icon-size="13"></span>Both</button><button type="button" class="btn btn-g btn-ic" id="ld-ondev" title="Preview on your phone: a QR code for the site’s preview address" style="margin-left:10px"><span class="ico-h" data-icon="qr-code" data-icon-size="13"></span>On a phone</button></div><div id="ld-dwrap" data-cap="Desktop"><div style="display:contents" id="ld-dclip"><iframe id="ld-frame" title="Pages preview"></iframe></div></div><div id="ld-mwrap" data-cap="Phone"><iframe id="ld-frame-m" title="Pages preview on a phone"></iframe></div></div>
   <div id="draw-toolbar" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:6px 8px;gap:6px;align-items:center;z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.2)">
     <span style="font-size:11px;color:var(--ghost)">Draw mode</span>
     <button class="btn btn-g btn-ic" id="draw-poly-btn" style="font-size:11px;padding:4px 10px"><span class="ico-h" data-icon="pentagon" data-icon-size="12"></span>Polygon</button>
@@ -645,6 +645,7 @@ var LUCIDE_PATHS = {
   'panel-bottom': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/>',
   'monitor': '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
   'smartphone': '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  'qr-code': '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
   'pen-tool': '<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>',
   'arrow-up-right': '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
   'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
@@ -11060,6 +11061,75 @@ function ldCommentsPanel() {
     });
   }, function(e) { box.textContent = e.message; });
 }
+/** Publish the site as it is now to its preview address (not the live site). say(text) reports progress. */
+function ldPublishPreview(say) {
+  var C = window.Allto && Allto.cloud && Allto.cloud.publish, site = ldPubSite();
+  if (!C) return Promise.reject(new Error('Publishing works in allto on Cloudflare, signed in. Here, use Export to download the site.'));
+  var snap = ldHash(ldSnap());
+  return C.ensure(site, { analytics: false }).then(function(r) {
+    say('Building the site…');
+    return ldBuildSite('https://preview.' + r.project.subdomain, null, function(n, of) { say('Preparing pictures (' + n + ' of ' + of + ')…'); }, { preview: true });
+  }).then(function(files) {
+    say('Uploading ' + files.length + ' files…');
+    return C.preview(site, { name: P.siteTitle || P.name || site, files: files });
+  }).then(function(j) { P.publish.preview = { url: j.url, at: j.record.at, snap: snap }; markDirty(); return j; });
+}
+/** Preview on a phone: a QR code for the preview address, opening at the page being edited, and a button to bring
+ *  the preview up to date first. */
+function ldLoadQR(cb) {
+  if (window.qrcode) return cb();
+  var q = ldLoadQR.q; if (q) { q.push(cb); return; } q = ldLoadQR.q = [cb];
+  var done = function(err) { ldLoadQR.q = null; q.forEach(function(f) { f(err); }); };
+  var s = document.createElement('script'); s.src = '/shared/qrcode.min.js'; s.onload = function() { done(); }; s.onerror = function() { done(new Error('no qr')); }; document.head.appendChild(s);
+}
+function ldOnDevice() {
+  var old = el('ld-ondev-m'); if (old) old.remove();
+  var C = window.Allto && Allto.cloud && Allto.cloud.publish, site = ldPubSite();
+  var m = document.createElement('div'); m.id = 'ld-ondev-m'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Preview on your phone');
+  m.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(15,14,13,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+  m.innerHTML = '<div style="background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(400px,100%);padding:22px 22px 18px;position:relative">'
+    + '<button type="button" class="ib" data-x="1" aria-label="Close" style="position:absolute;top:12px;right:12px">' + lucideSVG('x', 16, 'currentColor') + '</button>'
+    + '<div style="font-size:16px;font-weight:600;margin-bottom:4px">Preview on your phone</div>'
+    + '<div style="font-size:11.5px;line-height:1.55;color:var(--ghost);margin-bottom:14px">Scan the code with your phone’s camera to open the site’s preview address: a copy of the site that isn’t the live one, for checking on real phones and tablets. Search engines leave it alone.</div>'
+    + '<div id="ld-ondev-body"></div><div id="ld-ondev-msg" role="status" style="font-size:11.5px;line-height:1.55;margin-top:10px"></div></div>';
+  document.body.appendChild(m);
+  var close = function() { m.remove(); document.removeEventListener('keydown', esc); };
+  var esc = function(e) { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc);
+  m.addEventListener('click', function(e) { if (e.target === m || e.target.closest('[data-x]')) close(); });
+  var say = function(t, bad) { var x = el('ld-ondev-msg'); if (x) { x.textContent = t; x.style.color = bad ? '#c0392b' : 'var(--ink)'; } };
+  var can = null;
+  var paint = function() {
+    var body = el('ld-ondev-body'); if (!body) return;
+    var pv = (P.publish || {}).preview, pg = LDPAGE && LDPAGE !== 'home' ? ldPage() : null;
+    var url = pv && pv.url ? pv.url.replace(/\/$/, '') + (pg && pg.title ? '/' + ldPagePath(pg) + '/' : '/') : '';
+    var stale = pv && pv.url && (!pv.snap || pv.snap !== ldHash(ldSnap()));
+    var btn = '<button class="btn btn-ic" id="ld-ondev-go" style="width:100%;justify-content:center;background:var(--ink);color:var(--bg)"' + (_ldPubBusy || can === false || !C ? ' disabled' : '') + '>' + lucideSVG(pv && pv.url ? 'refresh-cw' : 'upload', 13, 'currentColor') + (pv && pv.url ? 'Update the preview with my changes' : 'Publish a preview') + '</button>';
+    body.innerHTML = (url ? '<div style="display:flex;gap:16px;align-items:center;margin-bottom:14px"><div id="ld-ondev-qr" style="width:148px;height:148px;flex:0 0 148px;padding:8px;background:#fff;border-radius:8px;border:1px solid var(--border)"></div>'
+        + '<div style="font-size:11.5px;line-height:1.55;min-width:0"><div style="font-weight:600;margin-bottom:4px">Opens ' + (pg && pg.title ? 'the “' + h(pg.title) + '” page' : 'the home page') + '</div>'
+        + '<a href="' + h(url) + '" target="_blank" rel="noopener" style="word-break:break-all">' + h(url.replace(/^https:\/\//, '')) + '</a>'
+        + '<div style="margin-top:6px"><a href="#" id="ld-ondev-copy">Copy link</a></div>'
+        + '<div style="color:' + (stale ? '#b45309' : 'var(--ghost)') + ';margin-top:6px">' + (stale ? 'You’ve made changes since it was published ' + h(String(pv.at || '').slice(0, 16).replace('T', ' ')) + '. Update it to see them on the phone.' : 'Up to date (published ' + h(String(pv.at || '').slice(0, 16).replace('T', ' ')) + ').') + '</div></div></div>'
+      : '<div style="font-size:12px;line-height:1.55;margin-bottom:12px">There’s no preview yet. Publish one (it doesn’t touch the live site), then scan the code that appears here.</div>')
+      + (C ? btn : '<div style="font-size:11.5px;line-height:1.55;color:var(--ghost)">Previews are published from allto on Cloudflare, signed in. Here, use Export to download the site instead.</div>')
+      + (can === false ? '<div style="font-size:11px;color:#b45309;margin-top:8px">Only an allto admin can publish a preview. Ask one to publish it, then scan the code here.</div>' : '');
+    if (url) ldLoadQR(function(err) {
+      var box = el('ld-ondev-qr'); if (!box) return;
+      if (err || !window.qrcode) { box.innerHTML = '<div style="font-size:11px;color:var(--ghost);padding:8px">The QR code couldn’t load. Use the link instead.</div>'; return; }
+      var q = qrcode(0, 'M'); q.addData(url); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+      var sv = box.querySelector('svg'); if (sv) { sv.setAttribute('width', '100%'); sv.setAttribute('height', '100%'); sv.setAttribute('role', 'img'); sv.setAttribute('aria-label', 'QR code for ' + url); }
+    });
+    var cp = el('ld-ondev-copy'); if (cp) cp.onclick = function(e) { e.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function() { mtToast('Link copied'); }, function() { prompt('Copy the link:', url); }); };
+    var go = el('ld-ondev-go'); if (go) go.onclick = function() {
+      if (_ldPubBusy) return; _ldPubBusy = true; go.disabled = true;
+      ldPublishPreview(say).then(function(j) { say(j.note || 'Done. It can take a minute to show on the phone.', !!j.note); renderLandingList(); })
+        .catch(function(e) { say(e.message || 'The preview couldn’t be published.', true); })
+        .then(function() { _ldPubBusy = false; paint(); });
+    };
+  };
+  paint();
+  if (C) C.status(site).then(function(j) { can = !!(j && j.ready && j.canPublish); if (j && j.ready === false) say('Publishing isn’t switched on yet: see docs/cloudflare.md.', true); paint(); }, function() {});
+}
 function ldPublishPanel() {
   var C = window.Allto && Allto.cloud && Allto.cloud.publish, site = ldPubSite(), pub = P.publish;
   var fx = ldSiteCheck(true).filter(function(x) { return x.lvl === 'fix'; }).length;
@@ -11131,7 +11201,8 @@ function ldPublishPanel() {
   var pmsg = function(t, bad) { var m = el('ld-prev-msg'); if (m) { m.textContent = t; m.style.color = bad ? '#c0392b' : 'var(--ink)'; } };
   var ldPrevPaint = function() {
     var ps = el('ld-prev-st'), pv = P.publish.preview; if (!ps) return;
-    ps.innerHTML = pv && pv.url ? '<b style="color:var(--ink)">Preview:</b> <a href="' + h(pv.url) + '" target="_blank" rel="noopener">' + h(pv.url.replace(/^https:\/\//, '')) + '</a> <a href="#" id="ld-prev-copy">Copy link</a><br/>Updated ' + h(String(pv.at || '').slice(0, 16).replace('T', ' ')) + '. <a href="#" data-ld-go="comments">Client comments</a>' : 'No preview yet.';
+    ps.innerHTML = pv && pv.url ? '<b style="color:var(--ink)">Preview:</b> <a href="' + h(pv.url) + '" target="_blank" rel="noopener">' + h(pv.url.replace(/^https:\/\//, '')) + '</a> <a href="#" id="ld-prev-copy">Copy link</a> · <a href="#" id="ld-prev-qr">QR code</a><br/>Updated ' + h(String(pv.at || '').slice(0, 16).replace('T', ' ')) + '. <a href="#" data-ld-go="comments">Client comments</a>' : 'No preview yet.';
+    var pq = el('ld-prev-qr'); if (pq) pq.onclick = function(e) { e.preventDefault(); ldOnDevice(); };
     var cp = el('ld-prev-copy'); if (cp) cp.onclick = function(e) { e.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(pv.url) : Promise.reject()).then(function() { mtToast('Link copied'); }, function() { prompt('Copy the link:', pv.url); }); };
     ldGoLinks(ps);
   };
@@ -11174,12 +11245,8 @@ function ldPublishPanel() {
   el('ld-prev-go').onclick = function() {
     if (_ldPubBusy) return;
     _ldPubBusy = true; el('ld-prev-go').disabled = true;
-    build(true, pmsg).then(function(o) {
-      pmsg('Uploading ' + o.files.length + ' files…');
-      return C.preview(site, { name: P.siteTitle || P.name || site, files: o.files }).then(function(j) {
-        P.publish.preview = { url: j.url, at: j.record.at }; markDirty();
-        pmsg(j.note || 'Done. Send the link to the client; it can take a minute to show.', !!j.note); ldPrevPaint(); renderLandingList();
-      });
+    ldPublishPreview(pmsg).then(function(j) {
+      pmsg(j.note || 'Done. Send the link to the client; it can take a minute to show.', !!j.note); ldPrevPaint(); renderLandingList();
     }).catch(function(e) { pmsg(e.message || 'The preview couldn’t be published.', true); }).then(done);
   };
   el('ld-pub-go').onclick = function() {
@@ -15175,6 +15242,7 @@ function enterLandingMode() {
   ldEnsure();
   renderLandingList(); renderLandingEditor();
   document.querySelectorAll('[data-ld-dev]').forEach(function(b) { b.onclick = function() { ldSetDevice(b.dataset.ldDev); }; });
+  var odv = el('ld-ondev'); if (odv) odv.onclick = ldOnDevice;
   ldSetDevice(LD_DEVICE);
   ldRefresh();
 }
@@ -15610,6 +15678,7 @@ function enterStyleMode() {
   }
   renderStyleList(); renderStyleEditor();
   document.querySelectorAll('[data-ld-dev]').forEach(function(b) { b.onclick = function() { ldSetDevice(b.dataset.ldDev); }; });
+  var odv = el('ld-ondev'); if (odv) odv.onclick = ldOnDevice;
   ldSetDevice(LD_DEVICE);
   ldRefresh();
 }

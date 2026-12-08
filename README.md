@@ -94,6 +94,12 @@ and Site, Footer lists every page under Show the footer on.
 its own (brand colours one click away); its text turns white or black to suit, or takes a colour you choose, and its
 buttons and dividers follow. Heading and paragraph colours set in Settings, Text styles still win.
 
+**Preview on a phone (On a phone, above the preview).** Shows a QR code for the site's preview address, so the site
+can be checked on real phones and tablets. The code opens the page being edited. If there's no preview yet, or the
+editor has changes the preview hasn't got, one button publishes or updates it. That uses the same preview address as
+Publish, Preview for the client, and never touches the live site. Publishing needs allto on Cloudflare, signed in as an
+admin. The QR code is drawn in the browser by qrcode-generator (MIT), kept in `public/shared/qrcode.min.js`.
+
 **Header design (Pages tab, Site, Header and menu).** For matching a client's own website: quick styles (Classic,
 Brand colour, Centred, Minimal, Dark), five layouts (logo left with the menu right, in the middle or beside it; logo
 in the middle; logo above the menu), the header's colour (brand colours one click away) and word colour, a hover
