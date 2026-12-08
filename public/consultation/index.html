@@ -11046,9 +11046,12 @@ function ldLayoutRuntime(PREVIEW) {
       if (need > pr) tr.style.paddingRight = need.toFixed(1) + 'px';
     };
     var padFix = function() { if (pinned()) return; var pl = parseFloat(getComputedStyle(tr).paddingLeft) || 0; tr.style.scrollPaddingLeft = pl + 'px';  if (!tr._ldInit) { tr._ldInit = 1; tr.scrollLeft = 0; } };
-    var relayout = function() { size(); endRoom(); layoutPin(); padFix(); onScroll(); car.classList.toggle('fits', pinned() ? dist < 4 : max() < 4); };
-    window.addEventListener('resize', relayout); window.addEventListener('hashchange', function() { setTimeout(relayout, 60); }); window.addEventListener('load', relayout);
+    // Nothing is measured while the carousel's page is hidden (it has no width then); it's laid out again once it shows.
+    var relayout = function() { if (!car.clientWidth) return; size(); endRoom(); layoutPin(); padFix(); onScroll(); car.classList.toggle('fits', pinned() ? dist < 4 : max() < 4); };
+    window.addEventListener('resize', relayout); window.addEventListener('hashchange', function() { setTimeout(relayout, 60); }); window.addEventListener('popstate', function() { setTimeout(relayout, 60); }); window.addEventListener('load', relayout);
     setTimeout(relayout, 30); setTimeout(relayout, 600);
+    // Moving between pages, fonts arriving or the column changing all change the carousel's width: lay it out again then.
+    if (window.ResizeObserver) { var lastW = -1; new ResizeObserver(function() { var w = car.clientWidth; if (w === lastW) return; lastW = w; relayout(); }).observe(car); }
     // Dragging with a mouse (touch already swipes); a drag doesn't count as a click on a card.
     var dragX = null, startL = 0, moved = false;
     tr.addEventListener('pointerdown', function(e) { if (e.pointerType !== 'mouse' || e.button || pinned()) return; if (PREVIEW && e.target.closest('[data-ed]')) return; dragX = e.clientX; startL = tr.scrollLeft; moved = false; });
