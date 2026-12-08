@@ -106,7 +106,7 @@ new styles: Posters (colour panels set slightly askew, with a small label such a
 over the picture, Numbered, and Outlined (fills with the card's colour on hover).
 
 **Carousel (Add a block, Lists; or Cards, Layout, Lay out as a carousel).** Lays out any card style in a row that moves
-sideways. You set the card width and whether the row runs to the screen edge. The row moves by swiping, dragging or the
+sideways. You set how many cards are in view (3½ unless you choose otherwise; about one on phones) or a fixed width, and whether the row runs to the screen edge. With dots or a scale, every card can come to the front, and each point on the scale goes to its card. The row moves by swiping, dragging or the
 arrows, or by scrolling down the page, where the section pins in place while the cards move across. It shows your place
 with dots, a progress bar or a scale of the cards' small labels, and it can move on by itself. On phones a pinned
 carousel becomes a swipeable row, and page snapping pauses while a pinned carousel is on screen.
