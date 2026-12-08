@@ -9843,6 +9843,16 @@ function buildLanding(preview) {
     SP = SP || null;
     var root = document.documentElement, head = document.getElementById('ld-head'), shell = document.getElementById('shell');
     if (!STORY) root.classList.add('ld-no-story');
+    // The story's map, sized to its box (only when they differ, if check is set: it runs as the page scrolls).
+    var fitStoryMap = function(check) {
+      try {
+        var m = window.map; if (!m || !m.resize || !m.getContainer) return;
+        var box = m.getContainer(), cv = m.getCanvas && m.getCanvas();
+        if (!box.offsetWidth) return;
+        if (check && cv && Math.abs(cv.clientWidth - box.clientWidth) < 2 && Math.abs(cv.clientHeight - box.clientHeight) < 2) return;
+        m.resize();
+      } catch (x) {}
+    };
     // Pages: #/slug shows that page (the home page and the map story are hidden meanwhile); anything else shows home.
     var curPage = null, se0 = document.scrollingElement || document.documentElement;
     var home0 = window.__ldHome || { t: document.title, d: (document.querySelector('meta[name="description"]') || {}).content || '' };
@@ -9883,6 +9893,8 @@ function buildLanding(preview) {
       });
       if (lnd) { if (lnd.__dh == null) lnd.__dh = lnd.classList.contains('ld-dark-hero'); lnd.classList.toggle('ld-dark-hero', id ? over === 'dark' : lnd.__dh); }
       if (shell) shell.style.display = (id || null) !== SP || !STORY ? 'none' : '';
+      // A map set up while its page was hidden is stuck at its 400 × 300 starting size: measure it again once shown.
+      if (shell && shell.style.display !== 'none') { requestAnimationFrame(fitStoryMap); setTimeout(fitStoryMap, 350); }
       if (!keep) se0.scrollTo(0, 0);
       mapBlocks();
     };
@@ -10219,6 +10231,7 @@ function buildLanding(preview) {
       if (Math.abs(y - lastY) > 6) lastY = y;
       if (toTop && !PREVIEW) toTop.classList.toggle('show', y > innerHeight * 0.8);
       if (head) { head.classList.toggle('solid', se.scrollTop > 40); head.classList.toggle('gone', !!sh && !PREVIEW && sh.getBoundingClientRect().top < head.offsetHeight); }
+      if (sh && sh.getBoundingClientRect().top < innerHeight) fitStoryMap(true);
       if (!sh || PREVIEW) return;
       var top = sh.getBoundingClientRect().top, now = Math.abs(top) < 6;
       if (now !== inStory) { inStory = now; document.body.classList.toggle('in-story', now); if (window.map && map.resize) { map.resize(); setTimeout(function() { map.resize(); }, 600); } }
