@@ -273,6 +273,12 @@ small Cloudflare script on the site checks it against a scrambled (salted SHA-25
 30 days. Changing the password asks everyone again. Locked pages stay out of the sitemap and search engines. It's a
 light gate for a members' area or a draft for a client, not a vault: anyone with the password can share it.
 
+**Password for the whole site (Pages tab, Publish).** Lock the site until it goes public: every address (the home page,
+every page, the pictures, the preview and its comments) asks for one password first, and search engines are kept out
+(no sitemap, robots.txt says keep away). Visitors who enter it aren't asked again on that device for 30 days. It takes
+effect from the next publish, preview or scheduled publish; to go public, switch it off and publish again. The panel
+says when the live site is still locked, or still open, compared with the setting. Page passwords still apply on top.
+
 **Preview for comments (Pages tab, Publish).** Publish a preview to `preview.allto-<site>.pages.dev` without
 touching the live site. A Comments button on the preview lets a client click any section and leave a comment with their
 name; a numbered pin marks the section. Client comments (Pages tab, Publish) lists them: Show goes to the section in the

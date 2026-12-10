@@ -11401,6 +11401,7 @@ function ldSiteCheck(quick) {
     });
   });
   ldA11ySite(L, add);
+  if (P.publish && P.publish.sitePwOn && String(P.publish.sitePw || '').length < 8) add('fix', 'The password for the whole site is ' + (P.publish.sitePw ? 'shorter than 8 characters' : 'blank') + ', so the site would publish without it.', '', 'publish');
   L.pages.forEach(function(pg) { if (pg.password != null && pg.password !== false && !pg.post && String(pg.password || '').length < 8) add('fix', pg.title + ': its password is ' + (pg.password ? 'shorter than 8 characters' : 'blank') + '.', pg.id, 'page'); });
   if (!quick) try { size = JSON.stringify(L).length + JSON.stringify(P.scenes || []).length; } catch (e) {}
   if (size > 15e6) add('fix', 'The site is about ' + Math.round(size / 1e6) + ' MB, mostly pictures: it will be slow to open on phones. Use smaller images.', 'home', null);
@@ -11518,6 +11519,8 @@ function ldUnlockFor(html, keep) {
   });
 }
 function ldSha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function(d) { return Array.prototype.map.call(new Uint8Array(d), function(x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+/** The whole site behind one password, until it goes public (Publish, Password for the whole site). */
+function ldSiteLocked() { var pb = P.publish || {}; return P.layout === 'landing' && !!pb.sitePwOn && String(pb.sitePw || '').length >= 8; }
 /** Pages with a password that will be published: [{ pg, slug }]. */
 function ldLocked() { return P.layout !== 'landing' ? [] : ldEnsure().pages.filter(function(pg) { return pg.password && !pg.post && !pg.draft && pg.title; }).map(function(pg) { return { pg: pg, slug: ldPagePath(pg) }; }); }
 /**
@@ -11531,10 +11534,10 @@ function ldPagesWorker(cfg) {
     "const hex = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join('');",
     "const esc = (t) => String(t).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);",
     "const cookie = (req, k) => { const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\\\s*)' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };",
-    "const form = (lock, msg) => new Response('<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>' + esc(lock.title) + ' · ' + esc(CFG.name) + '</title><style>' + CFG.css + '</style></head><body><main><p class=\"s\">' + esc(CFG.name) + '</p><h1>' + esc(lock.title) + '</h1><p>This page needs a password.</p><form method=\"post\"><label for=\"pw\">Password</label><input id=\"pw\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required autofocus>' + (msg ? '<p class=\"e\" role=\"alert\">' + esc(msg) + '</p>' : '') + '<button type=\"submit\">Open the page</button></form><p class=\"b\"><a href=\"/\">Back to the home page</a></p></main></body></html>', { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });",
-    "async function locked(req, env, lock) {",
+    "const form = (lock, msg) => new Response('<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>' + esc(lock.title) + ' · ' + esc(CFG.name) + '</title><style>' + CFG.css + '</style></head><body><main><p class=\"s\">' + esc(CFG.name) + '</p><h1>' + esc(lock.title) + '</h1><p>' + (lock.site ? 'This site isn’t public yet. Enter the password to see it.' : 'This page needs a password.') + '</p><form method=\"post\"><label for=\"pw\">Password</label><input id=\"pw\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required autofocus>' + (msg ? '<p class=\"e\" role=\"alert\">' + esc(msg) + '</p>' : '') + '<button type=\"submit\">' + (lock.site ? 'Open the site' : 'Open the page') + '</button></form>' + (lock.site ? '' : '<p class=\"b\"><a href=\"/\">Back to the home page</a></p>') + '</main></body></html>', { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });",
+    "async function locked(req, env, lock, next) {",
     "  const name = 'allto_pw_' + lock.id, want = await hex(lock.hash + ':ok');",
-    "  if (cookie(req, name) === want) { const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); h.set('Cache-Control', 'private, no-store'); h.set('X-Robots-Tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }",
+    "  if (cookie(req, name) === want) { if (next) return next(); const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); h.set('Cache-Control', 'private, no-store'); h.set('X-Robots-Tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }",
     "  if (req.method === 'POST') {",
     "    const f = await req.formData().catch(() => null), pw = f ? String(f.get('password') || '') : '';",
     "    if (pw && (await hex(lock.salt + pw)) === lock.hash) return new Response(null, { status: 303, headers: { Location: new URL(req.url).pathname, 'Set-Cookie': name + '=' + want + '; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax', 'Cache-Control': 'no-store' } });",
@@ -11568,9 +11571,15 @@ function ldPagesWorker(cfg) {
     "export default {",
     "  async fetch(req, env) {",
     "    const p = new URL(req.url).pathname;",
-    "    if (CFG.comments && p === '/__allto/comments') return comments(req, env);",
-    "    for (const l of CFG.locks) if (p === '/' + l.slug || p.startsWith('/' + l.slug + '/')) return locked(req, env, l);",
-    "    return env.ASSETS.fetch(req);",
+    "    const inner = () => {",
+    "      if (CFG.comments && p === '/__allto/comments') return comments(req, env);",
+    "      for (const l of CFG.locks) if (p === '/' + l.slug || p.startsWith('/' + l.slug + '/')) return locked(req, env, l);",
+    "      if (CFG.siteLock) { return env.ASSETS.fetch(req).then((r) => { const h = new Headers(r.headers); h.set('Cache-Control', 'private, no-store'); h.set('X-Robots-Tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }); }",
+    "      return env.ASSETS.fetch(req);",
+    "    };",
+    "    // The whole site behind one password (until it goes public): every address, pictures included.",
+    "    if (CFG.siteLock) return locked(req, env, CFG.siteLock, inner);",
+    "    return inner();",
     "  },",
     "};"].join('\n') + '\n';
 }
@@ -11663,7 +11672,7 @@ function ldCommentWidget() {
 var LD_LOCK_CSS = '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8f6f1;color:#0f0e0d;font:16px/1.6 system-ui,-apple-system,sans-serif;padding:24px}main{width:min(420px,100%)}.s{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6b6660;margin:0}h1{font-size:32px;line-height:1.15;margin:6px 0 10px}label{display:block;font-weight:600;font-size:14px;margin:22px 0 6px}input{width:100%;font:inherit;padding:12px;border:1.5px solid #9a9590;border-radius:4px;background:#fff}input:focus{outline:3px solid #c0392b;outline-offset:1px}button{margin-top:14px;font:600 15px system-ui,sans-serif;padding:13px 20px;border:0;border-radius:4px;background:#0f0e0d;color:#fff;cursor:pointer}.e{color:#b91c1c;font-weight:600;margin:10px 0 0}.b{margin-top:28px;font-size:14px}a{color:inherit}';
 function ldBuildSite(base, rum, onStep, opt) {
   opt = opt || {};
-  var L = ldEnsure(), pub = P.publish || {}, files = [], html = buildOutputHTML(), title0 = P.seoTitle || (P.name + ' · Consultation'), noindex = !!pub.noindex || !!opt.preview;
+  var L = ldEnsure(), pub = P.publish || {}, files = [], html = buildOutputHTML(), title0 = P.seoTitle || (P.name + ' · Consultation'), siteLk = ldSiteLocked(), noindex = !!pub.noindex || !!opt.preview || siteLk;
   var locks = ldLocked();
   var shareOf = function(img, name) {
     if (!img) return '';
@@ -11721,14 +11730,18 @@ function ldBuildSite(base, rum, onStep, opt) {
     files.push({ path: 'robots.txt', type: 'text/plain', b64: ldB64Text(noindex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n\nSitemap: ' + base + '/sitemap.xml\n') });
     var rd = ldRedirects(pub.redirects); if (rd.length) files.push({ path: '_redirects', type: 'text/plain', b64: ldB64Text(rd.join('\n') + '\n') });
     files.push({ path: '_headers', type: 'text/plain', b64: ldB64Text('/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/anim/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n') });
-    if (!locks.length && !opt.preview) return files;
+    if (!locks.length && !opt.preview && !siteLk) return files;
+    if (siteLk && !pub.sitePwSalt) { pub.sitePwSalt = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function(v) { return ('0' + v.toString(16)).slice(-2); }).join(''); markDirty(); }
+    var siteHash = siteLk ? ldSha(pub.sitePwSalt + pub.sitePw) : Promise.resolve('');
     // Password pages and preview comments: the small script, and the addresses it runs for.
     return Promise.all(locks.map(function(x) {
       if (!x.pg.pwSalt) { x.pg.pwSalt = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function(v) { return ('0' + v.toString(16)).slice(-2); }).join(''); markDirty(); }
       return ldSha(x.pg.pwSalt + x.pg.password).then(function(hash) { return { id: x.pg.id.replace(/[^\w-]/g, ''), slug: x.slug, title: x.pg.title, salt: x.pg.pwSalt, hash: hash }; });
-    })).then(function(lk) {
-      files.push({ path: '_worker.js', type: 'application/javascript', b64: ldB64Text(ldPagesWorker({ site: ldPubSite(), name: P.siteTitle || P.name || 'Website', comments: !!opt.preview, locks: lk, css: LD_LOCK_CSS })) });
-      var inc = [].concat.apply(opt.preview ? ['/__allto/*'] : [], lk.map(function(x) { return ['/' + x.slug, '/' + x.slug + '/*']; }));
+    }).concat([siteHash])).then(function(lk) {
+      var sh = lk.pop(), nm = P.siteTitle || P.name || 'Website';
+      var sl = siteLk ? { id: 'site', site: 1, title: nm, salt: pub.sitePwSalt, hash: sh } : null;
+      files.push({ path: '_worker.js', type: 'application/javascript', b64: ldB64Text(ldPagesWorker({ site: ldPubSite(), name: nm, comments: !!opt.preview, locks: lk, siteLock: sl, css: LD_LOCK_CSS })) });
+      var inc = sl ? ['/*'] : [].concat.apply(opt.preview ? ['/__allto/*'] : [], lk.map(function(x) { return ['/' + x.slug, '/' + x.slug + '/*']; }));
       files.push({ path: '_routes.json', type: 'application/json', b64: ldB64Text(JSON.stringify({ version: 1, include: inc, exclude: [] })) });
       return files;
     });
@@ -11841,6 +11854,13 @@ function ldPublishPanel() {
     + '<div class="rs"><div class="st">Address</div>'
     + '<div class="f"><label class="fl">Site name' + infoBtn('Makes the site’s first address, allto-' + h(site) + '.pages.dev, before your own domain is added. Changing it after publishing starts a new site at a new address.') + '</label><div style="display:flex;gap:6px;align-items:center"><code style="font-size:11px;color:var(--ghost)">allto-</code><input type="text" id="ld-pub-site" value="' + h(site) + '" maxlength="40"/></div></div>'
     + '<div id="ld-pub-st" style="font-size:11.5px;line-height:1.6;color:var(--ghost)">' + (C ? 'Checking…' : 'Publishing works in allto on Cloudflare, signed in. Here, use Export to download the site.') + '</div></div>'
+    + '<div class="rs"><div class="st">Password for the whole site' + infoBtn('Keeps the site private until you’re ready: every page (the home page too), its pictures and its preview ask for this password first, and search engines are kept out. Visitors who enter it aren’t asked again on that device for 30 days. To go public, switch this off and publish again.') + '</div>'
+    + '<div class="lr" style="margin-bottom:8px"><span class="ll">Lock the site until it goes public</span><button class="tg' + (pub && pub.sitePwOn ? ' on' : '') + '" id="ld-pub-lock"></button></div>'
+    + (pub && pub.sitePwOn ? '<div class="f"><label class="fl">Password</label><input type="text" id="ld-pub-pw" value="' + h(pub.sitePw || '') + '" autocomplete="off" spellcheck="false" placeholder="At least 8 characters"/></div>'
+      + '<div id="ld-pub-pw-note" style="font-size:10.5px;line-height:1.5;color:var(--ghost)">' + (String(pub.sitePw || '').length >= 8 ? 'Applies to the preview and the live site from the next publish. Only a scrambled (hashed) copy goes on the site.' : '<span style="color:#b45309">Use at least 8 characters; until then the site isn’t locked.</span>') + '</div>'
+      + (pub.at && !pub.lockedAt ? '<div style="font-size:10.5px;line-height:1.5;color:#b45309;margin-top:4px">The live site stays open until you publish again.</div>' : '') : '')
+    + (pub && !pub.sitePwOn && pub.lockedAt ? '<div style="font-size:10.5px;line-height:1.5;color:#b45309">The live site is still locked: publish again to make it public.</div>' : '')
+    + '</div>'
     + '<div class="rs">' + (fx ? '<button type="button" class="ld-chk fix" id="ld-pub-chk">' + lucideSVG('alert-triangle', 13, 'currentColor') + '<span>Site check: ' + fx + ' to fix before publishing. Click to see.</span></button>' : '')
     + '<button class="btn btn-ic" id="ld-pub-go" style="width:100%;justify-content:center;background:var(--ink);color:var(--bg)" disabled>' + lucideSVG('upload', 13, 'currentColor') + (pub && pub.at ? 'Publish changes' : 'Publish the site') + '</button>'
     + '<div id="ld-pub-msg" role="status" style="font-size:11.5px;line-height:1.55;margin-top:8px"></div></div>'
@@ -11856,6 +11876,11 @@ function ldPublishPanel() {
     + '<div style="display:flex;gap:6px"><input type="text" id="ld-pub-dom" placeholder="consult.example.co.uk" style="flex:1;min-width:0"/><button class="btn btn-g" id="ld-pub-dom-add" disabled>Add</button></div>'
     + '<div id="ld-pub-doms" style="margin-top:8px"></div></div>');
   var chk = el('ld-pub-chk'); if (chk) chk.onclick = function() { LDSEL = 'check'; renderLandingList(); renderLandingEditor(); };
+  var lkT = el('ld-pub-lock'); if (lkT) lkT.onclick = function() { P.publish = P.publish || {}; P.publish.sitePwOn = !P.publish.sitePwOn; markDirty(); ldPublishPanel(); };
+  var lkP = el('ld-pub-pw'); if (lkP) lkP.oninput = function() {
+    P.publish.sitePw = lkP.value; delete P.publish.sitePwSalt; markDirty();
+    var nt = el('ld-pub-pw-note'); if (nt) nt.innerHTML = lkP.value.length >= 8 ? 'Applies to the preview and the live site from the next publish. Only a scrambled (hashed) copy goes on the site.' : '<span style="color:#b45309">Use at least 8 characters; until then the site isn’t locked.</span>';
+  };
   var inp = el('ld-pub-site');
   inp.onchange = function() { var v = ldSlug(inp.value).slice(0, 40).replace(/-+$/, ''); if (v.length < 2) { inp.value = site; return; } P.publish.site = v; markDirty(); ldPublishPanel(); };
   if (!C) return;
@@ -11967,7 +11992,7 @@ function ldPublishPanel() {
       var files = o.files, base = o.base, mb = files.reduce(function(a, f) { return a + f.b64.length * 0.75; }, 0) / 1e6;
       msg('Uploading ' + files.length + ' file' + (files.length > 1 ? 's' : '') + ' (' + (mb < 1 ? '<1' : Math.round(mb)) + ' MB)…');
       return C.send(site, { name: P.siteTitle || P.name || site, files: files }).then(function(j) {
-        P.publish.at = j.record.at; P.publish.url = base; P.publish.snap = ldSnap(); P.publish.rum = rum && rum.token ? true : rum && rum.error ? rum.error : null; markDirty();
+        P.publish.at = j.record.at; P.publish.lockedAt = ldSiteLocked() ? j.record.at : null; P.publish.url = base; P.publish.snap = ldSnap(); P.publish.rum = rum && rum.token ? true : rum && rum.error ? rum.error : null; markDirty();
         msg('Published. It can take a minute to show everywhere.' + (rum && rum.error && P.publish.analytics !== false ? ' No visitor numbers yet: ' + rum.error : ''));
         mtToast('Published to ' + base.replace(/^https:\/\//, ''));
         renderLandingList(); return refresh();
