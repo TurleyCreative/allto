@@ -10956,9 +10956,40 @@ var LD_LAYOUT_CSS = ''
   + '.ld-vt.v-centre .ld-vt-d,.ld-vt.v-cards .ld-vt-d{grid-column:1;grid-row:1;text-align:right;padding-top:2px}.ld-vt.v-centre .ld-vt-c,.ld-vt.v-cards .ld-vt-c{grid-column:2;grid-row:1}'
   + '.ld-vt.v-centre>li.alt .ld-vt-d,.ld-vt.v-cards>li.alt .ld-vt-d{grid-column:2;text-align:left}.ld-vt.v-centre>li.alt .ld-vt-c,.ld-vt.v-cards>li.alt .ld-vt-c{grid-column:1;text-align:right}.ld-vt.v-centre>li.alt .ld-vt-c img,.ld-vt.v-cards>li.alt .ld-vt-c img{margin-left:auto}.ld-vt.v-centre>li.alt .ld-vt-b,.ld-vt.v-cards>li.alt .ld-vt-b{margin-left:auto}}';
 
+/**
+ * Embed code that is a whole page (it starts with <!DOCTYPE or <html>) or brings its own <style> goes in a frame of its
+ * own (<iframe srcdoc>), so its styles and the site's can't touch each other. The frame sizes itself to what's inside:
+ * a small script added to the page reports its height (ldLayoutRuntime listens).
+ */
+function ldEmbedIsPage(code) { return /^\s*(<!doctype\b|<html\b)/i.test(code) || /<style[\s>]/i.test(code); }
+function ldEmbedDoc(code) {
+  var fit = '<script>(function(){var last=0,send=function(){var d=document.documentElement,b=document.body;'
+    + 'var hh=Math.ceil(Math.max(b?b.scrollHeight:0,b?b.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(b).marginBottom)||0):0,d.getBoundingClientRect().height));'
+    + 'if(hh&&Math.abs(hh-last)>1){last=hh;try{parent.postMessage({ldEmbedH:hh},"*")}catch(e){}}};'
+    + 'addEventListener("load",send);addEventListener("resize",send);if(window.ResizeObserver){new ResizeObserver(send).observe(document.documentElement);if(document.body)new ResizeObserver(send).observe(document.body)}'
+    + 'else setInterval(send,700);setTimeout(send,0);setTimeout(send,400);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(send);'
+    // The page may start listening after this has loaded: it asks, and gets the height again.
+    + 'addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.ldEmbedAsk){last=0;send()}})})();<' + '/script>';
+  if (/^\s*(<!doctype\b|<html\b)/i.test(code)) return /<\/body\s*>/i.test(code) ? code.replace(/<\/body\s*>(?![\s\S]*<\/body\s*>)/i, function(m) { return fit + m; }) : code + fit;
+  // A snippet with its own styles: give it a page of its own, plain and without margins, for its styles to build on.
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<style>html,body{margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}</style></head><body>' + code + fit + '</body></html>';
+}
+
 /* ---------- Runs on the published page (and the editor's preview) ---------- */
 function ldLayoutRuntime(PREVIEW) {
   var root = document.documentElement, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Embedded pages in their own frame: each says how tall it is, and its frame takes that height. */
+  if (!window._ldEmbedFit) {
+    window._ldEmbedFit = 1;
+    window.addEventListener('message', function(e) {
+      var d = e.data; if (!d || typeof d.ldEmbedH !== 'number' || !isFinite(d.ldEmbedH)) return;
+      [].forEach.call(document.querySelectorAll('iframe.ld-embed-f'), function(f) { if (f.contentWindow === e.source) f.style.height = Math.max(40, Math.min(20000, Math.ceil(d.ldEmbedH))) + 'px'; });
+    });
+  }
+  var askEmbeds = function() { [].forEach.call(document.querySelectorAll('iframe.ld-embed-f'), function(f) { try { f.contentWindow.postMessage({ ldEmbedAsk: 1 }, '*'); } catch (e) {} }); };
+  askEmbeds(); setTimeout(askEmbeds, 300); setTimeout(askEmbeds, 1500);
+  [].forEach.call(document.querySelectorAll('iframe.ld-embed-f'), function(f) { f.addEventListener('load', function() { setTimeout(function() { try { f.contentWindow.postMessage({ ldEmbedAsk: 1 }, '*'); } catch (e) {} }, 50); }); });
   var wide = function() { return !window.matchMedia || matchMedia('(min-width:761px)').matches; };
   /* Carousels */
   var cars = [].slice.call(document.querySelectorAll('.ld-car'));
@@ -14238,6 +14269,9 @@ function ldBlockHTML(b) {
     var eurl = /^https?:\/\/\S+$/i.test(ecode) ? ecode : (/^<iframe\b[^>]*\ssrc="(https?:[^"]+)"[^>]*>\s*<\/iframe>$/i.exec(ecode) || [])[1];
     if (!ecode) em = _LD_PREVIEW ? '<div class="ld-it-ph" style="height:' + Math.min(eh, 300) + 'px">Paste embed code or a web address on the right</div>' : '';
     else if (eurl) em = '<iframe src="' + h(eurl) + '" style="height:' + eh + 'px" loading="lazy" title="' + h(b.heading || b.caption || 'Embedded content') + '" allow="fullscreen; clipboard-write"></iframe>';
+    else if (ldEmbedIsPage(ecode)) em = '<iframe class="ld-embed-f" srcdoc="' + h(ldEmbedDoc(ecode)) + '" style="height:' + eh + 'px" title="' + h(b.heading || b.caption || 'Embedded content') + '"'
+      // In the editor's preview it runs boxed in (no access to the editor, and forms can't send); on the site it runs as the site.
+      + (_LD_PREVIEW ? ' sandbox="allow-scripts allow-popups"' : '') + ' allow="fullscreen; clipboard-write"></iframe>';
     else em = _LD_PREVIEW ? '<div class="ld-it-ph" style="height:' + Math.min(eh, 300) + 'px">This embed code runs on the published site</div>' : '<div class="ld-embed-c" style="min-height:' + eh + 'px">' + ecode + '</div>';
     inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '') + '<div class="ld-embed">' + em + '</div>'
       + (b.caption ? '<p class="ld-cap"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '') + '</div>';
@@ -15503,7 +15537,7 @@ function renderLandingEditor() {
     if (b.type === 'buttons') html += ldSelect('Line up', 'block', 'align', b.align || 'left', [['left', 'Left'], ['center', 'Centre']]);
     if (b.type === 'artwork') html += ldArtPanelHTML(b);
     if (b.type === 'canvas') html += ldCanvasPanelHTML(b);
-    if (b.type === 'embed') html += ldArea('Embed code or web address', 'block', 'code', b.code, '<iframe src="…"></iframe>  or  https://…', 4, 'Paste the embed code a service gives you (a Google Form, a calendar, a booking page, a survey) or its web address. Code with scripts runs only on the published site.')
+    if (b.type === 'embed') html += ldArea('Embed code or web address', 'block', 'code', b.code, '<iframe src="…"></iframe>  or  https://…', 4, 'Paste the embed code a service gives you (a Google Form, a calendar, a booking page, a survey) or its web address. Code with scripts runs only on the published site. A whole page (starting <!DOCTYPE or <html>) or code with its own <style> sits in a frame of its own that fits its height, so its styles and the site\'s stay apart.')
       + ldRange('Height', 'embedH', +b.embedH || 480, 160, 1200, 10, 'px') + ldField('Caption', 'block', 'caption', b.caption, 'Optional');
     html += ldLayoutPanelHTML(b);
     if (b.type === 'bento') html += ldBentoPanelHTML(b);

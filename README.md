@@ -216,7 +216,9 @@ A hidden field and a time check keep out most robots. **Add a page → Contact u
 **More blocks.** Tabs (arrow keys work), Testimonials (quote, name, role, photo), Logos (grey until hovered, or in
 colour, each optionally linked), Buttons (a row of buttons to any page, section or address), Services or prices (cards
 with a price, what's included and a button; one can be highlighted), and Embed (a Google Form, calendar, booking page or
-any embed code or address; code with scripts runs only on the published site).
+any embed code or address; code with scripts runs only on the published site). A whole page pasted in (starting
+`<!DOCTYPE` or `<html>`), or code with its own `<style>`, goes in a frame of its own that grows to fit what's inside, so
+its styles and the site's can't clash; it shows in the editor's preview too, boxed in so its forms can't send.
 
 **Columns.** Give blocks a width (half, a third, two thirds, a quarter or three quarters) and the ones next to each
 other sit side by side until a row adds up to the full width; on phones they stack. Blocks that run edge to edge (full
