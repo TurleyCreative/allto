@@ -21,6 +21,9 @@ ACCESS_AUD = "a44614a48b6d41fb4f9241151152240545f00c786aaaefff9dfa95701a20f7ff"
 # Publishing Consultation sites: Cloudflare Pages projects in this account (src/publish.js). Its token is the secret
 # CF_PAGES_TOKEN (Account > Cloudflare Pages > Edit only). Set PUBLISH_ROLE = "editor" to let editors publish, not only admins.
 CF_ACCOUNT_ID = "27dccc2dbc8b269aa7a934ed755cfe97"
+# Domain DNS from the Publish panel (src/dns.js, admins only) uses CF_DNS_TOKEN if set, else CF_PAGES_TOKEN, which then
+# needs Zone > Zone > Read, Zone > DNS > Edit and Zone > Zone Settings > Edit. To limit it to some domains:
+# DNS_ZONES = "riverside.co.uk, other-scheme.co.uk"
 # The R2 bucket below, by name: preview sites save client comments to it (comments/<site>/).
 PROJECTS_BUCKET = "allto-projects"
 

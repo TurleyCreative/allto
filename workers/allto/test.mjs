@@ -632,4 +632,112 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
   } finally { globalThis.fetch = realFetch; }
 });
 
+await test('dns: admins only, only allowed domains, records checked, security switches, changes logged', async () => {
+  const { cleanRecord } = await import('./src/dns.js');
+  // records are checked and made whole before they reach Cloudflare
+  assert.deepEqual(cleanRecord({ type: 'cname', name: 'www', content: 'allto-riverside.pages.dev.', proxied: true }, 'riverside.co.uk').rec,
+    { type: 'CNAME', name: 'www.riverside.co.uk', ttl: 1, content: 'allto-riverside.pages.dev', proxied: true });
+  assert.equal(cleanRecord({ type: 'TXT', name: '@', content: 'v=spf1 -all' }, 'riverside.co.uk').rec.name, 'riverside.co.uk');
+  assert.match(cleanRecord({ type: 'MX', name: '@', content: 'smtp.google.com' }, 'x.co.uk').error, /priority/);
+  assert.equal(cleanRecord({ type: 'MX', name: '@', content: 'smtp.google.com', priority: 1 }, 'x.co.uk').rec.priority, 1);
+  assert.match(cleanRecord({ type: 'A', name: '@', content: 'not-an-ip' }, 'x.co.uk').error, /IPv4/);
+  assert.match(cleanRecord({ type: 'NS', name: '@', content: 'ns1.evil.com' }, 'x.co.uk').error, /A, AAAA/);
+  assert.match(cleanRecord({ type: 'A', name: 'bad name!', content: '192.0.2.1' }, 'x.co.uk').error, /name/);
+  assert.deepEqual(cleanRecord({ type: 'MX', name: '@', content: '.', priority: 0 }, 'x.co.uk').rec, { type: 'MX', name: 'x.co.uk', ttl: 1, content: '.', priority: 0 }, 'null MX: this domain takes no email');
+  assert.deepEqual(cleanRecord({ type: 'CAA', name: '@', content: '0 issue "letsencrypt.org"' }, 'x.co.uk').rec.data, { flags: 0, tag: 'issue', value: 'letsencrypt.org' });
+  // DKIM: the selector name keeps its underscore, and a key copied as quoted chunks is joined
+  const dk = cleanRecord({ type: 'TXT', name: 'google._domainkey', content: '"v=DKIM1; k=rsa; p=MIIBIjAN" "BgkqhkiG9w0BAQEF"' }, 'x.co.uk').rec;
+  assert.deepEqual([dk.name, dk.content], ['google._domainkey.x.co.uk', 'v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEF']);
+  assert.match(cleanRecord({ type: 'TXT', name: 's1._domainkey', content: 'v=DKIM1; k=rsa;' }, 'x.co.uk').error, /no key/);
+  assert.equal(cleanRecord({ type: 'TXT', name: '*._domainkey', content: 'v=DKIM1; p=' }, 'x.co.uk').rec.name, '*._domainkey.x.co.uk');
+
+  const base = { ...withAccess, PROJECTS: fakeR2(), ALLTO_ADMINS: 'boss@turley.co.uk' };
+  let boss = await as('boss@turley.co.uk', base);
+  assert.equal((await (await boss('/projects/dns')).json()).ready, false);
+  const Z1 = 'a'.repeat(32), Z2 = 'b'.repeat(32), Z3 = 'c'.repeat(32), R1 = 'd'.repeat(32);
+  const env = { ...base, CF_PAGES_TOKEN: 'cf-test', CF_ACCOUNT_ID: 'acc1', DNS_ZONES: 'riverside.co.uk, other.co.uk' };
+  boss = await as('boss@turley.co.uk', env); const bob = await as('bob@turley.co.uk', env);
+  const recs = { [Z1]: [{ id: R1, type: 'A', name: 'riverside.co.uk', content: '192.0.2.10', ttl: 1, proxied: false }] };
+  const settings = { dnssec: 'disabled', https: 'off', tls: '1.0' };
+  const sent = []; let denyDns = false;
+  const realFetch = globalThis.fetch;
+  const ok = (result) => new Response(JSON.stringify({ success: true, result }), { headers: { 'Content-Type': 'application/json' } });
+  globalThis.fetch = async (u, init = {}) => {
+    const url = String(u);
+    if (!url.startsWith('https://api.cloudflare.com/client/v4')) return realFetch(u, init);
+    const p = url.slice('https://api.cloudflare.com/client/v4'.length), m = init.method || 'GET';
+    assert.equal((init.headers || {}).Authorization, 'Bearer cf-test');
+    if (p.startsWith('/zones?')) { assert.match(p, /account\.id=acc1/); return ok([
+      { id: Z1, name: 'riverside.co.uk', status: 'active', name_servers: ['ada.ns.cloudflare.com'], account: { id: 'acc1' } },
+      { id: Z2, name: 'turley.co.uk', status: 'active', account: { id: 'acc1' } },          // not in DNS_ZONES
+      { id: Z3, name: 'other.co.uk', status: 'pending', account: { id: 'someone-else' } }]); } // not this account
+    let mm;
+    if (denyDns && p.includes('/dns_records')) return new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: 'Authentication error' }] }), { status: 403 });
+    if ((mm = p.match(/^\/zones\/(\w+)\/dns_records(?:\?.*)?$/))) {
+      if (m === 'GET') return ok(recs[mm[1]] || []);
+      const b = JSON.parse(init.body); sent.push(b); const r = { id: 'e'.repeat(32), ...b }; (recs[mm[1]] = recs[mm[1]] || []).push(r); return ok(r);
+    }
+    if ((mm = p.match(/^\/zones\/(\w+)\/dns_records\/(\w+)$/))) {
+      const list = recs[mm[1]] || [], i = list.findIndex((r) => r.id === mm[2]);
+      if (m === 'GET') return ok(list[i]);
+      if (m === 'PATCH') { Object.assign(list[i], JSON.parse(init.body)); return ok(list[i]); }
+      if (m === 'DELETE') { list.splice(i, 1); return ok({ id: mm[2] }); }
+    }
+    if (p === `/zones/${Z1}/dnssec`) { if (m === 'PATCH') settings.dnssec = 'pending'; return ok({ status: settings.dnssec, ds: settings.dnssec === 'pending' ? 'riverside.co.uk. 3600 IN DS 2371 13 2 ABC' : '' }); }
+    if (p === `/zones/${Z1}/settings/always_use_https`) { if (m === 'PATCH') settings.https = JSON.parse(init.body).value; return ok({ value: settings.https }); }
+    if (p === `/zones/${Z1}/settings/min_tls_version`) {
+      if (m === 'PATCH') settings.tls = JSON.parse(init.body).value;
+      return settings.tlsDenied ? new Response(JSON.stringify({ success: false, errors: [{ code: 9109, message: 'Unauthorized' }] }), { status: 403 }) : ok({ value: settings.tls });
+    }
+    throw new Error('unexpected Cloudflare call ' + m + ' ' + p);
+  };
+  try {
+    const post = (f, path, body, method = 'POST') => f(path, { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+    // editors can't see or touch DNS
+    assert.equal((await bob('/projects/dns')).status, 403);
+    assert.equal((await post(bob, `/projects/dns/${Z1}/records`, { type: 'A', name: '@', content: '192.0.2.1' })).status, 403);
+    // only the allowed domains in this account
+    let j = await (await boss('/projects/dns')).json();
+    assert.deepEqual(j.zones.map((z) => z.name), ['riverside.co.uk']);
+    assert.equal((await boss(`/projects/dns/${Z2}/records`)).status, 404);
+    assert.equal((await boss(`/projects/dns/${Z3}/records`)).status, 404);
+    assert.equal((await boss('/projects/dns/not-a-zone/records')).status, 404);
+    // records
+    j = await (await boss(`/projects/dns/${Z1}/records`)).json();
+    assert.deepEqual(j.records.map((r) => r.content), ['192.0.2.10']);
+    assert.equal((await post(boss, `/projects/dns/${Z1}/records`, { type: 'MX', name: '@', content: 'smtp.google.com' })).status, 400);
+    assert.equal(sent.length, 0, 'a bad record never reaches Cloudflare');
+    j = await (await post(boss, `/projects/dns/${Z1}/records`, { type: 'CNAME', name: 'www', content: 'allto-riverside.pages.dev', proxied: true })).json();
+    assert.deepEqual([j.record.name, j.record.proxied], ['www.riverside.co.uk', true]);
+    j = await (await post(boss, `/projects/dns/${Z1}/records/${R1}`, { type: 'A', name: '@', content: '192.0.2.20' }, 'PATCH')).json();
+    assert.equal(j.record.content, '192.0.2.20');
+    assert.equal((await boss(`/projects/dns/${Z1}/records/${R1}`, { method: 'DELETE' })).status, 200);
+    assert.deepEqual(recs[Z1].map((r) => r.type), ['CNAME']);
+    // security: read, switch on
+    j = await (await boss(`/projects/dns/${Z1}/security`)).json();
+    assert.deepEqual([j.dnssec.status, j.alwaysHttps.on, j.minTls.ok], ['disabled', false, false]);
+    for (const what of ['dnssec', 'https', 'tls']) assert.equal((await post(boss, `/projects/dns/${Z1}/security`, { what })).status, 200);
+    assert.equal((await post(boss, `/projects/dns/${Z1}/security`, { what: 'nameservers' })).status, 400);
+    j = await (await boss(`/projects/dns/${Z1}/security`)).json();
+    assert.deepEqual([j.dnssec.status, j.alwaysHttps.on, j.minTls.value, j.minTls.ok], ['pending', true, '1.2', true]);
+    assert.match(j.dnssec.ds, /IN DS/);
+    // one setting the token can't read doesn't hide the others
+    settings.tlsDenied = true;
+    j = await (await boss(`/projects/dns/${Z1}/security`)).json();
+    assert.match(j.minTls.error, /Zone Settings → Edit/); assert.equal(j.alwaysHttps.on, true);
+    settings.tlsDenied = false;
+    // a token without DNS permission: a plain message naming what to add, never the token
+    denyDns = true;
+    const r = await boss(`/projects/dns/${Z1}/records`); const txt = await r.text();
+    assert.equal(r.status, 403); assert.match(txt, /DNS → Edit/); assert.ok(!txt.includes('cf-test'));
+    denyDns = false;
+    // the log: who changed what, newest first
+    j = await (await boss(`/projects/dns/${Z1}/log`)).json();
+    assert.deepEqual(j.log.map((x) => x.action).sort(), ['add', 'change', 'remove', 'security', 'security', 'security']);
+    assert.ok(j.log.every((x) => x.by === 'boss@turley.co.uk'));
+    assert.equal(j.log.find((x) => x.action === 'remove').before.content, '192.0.2.20');
+    assert.equal((await bob(`/projects/dns/${Z1}/log`)).status, 403);
+  } finally { globalThis.fetch = realFetch; }
+});
+
 console.log(results.join('\n'));

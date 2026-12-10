@@ -486,6 +486,15 @@
         /** Publish later: schedule(site, { at, name, files }), unschedule(site). */
         schedule: function (site, body) { return api('projects/publish/' + site + '/schedule', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); },
         unschedule: function (site) { return api('projects/publish/' + site + '/schedule', { method: 'DELETE' }); },
+        /** DNS for the account's domains (admins): dnsZones() → { ready, zones }, dnsRecords(zone), dnsAdd(zone, rec), dnsChange(zone, id, rec), dnsRemove(zone, id), dnsSecurity(zone), dnsSecure(zone, 'dnssec'|'https'|'tls'), dnsLog(zone). */
+        dnsZones: function () { return api('projects/dns'); },
+        dnsRecords: function (z) { return api('projects/dns/' + z + '/records'); },
+        dnsAdd: function (z, rec) { return api('projects/dns/' + z + '/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) }); },
+        dnsChange: function (z, id, rec) { return api('projects/dns/' + z + '/records/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) }); },
+        dnsRemove: function (z, id) { return api('projects/dns/' + z + '/records/' + id, { method: 'DELETE' }); },
+        dnsSecurity: function (z) { return api('projects/dns/' + z + '/security'); },
+        dnsSecure: function (z, what) { return api('projects/dns/' + z + '/security', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ what: what }) }); },
+        dnsLog: function (z) { return api('projects/dns/' + z + '/log'); },
       },
       /** The team library of website sections and pages: list() → { items }, get(id) → { name, kind, data }, put(id, { name, kind, data }), remove(id). */
       library: {

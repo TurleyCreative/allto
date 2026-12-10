@@ -279,6 +279,15 @@ every page, the pictures, the preview and its comments) asks for one password fi
 effect from the next publish, preview or scheduled publish; to go public, switch it off and publish again. The panel
 says when the live site is still locked, or still open, compared with the setting. Page passwords still apply on top.
 
+**Ready to go public, security and Domain DNS (Pages tab, Publish).** A checklist shows what's left before launch
+(site check, unpublished changes, site password, search engines, privacy notice, domain and HTTPS, bare and www, DNSSEC,
+Always Use HTTPS, TLS 1.2, email records). Every published page carries security headers (HTTPS only, no framing by
+other sites unless allowed, no camera or microphone, insecure links upgraded). Admins can manage the DNS of domains in
+allto's Cloudflare account from the panel: add, change and remove A, AAAA, CNAME, TXT (SPF, DKIM, DMARC), MX and CAA
+records; connect the site to the bare domain and www in one click; set up Google Workspace email; add a DKIM key; lock
+down email for a domain that sends none; switch on DNSSEC, Always Use HTTPS and TLS 1.2. Changes are logged. Setting up
+the token's DNS permissions: docs/cloudflare.md, Domain DNS.
+
 **Preview for comments (Pages tab, Publish).** Publish a preview to `preview.allto-<site>.pages.dev` without
 touching the live site. A Comments button on the preview lets a client click any section and leave a comment with their
 name; a numbered pin marks the section. Client comments (Pages tab, Publish) lists them: Show goes to the section in the

@@ -35,6 +35,7 @@
  */
 
 import { publishRoutes } from './publish.js';
+import { dnsRoutes } from './dns.js';
 const VERSIONS = 20;
 const KINDS = { block: 1, page: 1, image: 1, site: 1 };
 const MAX_BYTES = 95 * 1024 * 1024;
@@ -146,6 +147,9 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
 
   // ---- publishing sites to Cloudflare Pages (src/publish.js)
   if (path === '/projects/publish' || path.startsWith('/projects/publish/')) return publishRoutes(request, env, { path, email, role, json, h });
+
+  // ---- DNS for the account's domains, from the Publish panel (src/dns.js; admins only)
+  if (path === '/projects/dns' || path.startsWith('/projects/dns/')) return dnsRoutes(request, env, { path, email, role, json, h });
 
   // ---- the library: website sections, pages and images saved for reuse on other projects (lib/<id>.json)
   if (path === '/projects/library' || path.startsWith('/projects/library/')) {

@@ -147,6 +147,37 @@ scheduled site whose time has come. The built site waits in project storage at `
 is kept at `pubschedfail/<site name>.json` and shown in the panel. Redeploy the Worker after updating so the cron and
 the new routes are live (`npx wrangler deploy` from `workers/allto`, or the usual deploy).
 
+**Security headers:** every published page is sent with `Strict-Transport-Security: max-age=31536000` (browsers
+only use HTTPS for the site), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` and CSP
+`frame-ancestors 'self'` (other sites can't frame it; Publish → Security → *Let other websites show this site in a
+frame* takes these two off), `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (no camera,
+microphone, payment, USB) and CSP `upgrade-insecure-requests; base-uri 'self'`. They're in `_headers`, and `_worker.js`
+adds the same ones to the answers it gives (Pages doesn't apply `_headers` to those). HSTS has no `includeSubDomains`
+or `preload`, so it can't affect a client's other subdomains.
+
+**Domain DNS (Publish → Domain DNS; admins only).** For domains in allto's Cloudflare account (bought through
+Cloudflare Registrar, or added to the account), the panel lists the domain's records and can add, change or remove A,
+AAAA, CNAME, TXT (SPF, DKIM, DMARC, verification codes), MX and CAA records. Set-ups in one click: *Connect this site*
+(adds the bare domain and `www.` to the site, with proxied CNAMEs to `allto-<site>.pages.dev`, replacing any parked
+records after asking), *Email: Google Workspace* (MX, SPF, DMARC at quarantine, and the DKIM key and verification code
+from Settings → Domain and email), *Add a DKIM key* and *No email: lock it down* (null MX, `v=spf1 -all`, DMARC
+reject, an empty DKIM key) for a domain nobody uses for email. It also switches on DNSSEC, Always Use HTTPS and minimum
+TLS 1.2. Every change is logged to project storage at `dnslog/<domain>/` (who, when, before and after), and the panel
+shows recent changes. The Worker code is `workers/allto/src/dns.js`.
+
+To switch it on, the Worker's token needs DNS permissions. Either edit the `allto publishing` token (My Profile → API
+Tokens → Edit) and add, as Zone permissions, **Zone → Zone → Read**, **Zone → DNS → Edit** and **Zone → Zone Settings →
+Edit**, with Zone Resources **Include → All zones from an account → the allto account** (or only specific zones); or
+make a separate token with just those and save it as the Worker secret `CF_DNS_TOKEN` (it's used instead of
+`CF_PAGES_TOKEN` for DNS). To keep some domains out of reach (the company's own main domain, say), list the ones allto
+may manage under `[vars]`: `DNS_ZONES = "riverside.co.uk, other-scheme.co.uk"`. Without the permissions the panel says
+which one is missing.
+
+**Ready to go public (Publish panel):** a checklist from the site, its last publish, its domain and (for admins) the
+domain's DNS: site check clear, everything published, no site password, search engines allowed, a privacy notice
+linked, domain live with HTTPS, bare and `www.` both connected, security headers on, DNSSEC, Always Use HTTPS and TLS
+1.2, and email either set up properly (one SPF record, DKIM, DMARC beyond `p=none`) or locked down.
+
 **Taking a site down:** remove its domains in the Publish panel; to delete the site itself, delete the
 `allto-<site name>` project under Workers & Pages in the dashboard. Each site's record (who published it, when) is in
 the project storage at `pub/<site name>.json`.
