@@ -629,6 +629,26 @@ await test('publishing: not switched on, admins only, project, upload, deploy, d
     await post(boss, '/projects/publish/riverside/schedule', { at, files });
     assert.equal((await boss('/projects/publish/riverside/schedule', { method: 'DELETE' })).status, 200);
     assert.equal((await (await bob('/projects/publish/riverside')).json()).schedule, null);
+
+    // Webhooks: saved on the project as encrypted variables, never in storage; old ones removed from production
+    const HOOK = 'https://prod-01.uksouth.logic.azure.com/workflows/abc/triggers/manual/paths/invoke?api-version=2016-06-01&sig=SECRETSIG';
+    assert.equal((await post(boss, '/projects/publish/riverside', { name: 'R', files, hooks: { 'not-an-id': HOOK } })).status, 400);
+    assert.equal((await post(boss, '/projects/publish/riverside', { name: 'R', files, hooks: { abcdef012345: 'http://plain.example/x' } })).status, 400);
+    projects['allto-riverside'].deployment_configs = { production: { env_vars: { HOOK_0123456789AB: { type: 'secret_text' }, OTHER: { type: 'plain_text', value: 'x' } } } };
+    patches.length = 0;
+    j = await (await post(boss, '/projects/publish/riverside', { name: 'R', files, hooks: { abcdef012345: HOOK } })).json();
+    assert.equal(j.hooks, 1);
+    const hp = patches.find((x) => x.deployment_configs && x.deployment_configs.production && x.deployment_configs.production.env_vars);
+    assert.deepEqual(hp.deployment_configs.production.env_vars, { HOOK_ABCDEF012345: { type: 'secret_text', value: HOOK }, HOOK_0123456789AB: null });
+    assert.deepEqual(hp.deployment_configs.preview.env_vars, { HOOK_ABCDEF012345: { type: 'secret_text', value: HOOK } });
+    assert.ok(calls.indexOf('PATCH /accounts/acc1/pages/projects/allto-riverside') < calls.lastIndexOf('POST /accounts/acc1/pages/projects/allto-riverside/deployments'), 'saved before the deploy');
+    // scheduled: the webhooks go on the project straight away; storage keeps only the files
+    patches.length = 0;
+    await post(boss, '/projects/publish/riverside/schedule', { at: new Date(Date.now() + 3600e3).toISOString(), files, hooks: { abcdef012345: HOOK } });
+    assert.ok(patches.some((x) => JSON.stringify(x).includes('SECRETSIG')));
+    for (const [k, e] of env.PROJECTS._m) assert.ok(!(k + new TextDecoder().decode(e.bytes)).includes('SECRETSIG'), 'the webhook isn’t kept in storage: ' + k);
+    assert.ok(env.PROJECTS._m.has('pubsched/riverside.json') && env.PROJECTS._m.has('pub/riverside.json'));
+    await boss('/projects/publish/riverside/schedule', { method: 'DELETE' });
   } finally { globalThis.fetch = realFetch; }
 });
 

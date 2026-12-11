@@ -288,6 +288,10 @@ records; connect the site to the bare domain and www in one click; set up Google
 down email for a domain that sends none; switch on DNSSEC, Always Use HTTPS and TLS 1.2. Changes are logged. Setting up
 the token's DNS permissions: docs/cloudflare.md, Domain DNS.
 
+**Webhooks kept private (Pages tab, Publish).** Form and flow addresses (Power Automate, Zapier, Make, Apps Script…)
+are never published: the site calls its own `/__allto/hook/…` address, and the real ones are encrypted variables on
+the site's Cloudflare project. Publish, Security lists the ones found (docs/cloudflare.md).
+
 **Preview for comments (Pages tab, Publish).** Publish a preview to `preview.allto-<site>.pages.dev` without
 touching the live site. A Comments button on the preview lets a client click any section and leave a comment with their
 name; a numbered pin marks the section. Client comments (Pages tab, Publish) lists them: Show goes to the section in the

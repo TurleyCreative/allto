@@ -155,6 +155,19 @@ microphone, payment, USB) and CSP `upgrade-insecure-requests; base-uri 'self'`. 
 adds the same ones to the answers it gives (Pages doesn't apply `_headers` to those). HSTS has no `includeSubDomains`
 or `preload`, so it can't affect a client's other subdomains.
 
+**Webhooks kept off the site:** a Power Automate flow's address carries its key (`sig=`), and Zapier, Make, Google
+Apps Script and similar webhooks work the same way: anyone who has the address can send to it. So publishing finds
+every webhook in the project (Responses flows, Have your say, Co-Design, scene questions, and any pasted into an Embed
+block) and swaps it for the site's own `/__allto/hook/<id>`. The real addresses go to the Pages project as encrypted
+variables (`HOOK_<ID>`, type secret, for production and preview), which only the site's `_worker.js` can read. The
+worker passes on what's sent from the site itself (a POST must come from the same address; other sites get 403, at
+most 5 MB) and returns the flow's answer. Read flows (GET) work the same way. The addresses are never kept in project
+storage or a publish record, and webhooks the site no longer uses are removed from the project at the next publish. If
+a webhook would still be readable in any file (pasted in an unusual form), nothing is published. Publish → Security
+lists the webhooks found. Sites published before this carried their webhooks in the page, and old deployments keep
+them: create a new trigger URL for those flows (Power Automate: copy the flow, or remove and re-add the *When an HTTP
+request is received* trigger), then publish again. No extra token permission: Cloudflare Pages → Edit covers it.
+
 **Domain DNS (Publish → Domain DNS; admins only).** For domains in allto's Cloudflare account (bought through
 Cloudflare Registrar, or added to the account), the panel lists the domain's records and can add, change or remove A,
 AAAA, CNAME, TXT (SPF, DKIM, DMARC, verification codes), MX and CAA records. Set-ups in one click: *Connect this site*

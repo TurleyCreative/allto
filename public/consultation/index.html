@@ -11584,10 +11584,30 @@ function ldPagesWorker(cfg) {
     "  }",
     "  return J({ error: 'Use GET or POST' }, 405);",
     "}",
+    "// A form's webhook, kept off the site: the address is an encrypted variable (HOOK_<ID>) on the Pages project.",
+    "async function hook(req, env, id) {",
+    "  const J = (o, s) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });",
+    "  const to = (CFG.hooks || []).indexOf(id) >= 0 ? env['HOOK_' + id.toUpperCase()] : '';",
+    "  if (!to) return J({ error: 'Not found' }, 404);",
+    "  if (req.method !== 'GET' && req.method !== 'POST') return J({ error: 'Use GET or POST' }, 405);",
+    "  let body, headers = {};",
+    "  if (req.method === 'POST') {",
+    "    let o = ''; try { o = new URL(req.headers.get('Origin') || '').host; } catch (e) {}",
+    "    if (o !== new URL(req.url).host) return J({ error: 'Send this from the site itself.' }, 403);",
+    "    if (+(req.headers.get('Content-Length') || 0) > 5e6) return J({ error: 'That’s too big to send.' }, 413);",
+    "    body = await req.arrayBuffer();",
+    "    if (body.byteLength > 5e6) return J({ error: 'That’s too big to send.' }, 413);",
+    "    headers['Content-Type'] = req.headers.get('Content-Type') || 'application/json';",
+    "  }",
+    "  const r = await fetch(to, { method: req.method, headers, body, signal: AbortSignal.timeout(25000) }).catch(() => null);",
+    "  if (!r) return J({ error: 'The form’s destination didn’t answer. Try again in a moment.' }, 502);",
+    "  return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' } });",
+    "}",
     "export default {",
     "  async fetch(req, env) {",
     "    const p = new URL(req.url).pathname;",
     "    const inner = () => {",
+    "      if (CFG.hooks && CFG.hooks.length && p.indexOf('/__allto/hook/') === 0) return hook(req, env, p.slice(14));",
     "      if (CFG.comments && p === '/__allto/comments') return comments(req, env);",
     "      for (const l of CFG.locks) if (p === '/' + l.slug || p.startsWith('/' + l.slug + '/')) return locked(req, env, l);",
     "      if (CFG.siteLock) { return env.ASSETS.fetch(req).then((r) => { const h = new Headers(r.headers); h.set('Cache-Control', 'private, no-store'); h.set('X-Robots-Tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }); }",
@@ -11688,6 +11708,74 @@ function ldCommentWidget() {
   fetch(API, { cache: 'no-store' }).then(function(r) { return r.json(); }).then(function(j) { all = j.comments || []; render(); }, function() {});
 }
 var LD_LOCK_CSS = '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8f6f1;color:#0f0e0d;font:16px/1.6 system-ui,-apple-system,sans-serif;padding:24px}main{width:min(420px,100%)}.s{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6b6660;margin:0}h1{font-size:32px;line-height:1.15;margin:6px 0 10px}label{display:block;font-weight:600;font-size:14px;margin:22px 0 6px}input{width:100%;font:inherit;padding:12px;border:1.5px solid #9a9590;border-radius:4px;background:#fff}input:focus{outline:3px solid #c0392b;outline-offset:1px}button{margin-top:14px;font:600 15px system-ui,sans-serif;padding:13px 20px;border:0;border-radius:4px;background:#0f0e0d;color:#fff;cursor:pointer}.e{color:#b91c1c;font-weight:600;margin:10px 0 0}.b{margin-top:28px;font-size:14px}a{color:inherit}';
+/**
+ * Webhooks: Power Automate flows (their address carries the sig= key), Zapier, Make, Google Apps Script and the like.
+ * Anyone with the address can send to it, so a published site doesn't carry them: see ldHideHooks.
+ */
+var LD_HOOK_HOST = /(^|\.)(logic\.azure\.com|powerplatform\.com|powerautomate\.com|hooks\.zapier\.com|webhook\.site|n8n\.cloud|pipedream\.net|sheetdb\.io|hooks\.slack\.com)$|^hook\.([a-z0-9]+\.)?(make|integromat)\.com$|^maker\.ifttt\.com$/i;
+function ldIsHook(u) {
+  var x; try { x = new URL(u); } catch (e) { return false; }
+  if (x.protocol !== 'https:') return false;
+  if (LD_HOOK_HOST.test(x.hostname)) return true;
+  if (x.hostname === 'script.google.com' && /^\/macros\//.test(x.pathname)) return true;
+  if (/^(discord|discordapp)\.com$/.test(x.hostname) && /\/api\/webhooks\//.test(x.pathname)) return true;
+  return /[?&](sig|signature|secret|webhook_secret)=[^&]{8,}/i.test(x.search);
+}
+/** The webhooks in this project, and where each is set: [{ url, where }]. */
+function ldFindHooks() {
+  var out = [], seen = {};
+  var names = { 'responses.submitUrl': 'Responses: submit flow', 'responses.readUrl': 'Responses: read flow', sheetdbUrl: 'Have your say: submit flow', sheetdbReadUrl: 'Have your say: read flow', questionsSheetdbUrl: 'Scene questions: submit flow', feedbackVoteSubmitUrl: 'Feedback votes: submit flow', feedbackVoteReadUrl: 'Feedback votes: read flow' };
+  var where = function(path) {
+    var k = path.join('.'); if (names[k]) return names[k];
+    if (path[0] === 'codesignGroups') return 'Co-Design “' + (((P.codesignGroups || [])[path[1]] || {}).label || 'poll') + '”';
+    var o = P, blk = null; path.forEach(function(seg) { o = o == null ? null : o[seg]; if (o && typeof o === 'object' && o.type && LD_TYPES[o.type]) blk = o; });
+    if (blk) return LD_TYPES[blk.type].label + (blk.heading ? ' “' + blk.heading + '”' : '');
+    return path.filter(function(x) { return typeof x === 'string'; }).join(' › ');
+  };
+  (function walk(o, path, depth) {
+    if (o == null || depth > 14) return;
+    if (typeof o === 'string') {
+      if (o.length > 400000 || o.slice(0, 5) === 'data:' || o.indexOf('https://') < 0) return;
+      var re = /https:\/\/[^\s"'<>`\\)\]]+/g, m;
+      while ((m = re.exec(o))) {
+        var u = m[0].replace(/&amp;/g, '&').replace(/[.,;:!?]+$/, ''), w = where(path);
+        if (ldIsHook(u) && !seen[u + '|' + w]) { seen[u + '|' + w] = 1; out.push({ url: u, where: w }); }
+      }
+      return;
+    }
+    if (typeof o !== 'object') return;
+    Object.keys(o).forEach(function(k) { walk(o[k], path.concat([Array.isArray(o) ? +k : k]), depth + 1); });
+  })(P, [], 0);
+  return out;
+}
+function ldB64ToText(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new TextDecoder().decode(u); }
+/** The ways an address can be written in the built files: as is, in HTML (&amp;), and in escaped JSON. */
+function ldHookForms(u) { var a = [u, u.replace(/&/g, '&amp;'), u.replace(/&/g, '\\u0026'), u.replace(/\//g, '\\/'), u.replace(/\//g, '\\/').replace(/&/g, '\\u0026')]; return a.filter(function(x, i) { return a.indexOf(x) === i; }); }
+/** The secret part of an address (its sig, or else its path), to check none is left in the files. */
+function ldHookKey(u) { var m = /[?&](sig|signature|secret|webhook_secret)=([^&#]+)/i.exec(u); if (m) return m[2]; try { var x = new URL(u); return x.pathname.length > 8 ? x.pathname : u; } catch (e) { return u; } }
+/**
+ * Swap every webhook in the built files for /__allto/hook/<id> (the same address always gets the same id, so code that
+ * compares them still works). files.hooks = { id: address } goes to Cloudflare as encrypted variables; resolves to the
+ * ids used. Stops the publish if a webhook would still be readable in a file.
+ */
+function ldHideHooks(files) {
+  var urls = []; ldFindHooks().forEach(function(f) { if (urls.indexOf(f.url) < 0) urls.push(f.url); });
+  files.hooks = {};
+  if (!urls.length) return Promise.resolve([]);
+  return Promise.all(urls.map(function(u) { return ldSha(ldPubSite() + '\n' + u).then(function(x) { return x.slice(0, 12); }); })).then(function(ids) {
+    var pairs = urls.map(function(u, i) { return [u, ids[i]]; }).sort(function(a, b) { return b[0].length - a[0].length; }), used = {}, left = [];
+    files.forEach(function(f) {
+      if (!/^(text\/|application\/(javascript|json|xml)|image\/svg)/.test(f.type)) return;
+      var t = ldB64ToText(f.b64), t0 = t;
+      pairs.forEach(function(p) { ldHookForms(p[0]).forEach(function(v) { if (t.indexOf(v) >= 0) { t = t.split(v).join('/__allto/hook/' + p[1]); used[p[1]] = p[0]; } }); });
+      if (t !== t0) f.b64 = ldB64Text(t);
+      pairs.forEach(function(p) { if (t.indexOf(ldHookKey(p[0])) >= 0 && left.indexOf(f.path) < 0) left.push(f.path); });
+    });
+    if (left.length) throw new Error('A webhook address couldn’t be hidden in ' + left.slice(0, 3).join(', ') + ', so nothing was published. Check how it was pasted (Publish, Security).');
+    files.hooks = used;
+    return Object.keys(used);
+  });
+}
 function ldBuildSite(base, rum, onStep, opt) {
   opt = opt || {};
   var L = ldEnsure(), pub = P.publish || {}, files = [], html = buildOutputHTML(), title0 = P.seoTitle || (P.name + ' · Consultation'), siteLk = ldSiteLocked(), noindex = !!pub.noindex || !!opt.preview || siteLk;
@@ -11748,7 +11836,9 @@ function ldBuildSite(base, rum, onStep, opt) {
     files.push({ path: 'robots.txt', type: 'text/plain', b64: ldB64Text(noindex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n\nSitemap: ' + base + '/sitemap.xml\n') });
     var rd = ldRedirects(pub.redirects); if (rd.length) files.push({ path: '_redirects', type: 'text/plain', b64: ldB64Text(rd.join('\n') + '\n') });
     files.push({ path: '_headers', type: 'text/plain', b64: ldB64Text('/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/anim/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n' + ldSecHeaders().map(function(x) { return '  ' + x[0] + ': ' + x[1] + '\n'; }).join('')) });
-    if (!locks.length && !opt.preview && !siteLk) return files;
+    // Webhooks (form and flow addresses) are swapped for the site's own /__allto/hook/<id>; the real ones go to Cloudflare as encrypted variables.
+    return ldHideHooks(files).then(function(hids) {
+    if (!locks.length && !opt.preview && !siteLk && !hids.length) return files;
     if (siteLk && !pub.sitePwSalt) { pub.sitePwSalt = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function(v) { return ('0' + v.toString(16)).slice(-2); }).join(''); markDirty(); }
     var siteHash = siteLk ? ldSha(pub.sitePwSalt + pub.sitePw) : Promise.resolve('');
     // Password pages and preview comments: the small script, and the addresses it runs for.
@@ -11758,10 +11848,11 @@ function ldBuildSite(base, rum, onStep, opt) {
     }).concat([siteHash])).then(function(lk) {
       var sh = lk.pop(), nm = P.siteTitle || P.name || 'Website';
       var sl = siteLk ? { id: 'site', site: 1, title: nm, salt: pub.sitePwSalt, hash: sh } : null;
-      files.push({ path: '_worker.js', type: 'application/javascript', b64: ldB64Text(ldPagesWorker({ site: ldPubSite(), name: nm, comments: !!opt.preview, locks: lk, siteLock: sl, css: LD_LOCK_CSS, headers: ldSecHeaders() })) });
-      var inc = sl ? ['/*'] : [].concat.apply(opt.preview ? ['/__allto/*'] : [], lk.map(function(x) { return ['/' + x.slug, '/' + x.slug + '/*']; }));
+      files.push({ path: '_worker.js', type: 'application/javascript', b64: ldB64Text(ldPagesWorker({ site: ldPubSite(), name: nm, comments: !!opt.preview, locks: lk, siteLock: sl, css: LD_LOCK_CSS, headers: ldSecHeaders(), hooks: hids })) });
+      var inc = sl ? ['/*'] : [].concat.apply(opt.preview || hids.length ? ['/__allto/*'] : [], lk.map(function(x) { return ['/' + x.slug, '/' + x.slug + '/*']; }));
       files.push({ path: '_routes.json', type: 'application/json', b64: ldB64Text(JSON.stringify({ version: 1, include: inc, exclude: [] })) });
       return files;
+    });
     });
   });
 }
@@ -11806,7 +11897,7 @@ function ldPublishPreview(say) {
     return ldBuildSite('https://preview.' + r.project.subdomain, null, function(n, of) { say('Preparing pictures (' + n + ' of ' + of + ')…'); }, { preview: true });
   }).then(function(files) {
     say('Uploading ' + files.length + ' files…');
-    return C.preview(site, { name: P.siteTitle || P.name || site, files: files });
+    return C.preview(site, { name: P.siteTitle || P.name || site, files: files, hooks: files.hooks });
   }).then(function(j) { P.publish.preview = { url: j.url, at: j.record.at, snap: snap }; markDirty(); return j; });
 }
 /** Preview on a phone: a QR code for the preview address, opening at the page being edited, and a button to bring
@@ -11916,6 +12007,8 @@ function ldLaunchItems() {
     add(both, both ? 'Both ' + z.name + ' and www.' + z.name + ' work' : 'Connect both ' + z.name + ' and www.' + z.name + ' (Connect this site, under Domain DNS)', '', 'tip');
   }
   add(!pub.allowFrame, pub.allowFrame ? 'Security headers on, but other websites may show this site in a frame' : 'Security headers on', '', 'tip');
+  var hkN = ldFindHooks().map(function(x) { return x.url; }).filter(function(u, i, a) { return a.indexOf(u) === i; }).length;
+  if (hkN) add(true, hkN + ' webhook' + (hkN > 1 ? 's' : '') + ' kept off the published site (encrypted on Cloudflare)', '', 'tip');
   if (!z) { if (_ldDns.err) add(null, 'Domain DNS: ' + _ldDns.err); return out; }
   var sc = _ldDns.sec;
   if (!sc) add(null, z.name + ': checking DNSSEC and HTTPS settings…');
@@ -11945,6 +12038,15 @@ function ldLaunchPaint() {
   box.innerHTML = '<div style="font-size:11.5px;margin-bottom:6px;color:' + (todo ? '#b45309' : '#2a7c6b') + '"><b>' + (todo ? todo + ' to do before going public' : 'Ready to go public') + '</b> <span style="color:var(--ghost)">· ' + done + ' of ' + it.length + ' done</span></div>'
     + '<ul class="ld-launch">' + it.map(function(x) { var k = x.ok === true ? 'ok' : x.ok === false ? (x.lvl === 'fix' ? 'no' : 'tip') : 'wait'; return '<li class="' + k + '">' + lucideSVG(ic[k], 13, 'currentColor') + '<span>' + h(x.txt) + (x.go ? ' <a href="#" data-ld-go="' + x.go + '">Open</a>' : '') + '</span></li>'; }).join('') + '</ul>';
   ldGoLinks(box);
+}
+/** Publish, Security: the webhooks found, and that publishing keeps them off the site. */
+function ldHooksNote() {
+  var hk = ldFindHooks(), by = {};
+  hk.forEach(function(x) { var host = ''; try { host = new URL(x.url).hostname.split('.').slice(-3).join('.'); } catch (e) {} (by[x.url] = by[x.url] || { host: host, where: [] }).where.push(x.where); });
+  var list = Object.keys(by).map(function(u) { return '<li>' + h(by[u].where.join(', ')) + ' <span style="opacity:.75">(' + h(by[u].host) + ')</span></li>'; }).join('');
+  return '<div style="font-size:11px;line-height:1.55;color:var(--ghost);margin-bottom:8px">' + (list
+    ? '<b style="color:var(--ink)">Webhooks kept private (' + Object.keys(by).length + ')</b><ul style="margin:3px 0 4px;padding-left:16px">' + list + '</ul>Publishing saves these addresses on Cloudflare as encrypted variables for this site. The published pages only call the site’s own address, which passes on what’s sent from the site itself.'
+    : 'No webhooks found. Any you add (a Power Automate flow, Zapier, Make…) are kept off the published site.') + '</div>';
 }
 /** Domain DNS: pick a domain, see and change its records, quick set-ups, and its security settings. */
 function ldDnsPanel(C, site) {
@@ -12117,6 +12219,7 @@ function ldPublishPanel() {
     + '<div class="rs"><div class="st">Ready to go public' + infoBtn('Everything that should be true before the site goes public: checked from the site, its last publish, its domain and (for admins) the domain’s DNS.') + '</div><div id="ld-launch"></div></div>'
     + '<div class="rs"><div class="st">Security' + infoBtn('Every page is sent with security headers: browsers only use HTTPS for the site from now on (HSTS), other websites can’t show it inside a frame (stops clickjacking), it can’t ask for the camera, microphone, payments or USB, and any http:// links are upgraded to https://.') + '</div>'
     + '<div style="font-size:11px;line-height:1.55;color:var(--ghost);margin-bottom:8px">Security headers are on: HTTPS only, no framing by other sites, no camera or microphone, insecure links upgraded.</div>'
+    + ldHooksNote()
     + '<div class="lr"><span class="ll">Let other websites show this site in a frame</span><button class="tg' + (pub && pub.allowFrame ? ' on' : '') + '" id="ld-pub-frame"></button></div></div>'
     + '<div class="rs">' + (fx ? '<button type="button" class="ld-chk fix" id="ld-pub-chk">' + lucideSVG('alert-triangle', 13, 'currentColor') + '<span>Site check: ' + fx + ' to fix before publishing. Click to see.</span></button>' : '')
     + '<button class="btn btn-ic" id="ld-pub-go" style="width:100%;justify-content:center;background:var(--ink);color:var(--bg)" disabled>' + lucideSVG('upload', 13, 'currentColor') + (pub && pub.at ? 'Publish changes' : 'Publish the site') + '</button>'
@@ -12226,7 +12329,7 @@ function ldPublishPanel() {
     var snap = ldSnap();
     build(false, smsg).then(function(o) {
       smsg('Uploading ' + o.files.length + ' files…');
-      return C.schedule(site, { at: t.toISOString(), name: P.siteTitle || P.name || site, files: o.files }).then(function(j) {
+      return C.schedule(site, { at: t.toISOString(), name: P.siteTitle || P.name || site, files: o.files, hooks: o.files.hooks }).then(function(j) {
         P.publish.sched = { at: j.schedule.at, snap: snap, url: o.base }; markDirty();
         smsg('Scheduled. The site as it is now goes live then.'); return refresh();
       });
@@ -12252,7 +12355,7 @@ function ldPublishPanel() {
     }).then(function(o) {
       var files = o.files, base = o.base, mb = files.reduce(function(a, f) { return a + f.b64.length * 0.75; }, 0) / 1e6;
       msg('Uploading ' + files.length + ' file' + (files.length > 1 ? 's' : '') + ' (' + (mb < 1 ? '<1' : Math.round(mb)) + ' MB)…');
-      return C.send(site, { name: P.siteTitle || P.name || site, files: files }).then(function(j) {
+      return C.send(site, { name: P.siteTitle || P.name || site, files: files, hooks: files.hooks }).then(function(j) {
         P.publish.at = j.record.at; P.publish.lockedAt = ldSiteLocked() ? j.record.at : null; P.publish.url = base; P.publish.snap = ldSnap(); P.publish.rum = rum && rum.token ? true : rum && rum.error ? rum.error : null; markDirty();
         msg('Published. It can take a minute to show everywhere.' + (rum && rum.error && P.publish.analytics !== false ? ' No visitor numbers yet: ' + rum.error : ''));
         mtToast('Published to ' + base.replace(/^https:\/\//, ''));

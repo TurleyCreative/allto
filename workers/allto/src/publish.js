@@ -133,6 +133,44 @@ function badFiles(body, json, h) {
   if (!seen.has('index.html')) return json({ error: 'The site needs an index.html.' }, 400, h);
   return null;
 }
+/**
+ * Webhooks kept off the published site: the editor swaps each webhook address (a Power Automate flow, Zapier, Make…)
+ * for /__allto/hook/<id> and sends the real addresses here as { id: address }. They're saved on the Pages project as
+ * encrypted variables (HOOK_<ID>, secret_text) that only the site's _worker.js can read; they're never stored in
+ * project storage or a publish record.
+ */
+const HOOK_ID = /^[a-f0-9]{12}$/;
+export function cleanHooks(hooks) {
+  if (hooks == null) return { hooks: {} };
+  if (typeof hooks !== 'object' || Array.isArray(hooks)) return { error: 'Webhooks should be { id: address }.' };
+  const ids = Object.keys(hooks);
+  if (ids.length > 40) return { error: 'A site can keep 40 webhooks private at most.' };
+  const out = {};
+  for (const id of ids) {
+    const u = String(hooks[id] || '');
+    if (!HOOK_ID.test(id)) return { error: 'A webhook’s id isn’t valid.' };
+    let url = null; try { url = new URL(u); } catch (e) { /* below */ }
+    if (!url || url.protocol !== 'https:' || u.length > 4096) return { error: 'Webhook addresses must be https:// addresses.' };
+    out[id] = u;
+  }
+  return { hooks: out };
+}
+const hookVar = (id) => 'HOOK_' + id.toUpperCase();
+/** Save the webhooks on the project for both production and preview; `clean` ('production' or 'preview') also removes
+ *  that environment's webhooks the site no longer uses. */
+async function setHooks(env, name, hooks, clean) {
+  const ids = Object.keys(hooks), p = clean ? await getProject(env, name) : null;
+  const vars = (which) => {
+    const o = {}; ids.forEach((id) => { o[hookVar(id)] = { type: 'secret_text', value: hooks[id] }; });
+    if (clean === which && p) Object.keys((((p.deployment_configs || {})[which] || {}).env_vars) || {}).forEach((k) => { if (/^HOOK_[A-F0-9]{12}$/.test(k) && !(k in o)) o[k] = null; });
+    return o;
+  };
+  const prod = vars('production'), prev = vars('preview');
+  if (!Object.keys(prod).length && !Object.keys(prev).length) return;
+  try {
+    await cf(env, `/accounts/${acct(env)}/pages/projects/${name}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deployment_configs: { production: { env_vars: prod }, preview: { env_vars: prev } } }) });
+  } catch (e) { throw Object.assign(new Error(`The webhooks couldn’t be saved on Cloudflare, so nothing was published: ${e.message}`), { status: 502 }); }
+}
 /** Give the project's preview deployments the comments store (R2, under comments/<site>/). */
 async function previewBindings(env, name) {
   const bucket = env.PROJECTS_BUCKET || 'allto-projects';
@@ -253,7 +291,9 @@ export async function publishRoutes(request, env, { path, email, role, json, h }
     if (m[2] === 'preview' && method === 'POST' && !m[3]) {
       const body = await request.json().catch(() => null), bad = badFiles(body, json, h);
       if (bad) return bad;
+      const hk = cleanHooks(body.hooks); if (hk.error) return json({ error: hk.error }, 400, h);
       const p = await ensureProject(env, name);
+      await setHooks(env, name, hk.hooks, 'preview');
       let note = '';
       try { await previewBindings(env, name); } catch (e) { note = `Comments may not save: ${e.message}`; }
       const d = await deploy(env, name, body.files, 'preview');
@@ -268,7 +308,10 @@ export async function publishRoutes(request, env, { path, email, role, json, h }
       if (bad) return bad;
       const at = Date.parse(body.at || '');
       if (!(at > Date.now() + 60_000) || at > Date.now() + 366 * 864e5) return json({ error: 'Choose a time from a few minutes from now up to a year ahead.' }, 400, h);
+      const hk = cleanHooks(body.hooks); if (hk.error) return json({ error: hk.error }, 400, h);
       const iso = new Date(at).toISOString(), nm = String(body.name || site).slice(0, 120);
+      // The webhooks go on the project now (they take effect at the scheduled deploy); only the files wait in storage.
+      await ensureProject(env, name); await setHooks(env, name, hk.hooks, null);
       await env.PROJECTS.put(`pubsched/${site}.json`, JSON.stringify({ name: nm, files: body.files }), { httpMetadata: { contentType: 'application/json' }, customMetadata: { at: iso, by: email || '', name: nm } });
       await env.PROJECTS.delete(`pubschedfail/${site}.json`);
       return json({ ok: true, schedule: { at: iso, by: email || '', name: nm } }, 200, h);
@@ -276,11 +319,13 @@ export async function publishRoutes(request, env, { path, email, role, json, h }
     if (!m[2] && method === 'POST') {
       const body = await request.json().catch(() => null), bad = badFiles(body, json, h);
       if (bad) return bad;
+      const hk = cleanHooks(body.hooks); if (hk.error) return json({ error: hk.error }, 400, h);
       const p = await ensureProject(env, name);
+      await setHooks(env, name, hk.hooks, 'production');
       const d = await deploy(env, name, body.files);
       const rec = { site, name: String(body.name || site).slice(0, 120), project: name, subdomain: p.subdomain, by: email, at: new Date().toISOString(), deployment: d && d.id, files: body.files.length };
       await writeRec(env, rec);
-      return json({ ok: true, url: `https://${p.subdomain}`, preview: d && d.url, record: rec }, 200, h);
+      return json({ ok: true, url: `https://${p.subdomain}`, preview: d && d.url, record: rec, hooks: Object.keys(hk.hooks).length }, 200, h);
     }
     if (m[2] === 'domain' && method === 'POST' && !m[3]) {
       const body = await request.json().catch(() => null);
