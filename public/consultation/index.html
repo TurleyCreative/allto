@@ -11884,6 +11884,18 @@ function ldMailState(recs, z) {
   return { mail: !!mx.length && !nullMx, nullMx: nullMx, spf: spf.length ? ldRecVal(spf[0]) : '', spfN: spf.length, dmarc: dm ? ldRecVal(dm) : '', dkim: dk.length,
     dkimNull: recs.some(function(r) { return r.type === 'TXT' && r.name === '*._domainkey.' + z; }) };
 }
+/** Where the site links to a privacy notice ('' if nowhere): a real address, not a blank placeholder such as "https://". */
+function ldPrivacyWhere() {
+  var L = ldEnsure(), real = function(u) { u = String(u || '').trim(); return /^(https?:\/\/[^\s/]+\.[^\s/]{2,}|\/[^\s/]|mailto:\S+@)/i.test(u); };
+  var where = [];
+  String(L.footLinks || '').split('\n').forEach(function(x) { var q = x.split('|'); if (q.length > 1 && /privacy/i.test(x) && real(q.slice(1).join('|'))) where.push('in the footer'); });
+  L.pages.forEach(function(pg) { if (/privacy/i.test((pg.title || '') + ' ' + (pg.slug || ''))) where.push('the “' + (pg.title || pg.slug) + '” page'); });
+  var blocks = L.blocks.concat.apply(L.blocks, L.pages.map(function(pg) { return pg.blocks || []; }));
+  blocks.forEach(function(b) { if (b.privacyUrl && real(b.privacyUrl)) where.push('on the form “' + (b.heading || (LD_TYPES[b.type] || {}).label || 'Form') + '”'); });
+  var md = /\[[^\]]*privacy[^\]]*\]\(([^)\s]+)\)|\[[^\]]*\]\(([^)\s]*privacy[^)\s]*)\)/ig, txt = JSON.stringify(blocks) + JSON.stringify(L.footer || ''), m;
+  while ((m = md.exec(txt))) if (real(m[1] || m[2])) { where.push('in the text'); break; }
+  return where.filter(function(x, i) { return where.indexOf(x) === i; }).slice(0, 2).join(', ');
+}
 /** The launch checklist: [{ ok: true | false | null (not known yet), txt, go, lvl: 'fix' | 'tip' }]. */
 function ldLaunchItems() {
   var pub = P.publish || {}, st = _ldDns.state, out = [], add = function(ok, txt, go, lvl) { out.push({ ok: ok, txt: txt, go: go || '', lvl: lvl || 'fix' }); };
@@ -11892,7 +11904,8 @@ function ldLaunchItems() {
   add(!!pub.at && !ch, !pub.at ? 'Not published yet' : ch ? ch + ' change' + (ch > 1 ? 's' : '') + ' not published yet' : 'Everything is published');
   add(!ldSiteLocked() && !pub.lockedAt, ldSiteLocked() || pub.lockedAt ? 'The whole site is behind a password: switch it off and publish to go public' : 'No password on the whole site');
   add(!pub.noindex, pub.noindex ? 'Search engines are kept out' : 'Search engines can list the site', pub.noindex ? 'links' : '');
-  add(/privacy/i.test(JSON.stringify(ldEnsure())), /privacy/i.test(JSON.stringify(ldEnsure())) ? 'A privacy notice is linked' : 'No link to a privacy notice (the footer is a good place for one)', '', 'tip');
+  var pv = ldPrivacyWhere();
+  add(!!pv, pv ? 'A privacy notice is linked (' + pv + ')' : 'No privacy notice linked: add one to the footer links (Privacy notice | its address)', pv ? '' : 'foot', 'tip');
   var doms = st && st.domains || [], act = doms.filter(function(d) { return d.status === 'active'; }), z = _ldDns.zone;
   if (!st) add(null, 'Your own domain: checking…');
   else if (!doms.length) add(false, 'No domain of your own yet' + (st.project && st.project.subdomain ? ': the site is only at ' + st.project.subdomain : ''));
