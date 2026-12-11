@@ -15557,7 +15557,8 @@ function renderLandingEditor() {
       + (H.showTag !== false ? ldField('Label', 'hero', 'eyebrow', H.eyebrow, 'Public consultation') : '')
       + ldField('Title', 'hero', 'title', H.title, P.siteTitle || '')
       + ldArea('Text', 'hero', 'text', H.text, P.siteSubtitle || '', 3, LD_BODY_HINT)
-      + ldField('Button', 'hero', 'cta', H.cta, 'Explore the proposals')
+      + '<div class="lr" style="margin-bottom:8px"><span class="ll">Button</span><button class="tg' + (H.ctaOff ? '' : ' on') + '" data-flag-s="hero" data-flag-k="ctaOff" data-flag-on="1"></button></div>'
+      + (H.ctaOff ? '' : ldField('Button text', 'hero', 'cta', H.cta, 'Explore the proposals'))
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Second button: ' + h(L.hysLabel || 'Have your say') + '</span><button class="tg' + (H.hysBtn !== false ? ' on' : '') + '" data-flag-s="hero" data-flag-k="hysBtn"></button></div>'
       + ldSelect('Background', 'hero', 'bg', H.bg || 'map', [['map', 'Map of the site'], ['image', 'Image'], ['video', 'Video'], ['plain', 'Plain']], true)
       + (H.bg === 'image' ? ldImage('Background image', 'hero', 'image', H.image, 'A wide photo or render, at least 1600px across.') : '')
