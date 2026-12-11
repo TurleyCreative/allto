@@ -9626,7 +9626,7 @@ function buildLanding(preview) {
     + (links.length || pages.some(function(pg) { return !pg.post; }) ? '<div class="ld-fc"><h4>' + h(fcols[0].t) + '</h4>' + pages.filter(function(pg) { return !pg.post; }).map(function(pg) { return '<a href="#/' + h(pg.slug || ldSlug(pg.title)) + '" data-page="' + h(pg.id) + '">' + h(pg.title) + '</a>'; }).join('') + links.map(fA).join('') + '</div>' : '')
     + fExtra.map(function(c) { return '<div class="ld-fc">' + (c.t ? '<h4>' + h(c.t) + '</h4>' : '') + c.items.map(fA).join('') + '</div>'; }).join('')
     + '</div><div class="ld-foot-bar">' + (logos.length ? '<div class="ld-foot-logos">' + logos.map(function(u) { return '<img src="' + h(u) + '" alt=""/>'; }).join('') + '</div>' : '<span></span>')
-    + (L.madeWith !== false ? '<a class="ld-made"' + (L.madeWithUrl ? ' href="' + h(L.madeWithUrl) + '" target="_blank" rel="noopener"' : '') + ' aria-label="allto by Turley"><img src="' + LOGO_ON_DARK() + '" alt="allto"/><span>by Turley</span></a>' : '') + '</div></footer>';
+    + (L.madeWith !== false ? ldMadeHTML(L) : '') + '</div></footer>';
   var css = ''
     + 'html.has-landing{overflow-x:hidden;overflow-y:auto;height:auto;scroll-snap-type:y proximity}html.has-landing body{overflow:visible;height:auto}'
     + 'html.has-landing{scrollbar-width:none}html.has-landing::-webkit-scrollbar{display:none}'
@@ -9812,7 +9812,7 @@ function buildLanding(preview) {
     + '.ld-fc a,.ld-fc span{display:block;color:inherit;font-size:14px;line-height:1.9;text-decoration:none}.ld-fc a:hover{color:#f8f6f1}'
     + '.ld-foot-bar{max-width:1180px;margin:48px auto 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}'
     + '.ld-foot-logos{display:flex;align-items:center;gap:28px}.ld-foot-logos img{height:34px;width:auto;filter:brightness(0) invert(1);opacity:.85}'
-    + '.ld-made{display:inline-flex;align-items:center;gap:7px;color:#d9d5cd;font-size:14px;font-weight:500;letter-spacing:0;text-decoration:none;line-height:1}.ld-made img{height:20px;width:auto;display:block}.ld-made span{position:relative;top:2px}'
+    + LD_MADE_CSS
     + 'html.ld-no-story #shell{display:none!important}'
     // Columns: blocks given a width sit side by side in a 12-part grid; they stack on phones.
     + '.ld-cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));max-width:1276px;margin:0 auto;padding:0 24px}.ld-cols>.ld-block{padding-left:24px;padding-right:24px;min-width:0}'
@@ -10408,7 +10408,8 @@ function buildLanding(preview) {
     + '(' + ldAnimRuntime.toString() + ')(' + JSON.stringify(ldAnimCfg()) + ');'
     + '(' + ldLabsRuntime.toString() + ')(' + JSON.stringify(ldLabsCfg(preview)).replace(/</g, '\\u003c') + ');'
     + '(' + ldMotionRuntime.toString() + ')(' + JSON.stringify(ldMotionCfg(preview)).replace(/</g, '\\u003c') + ');'
-    + '(' + ldLayoutRuntime.toString() + ')(' + (preview ? 'true' : 'false') + ');' };
+    + '(' + ldLayoutRuntime.toString() + ')(' + (preview ? 'true' : 'false') + ');'
+    + '(' + ldMadeRuntime.toString() + ')();' };
 }
 // ── CARD STYLES for the Cards block: simple (icon, title, text), icon (tall coloured cards with a big
 // line icon), fan (overlapping playing cards), panel (image over a coloured panel, cut corners) and
@@ -10978,6 +10979,59 @@ function ldEmbedDoc(code) {
 }
 
 /* ---------- Runs on the published page (and the editor's preview) ---------- */
+/**
+ * The “allto* by Turley” mark in the footer: the asterisk bounces when allto is hovered; “by Turley” shows a
+ * “↳ Find out more” pointer and opens a small menu of Turley links.
+ */
+var LD_MADE_LINKS = [['Turley', 'https://turley.co.uk/'], ['Turley Creative Design Studio', 'https://turley.co.uk/what-we-do/solutions/creative-design-studio'], ['allto* and Gether.', 'https://turley.co.uk/what-we-do/solutions/all-together']];
+function ldMadeLogo() {
+  if (ldMadeLogo._s) return ldMadeLogo._s;
+  return (ldMadeLogo._s = atob(LOGO_LIGHT.split(',')[1]).replace(/<\?xml[^>]*>\s*/, '').replace(/ id="[^"]*"| data-name="[^"]*"/g, '')
+    .replace('<svg ', '<svg aria-hidden="true" focusable="false" ').replace(/fill="#252524"/, 'fill="#ffffff" class="ld-made-ast"').replace(/>\s+</g, '><').trim());
+}
+function ldMadeHTML(L) {
+  return '<div class="ld-made"><a class="ld-made-a" href="' + h(L.madeWithUrl || LD_MADE_LINKS[2][1]) + '" target="_blank" rel="noopener" aria-label="allto">' + ldMadeLogo() + '</a>'
+    + '<button type="button" class="ld-made-t" aria-expanded="false" aria-controls="ld-made-m">by Turley</button>'
+    + '<div class="ld-made-m" id="ld-made-m" hidden>' + LD_MADE_LINKS.map(function(x) { return '<a href="' + h(x[1]) + '" target="_blank" rel="noopener">' + h(x[0]) + '<span aria-hidden="true">›</span></a>'; }).join('') + '</div>'
+    + '<span class="ld-made-cur" aria-hidden="true"><b>↳</b>Find out more</span></div>';
+}
+var LD_MADE_CSS = '.ld-made{position:relative;display:inline-flex;align-items:center;gap:7px;color:#d9d5cd;font-size:14px;font-weight:500;letter-spacing:0;line-height:1}'
+  + '.ld-made-a{display:block;line-height:0;border-radius:4px}.ld-made-a svg{height:20px;width:auto;display:block;overflow:visible}.ld-made-a:focus-visible,.ld-made-t:focus-visible{outline:2px solid currentColor;outline-offset:3px}'
+  + '.ld-made-ast{transform-box:fill-box;transform-origin:50% 50%}'
+  + '.ld-made-a:hover .ld-made-ast,.ld-made-a:focus-visible .ld-made-ast{animation:ldAstBounce .85s both}'
+  + '@keyframes ldAstBounce{0%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}30%{transform:translateY(-55%) rotate(150deg) scale(1.2);animation-timing-function:cubic-bezier(.6,0,.9,.5)}52%{transform:translateY(0) rotate(290deg) scale(.92,1.06);animation-timing-function:cubic-bezier(.2,.7,.4,1)}70%{transform:translateY(-18%) rotate(340deg) scale(1.05);animation-timing-function:cubic-bezier(.6,0,.9,.5)}86%{transform:translateY(0) rotate(360deg) scale(.97,1.02)}100%{transform:rotate(360deg)}}'
+  + '.ld-made-t{appearance:none;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;line-height:1;position:relative;top:2px;cursor:pointer;border-radius:4px}'
+  + '@media (hover:hover) and (pointer:fine){.ld-made-t[aria-expanded="false"]{cursor:none}}'
+  + '.ld-made-cur{position:fixed;left:-999px;top:-999px;z-index:2147483000;pointer-events:none;display:inline-flex;align-items:center;gap:9px;padding:9px 16px 9px 13px;border-radius:12px;background:#e2e2e2;color:#2b2b2b;font-size:15px;font-weight:500;line-height:1;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18);opacity:0;transform:translate(-6px,-6px) scale(.5);transform-origin:0 0;transition:opacity .14s,transform .22s cubic-bezier(.3,1.5,.5,1)}'
+  + '.ld-made-cur b{font-weight:400;font-size:17px;position:relative;top:-1px}.ld-made-cur.on{opacity:1;transform:translate(-6px,-6px) scale(1)}'
+  + '.ld-made-cur.flip{transform-origin:100% 0;transform:translate(calc(-100% - 4px),-6px) scale(.5)}.ld-made-cur.flip.on{transform:translate(calc(-100% - 4px),-6px) scale(1)}'
+  + '.ld-made-m{position:absolute;right:0;bottom:calc(100% + 14px);z-index:60;display:flex;flex-direction:column;padding:14px 20px;border-radius:18px;background:#e2e2e2;box-shadow:0 12px 34px rgba(0,0,0,.28);width:max-content;max-width:calc(100vw - 32px);transform-origin:100% 100%;animation:ldMadeIn .24s cubic-bezier(.3,1.4,.5,1)}'
+  + '.ld-made-m[hidden]{display:none}.ld-made-m.left{right:auto;left:0;transform-origin:0 100%}'
+  + '.ld-made-m a{display:flex;align-items:center;gap:10px;color:#2b2b2b;text-decoration:none;font-size:17px;font-weight:500;line-height:1.2;padding:7px 0;border-radius:4px}.ld-made-m a span{font-size:.85em;transition:transform .15s}'
+  + '.ld-made-m a:hover,.ld-made-m a:focus-visible{color:#000}.ld-made-m a:hover span,.ld-made-m a:focus-visible span{transform:translateX(3px)}.ld-made-m a:focus-visible{outline:2px solid #2b2b2b;outline-offset:2px}'
+  + '@keyframes ldMadeIn{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}'
+  + '@media (prefers-reduced-motion:reduce){.ld-made-a:hover .ld-made-ast,.ld-made-a:focus-visible .ld-made-ast,.ld-made-m{animation:none}.ld-made-cur{transition:none}}';
+function ldMadeRuntime() {
+  var m = document.querySelector('.ld-made'); if (!m || m._ld) return; m._ld = 1;
+  var btn = m.querySelector('.ld-made-t'), menu = m.querySelector('.ld-made-m'), cur = m.querySelector('.ld-made-cur');
+  if (!btn || !menu) return;
+  var fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (cur) { if (fine) document.body.appendChild(cur); else { cur.parentNode.removeChild(cur); cur = null; } }
+  var open = function(on, kb) {
+    menu.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (cur) cur.classList.remove('on');
+    if (on) { menu.classList.remove('left'); if (menu.getBoundingClientRect().left < 8) menu.classList.add('left'); if (kb) { var a = menu.querySelector('a'); if (a) a.focus(); } }
+  };
+  btn.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); open(menu.hidden, e.detail === 0); });
+  document.addEventListener('click', function(e) { if (!menu.hidden && !m.contains(e.target)) open(false); });
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+  m.addEventListener('focusout', function(e) { if (!menu.hidden && e.relatedTarget && !m.contains(e.relatedTarget)) open(false); });
+  if (cur) {
+    var move = function(e) { cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px'; cur.classList.toggle('flip', e.clientX + cur.offsetWidth + 16 > document.documentElement.clientWidth); cur.classList.toggle('on', menu.hidden); };
+    btn.addEventListener('pointerenter', move); btn.addEventListener('pointermove', move);
+    btn.addEventListener('pointerleave', function() { cur.classList.remove('on'); });
+    window.addEventListener('scroll', function() { cur.classList.remove('on'); }, { passive: true });
+  }
+}
 function ldLayoutRuntime(PREVIEW) {
   var root = document.documentElement, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* Embedded pages in their own frame: each says how tall it is, and its frame takes that height. */
@@ -15686,7 +15740,7 @@ function renderLandingEditor() {
       + '</div><div class="rs"><div class="st">Logos</div>'
       + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
       + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
-      + (L.madeWith !== false ? ldField('Links to', 'land', 'madeWithUrl', L.madeWithUrl, 'Optional: an allto page') : '') + '</div>';
+      + (L.madeWith !== false ? ldField('allto links to', 'land', 'madeWithUrl', L.madeWithUrl, LD_MADE_LINKS[2][1]) : '') + '</div>';
   } else if (LDSEL === 'labs') {
     html = ldLabsPanelHTML();
   } else if (LDSEL === 'check') {
