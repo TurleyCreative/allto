@@ -10983,14 +10983,14 @@ function ldEmbedDoc(code) {
  * The “allto* by Turley” mark in the footer: the asterisk bounces when allto is hovered; “by Turley” shows a
  * “↳ Find out more” pointer and opens a small menu of Turley links.
  */
-var LD_MADE_LINKS = [['Turley', 'https://turley.co.uk/'], ['Turley Creative Design Studio', 'https://turley.co.uk/what-we-do/solutions/creative-design-studio'], ['allto* and Gether.', 'https://turley.co.uk/what-we-do/solutions/all-together']];
+var LD_MADE_LINKS = [['Turley', 'https://turley.co.uk/'], ['Turley Strategic Communications', 'https://turley.co.uk/what-we-do/services/strategic-communications'], ['Turley Creative Design Studio', 'https://turley.co.uk/what-we-do/solutions/creative-design-studio'], ['allto* and Gether.', 'https://turley.co.uk/what-we-do/solutions/all-together']];
 function ldMadeLogo() {
   if (ldMadeLogo._s) return ldMadeLogo._s;
   return (ldMadeLogo._s = atob(LOGO_LIGHT.split(',')[1]).replace(/<\?xml[^>]*>\s*/, '').replace(/ id="[^"]*"| data-name="[^"]*"/g, '')
     .replace('<svg ', '<svg aria-hidden="true" focusable="false" ').replace(/fill="#252524"/, 'fill="#ffffff" class="ld-made-ast"').replace(/>\s+</g, '><').trim());
 }
 function ldMadeHTML(L) {
-  return '<div class="ld-made"><a class="ld-made-a" href="' + h(L.madeWithUrl || LD_MADE_LINKS[2][1]) + '" target="_blank" rel="noopener" aria-label="allto">' + ldMadeLogo() + '</a>'
+  return '<div class="ld-made"><a class="ld-made-a" href="' + h(L.madeWithUrl || LD_MADE_LINKS[3][1]) + '" target="_blank" rel="noopener" aria-label="allto">' + ldMadeLogo() + '</a>'
     + '<button type="button" class="ld-made-t" aria-expanded="false" aria-controls="ld-made-m">by Turley</button>'
     + '<div class="ld-made-m" id="ld-made-m" hidden>' + LD_MADE_LINKS.map(function(x) { return '<a href="' + h(x[1]) + '" target="_blank" rel="noopener">' + h(x[0]) + '<span aria-hidden="true">›</span></a>'; }).join('') + '</div>'
     + '<span class="ld-made-cur" aria-hidden="true"><b>↳</b>Find out more</span></div>';
@@ -15740,7 +15740,7 @@ function renderLandingEditor() {
       + '</div><div class="rs"><div class="st">Logos</div>'
       + ldImage('Logo 1', 'land', 'footLogo1', L.footLogo1) + ldImage('Logo 2', 'land', 'footLogo2', L.footLogo2) + ldImage('Logo 3', 'land', 'footLogo3', L.footLogo3, 'Shown in white along the bottom of the footer.')
       + '</div><div class="rs"><div class="st">allto mark</div><div class="lr" style="margin-bottom:8px"><span class="ll">“allto* by Turley” mark</span><button class="tg' + (L.madeWith !== false ? ' on' : '') + '" data-flag-s="land" data-flag-k="madeWith"></button></div>'
-      + (L.madeWith !== false ? ldField('allto links to', 'land', 'madeWithUrl', L.madeWithUrl, LD_MADE_LINKS[2][1]) : '') + '</div>';
+      + (L.madeWith !== false ? ldField('allto links to', 'land', 'madeWithUrl', L.madeWithUrl, LD_MADE_LINKS[3][1]) : '') + '</div>';
   } else if (LDSEL === 'labs') {
     html = ldLabsPanelHTML();
   } else if (LDSEL === 'check') {
