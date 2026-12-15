@@ -11394,6 +11394,7 @@ function ldSiteCheck(quick) {
     t = t || 'story';
     if (t === 'url' && !/^(https?:|mailto:|tel:)/i.test(String(url || '').trim())) add('fix', where + ': the button has no web address (or it doesn’t start https://).', page, sel);
     if (t.indexOf('page:') === 0 && !pagesOk[t.slice(5)]) add('fix', where + ': the button goes to a page that no longer exists.', page, sel);
+    if (t.indexOf('block:') === 0 && !(L.blocks || []).some(function(b) { return b.id === t.slice(6); })) add('fix', where + ': the button goes to a section that’s no longer on the home page.', page, sel);
     if ((t === 'story' || t === 'feedback') && L.story === false) add('fix', where + ': the button goes to the map story, which is switched off.', page, sel);
   };
   if (ldLab('magnet') && (L.labs || {}).curHide && /^(ring|dot|blend)$/.test((L.labs || {}).cur || '')) add('tip', 'Labs: the normal pointer is hidden behind the custom cursor. Some people rely on it; consider showing it (Site, Labs, Cursor).', 'home', 'labs', 1);
@@ -12682,12 +12683,13 @@ function ldBtnA(st, def, extra) {
 /** Where a button goes: story | feedback | page:slug | url. */
 function ldBtnHref(t, url) {
   t = t || 'story';
-  var isUrl = t === 'url', pg = t.indexOf('page:') === 0;
+  var isUrl = t === 'url', pg = t.indexOf('page:') === 0, sec = t.indexOf('block:') === 0;
+  if (sec) return ' href="#ld-' + h(t.slice(6)) + '"';
   return ' href="' + (isUrl ? h(url || '#') : pg ? '#/' + h(t.slice(5)) : '#shell') + '"' + (isUrl || pg ? '' : ' data-go="' + (t === 'feedback' ? 'feedback' : 'story') + '"') + (isUrl ? ' target="_blank" rel="noopener"' : '');
 }
 function ldBtnHTML(b) {
   if (!b.button) return '';
-  var t = b.target || 'story', url = t === 'url', pg = t.indexOf('page:') === 0;
+  var t = b.target || 'story', url = t === 'url', pg = t.indexOf('page:') === 0 || t.indexOf('block:') === 0;
   if (!url && !pg && ldEnsure().story === false) return '';
   return '<a' + ldBtnA(b.btnSt, 'fill') + ldBtnHref(t, b.url) + ldEd('block|' + b.id + '|button') + '>' + h(b.button) + '</a>';
 }
@@ -15718,7 +15720,9 @@ function renderLandingEditor() {
       + ldField('Title', 'hero', 'title', H.title, P.siteTitle || '')
       + ldArea('Text', 'hero', 'text', H.text, P.siteSubtitle || '', 3, LD_BODY_HINT)
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Button</span><button class="tg' + (H.ctaOff ? '' : ' on') + '" data-flag-s="hero" data-flag-k="ctaOff" data-flag-on="1"></button></div>'
-      + (H.ctaOff ? '' : ldField('Button text', 'hero', 'cta', H.cta, 'Explore the proposals'))
+      + (H.ctaOff ? '' : ldField('Button text', 'hero', 'cta', H.cta, 'Explore the proposals')
+        + ldSelect('Button goes to', 'hero', 'ctaTarget', ldHeroCtaTarget(), ldBtnTargets(), true)
+        + (ldHeroCtaTarget() === 'url' ? ldField('Web address', 'hero', 'ctaUrl', H.ctaUrl, 'https://…') : ''))
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Second button: ' + h(L.hysLabel || 'Have your say') + '</span><button class="tg' + (H.hysBtn !== false ? ' on' : '') + '" data-flag-s="hero" data-flag-k="hysBtn"></button></div>'
       + ldSelect('Background', 'hero', 'bg', H.bg || 'map', [['map', 'Map of the site'], ['image', 'Image'], ['video', 'Video'], ['plain', 'Plain']], true)
       + (H.bg === 'image' ? ldImage('Background image', 'hero', 'image', H.image, 'A wide photo or render, at least 1600px across.') : '')
@@ -16219,7 +16223,8 @@ function ldHeroCtaTarget() {
 function ldBtnTargets() {
   var L = ldEnsure();
   return (L.story !== false ? [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']] : [])
-    .concat((L.pages || []).filter(function(pg) { return pg.title && !pg.post; }).map(function(pg) { return ['page:' + ldPagePath(pg), 'Page: ' + pg.title]; }), [['url', 'A web address']]);
+    .concat((L.blocks || []).filter(function(b) { return b && b.id && LD_TYPES[b.type]; }).map(function(b) { return ['block:' + b.id, 'Section: ' + (b.heading || b.formName || LD_TYPES[b.type].label)]; }),
+      (L.pages || []).filter(function(pg) { return pg.title && !pg.post; }).map(function(pg) { return ['page:' + ldPagePath(pg), 'Page: ' + pg.title]; }), [['url', 'A web address']]);
 }
 /** Which project fields a preview button's ref (its data-ed) stands for. */
 function ldBtnOwner(ref) {
