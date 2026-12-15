@@ -161,7 +161,8 @@ every webhook in the project (Responses flows, Have your say, Co-Design, scene q
 block) and swaps it for the site's own `/__allto/hook/<id>`. The real addresses go to the Pages project as encrypted
 variables (`HOOK_<ID>`, type secret, for production and preview), which only the site's `_worker.js` can read. The
 worker passes on what's sent from the site itself (a POST must come from the same address; other sites get 403, at
-most 5 MB) and returns the flow's answer. Read flows (GET) work the same way. The addresses are never kept in project
+most 5 MB) and returns the flow's answer. Read flows (GET) work the same way, and data sent in the address
+(`?first_name=…`, which Zapier and Make read as fields) is passed on too. The addresses are never kept in project
 storage or a publish record, and webhooks the site no longer uses are removed from the project at the next publish. If
 a webhook would still be readable in any file (pasted in an unusual form), nothing is published. Publish → Security
 lists the webhooks found. Sites published before this carried their webhooks in the page, and old deployments keep
