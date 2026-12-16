@@ -9628,7 +9628,7 @@ function buildLanding(preview) {
     + '</div><div class="ld-foot-bar">' + (L.madeWith !== false ? ldMadeHTML(L) : '<span></span>')
     + (logos.length ? '<div class="ld-foot-logos">' + logos.map(function(u) { return '<img src="' + h(u) + '" alt=""/>'; }).join('') + '</div>' : '') + '</div></footer>';
   var css = ''
-    + 'html.has-landing{overflow-x:hidden;overflow-y:auto;height:auto;scroll-snap-type:y proximity}html.has-landing body{overflow:visible;height:auto}'
+    + 'html.has-landing{overflow-x:hidden;overflow-y:auto;height:auto;scroll-snap-type:y proximity}html.has-landing.ld-glide{scroll-snap-type:none!important}html.has-landing body{overflow:visible;height:auto}'
     + 'html.has-landing{scrollbar-width:none}html.has-landing::-webkit-scrollbar{display:none}'
     + 'html.has-landing #shell{position:relative;width:100%;transform:translateZ(0);scroll-snap-align:start}'
     + 'html.has-landing body:not(.in-story) #shell{pointer-events:none}'
@@ -9871,6 +9871,22 @@ function buildLanding(preview) {
     };
     // Pages: #/slug shows that page (the home page and the map story are hidden meanwhile); anything else shows home.
     var curPage = null, se0 = document.scrollingElement || document.documentElement;
+    // Smooth scrolls the page makes itself (buttons, menu links, back to top). Snapping is off until the scroll
+    // settles: iPhone Safari otherwise pulls the page back to the hero, the nearest snap point, part-way down.
+    var glideT = 0, glideEnd = function() {
+      clearTimeout(glideT);
+      glideT = setTimeout(function() { document.documentElement.classList.remove('ld-glide'); removeEventListener('scroll', glideEnd); }, 300);
+    };
+    var glide = window.__ldGlide = function(to, block) {
+      var top = to;
+      if (typeof to !== 'number') {
+        var r = to.getBoundingClientRect(), m = parseFloat(getComputedStyle(to).scrollMarginTop) || 0;
+        top = se0.scrollTop + (block === 'center' ? r.top - (innerHeight - r.height) / 2 : r.top - m);
+      }
+      document.documentElement.classList.add('ld-glide');
+      removeEventListener('scroll', glideEnd); addEventListener('scroll', glideEnd, { passive: true }); glideEnd();
+      se0.scrollTo({ top: Math.max(0, Math.min(se0.scrollHeight - innerHeight, Math.round(top))), behavior: 'smooth' });
+    };
     var home0 = window.__ldHome || { t: document.title, d: (document.querySelector('meta[name="description"]') || {}).content || '' };
     var _ldShown = false;
     var showPage = function(id, keep) {
@@ -10000,7 +10016,7 @@ function buildLanding(preview) {
           postcode: fm.elements.postcode ? fm.elements.postcode.value.trim().toUpperCase() : '', topics: tp, consent: 'yes', consentText: fm.querySelector('.ld-reg-c span').textContent, timestamp: new Date().toISOString() };
         var btn = fm.querySelector('button[type=submit]'); btn.disabled = true; say('Sending…');
         fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [row] }) })
-          .then(function(r) { if (!r.ok) throw new Error(r.status); fm.classList.add('done'); say(fm.getAttribute('data-thanks')); try { st.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} if (typeof track === 'function') try { track('register_signup', {}); } catch (x) {} })
+          .then(function(r) { if (!r.ok) throw new Error(r.status); fm.classList.add('done'); say(fm.getAttribute('data-thanks')); try { glide(st, 'center'); } catch (x) {} if (typeof track === 'function') try { track('register_signup', {}); } catch (x) {} })
           .catch(function() { btn.disabled = false; say('That didn’t go through. Please check your connection and try again.', true); });
       });
     });
@@ -10235,7 +10251,7 @@ function buildLanding(preview) {
     try { if (ann && !PREVIEW && localStorage.getItem(annKey)) ann.hidden = true; } catch (e) {}
     var annM = function() { annH = ann && !ann.hidden && ann.offsetParent !== null ? ann.offsetHeight : 0; if (landEl) landEl.style.setProperty('--ah', annH + 'px'); };
     if (ann) { var annX = ann.querySelector('.ld-ann-x'); if (annX) annX.addEventListener('click', function() { ann.hidden = true; try { if (!PREVIEW) localStorage.setItem(annKey, '1'); } catch (e) {} check(); }); }
-    if (toTop && !PREVIEW) toTop.addEventListener('click', function() { se.scrollTo({ top: 0, behavior: 'smooth' }); });
+    if (toTop && !PREVIEW) toTop.addEventListener('click', function() { glide(0); });
     var check = function() {
       // On another page, or with no map story, the story isn't there to scroll into.
       var sh = curPage !== SP || !STORY ? null : shell, y = se.scrollTop;
@@ -10315,7 +10331,7 @@ function buildLanding(preview) {
       if (menu) menu.classList.remove('open');
       if (PREVIEW || !shell) return;
       var there = function() {
-        se.scrollTo({ top: se.scrollTop + shell.getBoundingClientRect().top, behavior: 'smooth' });
+        glide(se.scrollTop + shell.getBoundingClientRect().top);
         if (scene != null && typeof window.scrollTo === 'function') setTimeout(function() { try { window.scrollTo(scene); } catch (e) {} }, 700);
       };
       // The story lives on one page (home unless chosen otherwise): open that page first.
@@ -10336,7 +10352,7 @@ function buildLanding(preview) {
         if (go === 'feedback') return goStory(FBS.length ? FBS[0] : null);
         if (curPage && !PREVIEW) goPage('', true);
         var t = document.getElementById(id);
-        if (id === 'landing' || !t) se.scrollTo({ top: 0, behavior: 'smooth' }); else t.scrollIntoView({ behavior: 'smooth' });
+        glide(id === 'landing' || !t ? 0 : t);
       });
     });
     if (PREVIEW) {
@@ -10391,7 +10407,7 @@ function buildLanding(preview) {
       });
     }
     var home = document.getElementById('nav-home');
-    if (home) home.onclick = function() { se.scrollTo({ top: Math.max(0, se.scrollTop + shell.getBoundingClientRect().top - window.innerHeight * 0.85), behavior: 'smooth' }); };
+    if (home) home.onclick = function() { glide(se.scrollTop + shell.getBoundingClientRect().top - window.innerHeight * 0.85); };
     if (PREVIEW || !shell) return;
     // Keys: outside the story they scroll the page; on the first scene, back/up leaves the story.
     window.addEventListener('keydown', function(e) {
