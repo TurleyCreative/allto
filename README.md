@@ -58,7 +58,16 @@ button, those sit over the picture on an adjustable shade (bottom left, bottom c
 The **Grid layout** block (Layout in Add a block) is the canvas on a grid, like Squarespace's Fluid Engine: set the
 columns, rows, square or fixed-height cells and the space between; the cells show in the preview and layers snap to
 whole cells as they're dragged, resized or moved with the arrow keys (Alt places freely). Any canvas can switch to
-a grid and back in its Layout setting; phones get their own columns and rows with the canvas's own phone layout.
+a grid and back in its Layout setting.
+A grid has a **separate phone layout** as standard: it starts as the layers stacked full width in reading order
+(words smaller), on its own columns and rows, and is arranged independently of the desktop one. Choose Desktop or
+Phone at the top of the Canvas settings (the preview switches to that screen too), or with the preview on Both
+just drag in either frame: clicking a layer in the phone frame arranges the phone layout. The phone grid grows a
+row when you drag to its bottom; Start the phone layout again restacks it. Turn Separate phone layout off to show
+the desktop layout scaled down instead.
+
+The settings panel opens with every section closed each time you select something (a block, scene, marker or
+tab), so it's a short list of headings; what you open stays open while you work on that thing.
 
 ## One look
 

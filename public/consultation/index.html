@@ -1288,14 +1288,24 @@ function updateRangeFill(inp) {
   inp.style.setProperty('--pct', pct + '%');
 }
 // ── COLLAPSIBLE RIGHT-PANEL SECTIONS ──
-var RS_DEFAULT_COLLAPSED = {'Client info':true, 'App info':true, 'Colours':true, 'Typography':true, 'Text styles':true};
+// Every section starts closed when you move to something else (another block, scene, marker, tab), so the panel
+// is a short list of headings rather than everything at once; open the ones you need. While you stay on the same
+// thing, what you opened stays open, however often the panel redraws. A panel with one section opens it.
+var RS_OPEN = { ctx: null, open: {} };
+function rsContext() {
+  var lt = document.querySelector('.tab.on[id^="tab-"]');
+  return [mainTab, lt ? lt.id : '', mainTab === 'landing' || mainTab === 'style' ? LDSEL + '@' + (typeof LDPAGE !== 'undefined' ? LDPAGE : '') + '/' + (typeof LDTAB !== 'undefined' ? LDTAB : '') : '',
+    mainTab === 'editor' ? [AS, AM, AZ, ALN, AP, ALB, typeof AOV !== 'undefined' ? AOV : ''].join(',') : ''].join('|');
+}
 function enhanceCollapsibleSections(root) {
   var container = (root || document).querySelector('#rpc');
   if(!container) return;
-  Array.prototype.forEach.call(container.children, function(sec) {
-    if(!sec.classList.contains('rs') || sec.dataset.collapseInit) return;
+  var ctx = rsContext();
+  if (ctx !== RS_OPEN.ctx) RS_OPEN = { ctx: ctx, open: {} };
+  var secs = Array.prototype.filter.call(container.children, function(sec) { return sec.classList.contains('rs') && sec.querySelector(':scope > .st'); });
+  secs.forEach(function(sec) {
+    if(sec.dataset.collapseInit) return;
     var header = sec.querySelector(':scope > .st');
-    if(!header) return;
     sec.dataset.collapseInit = '1';
     header.classList.add('st-primary');
     var labelText = header.textContent.replace(/\s+/g, ' ').trim();
@@ -1306,20 +1316,19 @@ function enhanceCollapsibleSections(root) {
     var chev = document.createElement('button');
     chev.type = 'button';
     chev.className = 'st-chev';
-    chev.setAttribute('aria-label', 'Toggle section');
+    chev.setAttribute('aria-label', 'Show or hide ' + labelText);
     chev.innerHTML = lucideSVG('chevron-down', 14, 'currentColor');
     header.appendChild(chev);
-    var key = 'rsCollapsed:' + labelText;
-    var saved = null;
-    try { saved = localStorage.getItem(key); } catch(e) {}
-    var collapsed = saved === '1' ? true : (saved === '0' ? false : !!RS_DEFAULT_COLLAPSED[labelText]);
+    var key = sec.getAttribute('data-rs-key') || labelText;
+    var collapsed = secs.length > 1 && !RS_OPEN.open[key];
     chev.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     sec.classList.toggle('collapsed', collapsed);
     header.style.cursor = 'pointer';
     function toggle() {
       var isCollapsed = sec.classList.toggle('collapsed');
       chev.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-      try { localStorage.setItem(key, isCollapsed ? '1' : '0'); } catch(e) {}
+      if (rsContext() !== RS_OPEN.ctx) RS_OPEN = { ctx: rsContext(), open: {} };
+      if (isCollapsed) delete RS_OPEN.open[key]; else RS_OPEN.open[key] = 1;
     }
     header.addEventListener('click', function(e) {
       var btn = e.target.closest('button');
@@ -2733,6 +2742,8 @@ function clearAutoSave() {
       });
       Allto.cloud.autosave.start();
     }
+    // Grid layouts made before they had their own phone layout as standard get one (stacked), once.
+    try { if (P.layout === 'landing' && P.landing && ldAllBlocks().map(ldCvUpgrade).some(Boolean)) markDirty(); } catch (e) { console.warn('Grid phone layout:', e); }
     try { liveInit(); } catch (e) { console.warn('Live:', e); }
     // Just pressed New: ask what this project is (the intro can go straight away).
     setTimeout(function() { if (edNewSetup()) hideSplash(); }, 200);
@@ -11134,6 +11145,7 @@ function ldAliasBlock(type) {
       put({ id: id(3), kind: 'text', text: 'Drag anything and it snaps to the cells. Set the columns, rows and cell size on the right.', fs: 20, fw: 400, font: 'body', al: 'left', lh: 1.35, rot: 0 }, cell(10, 7, 9, 2)),
       put({ id: id(4), kind: 'button', label: 'Find out more', link: '', bst: 'fill', rot: 0 }, cell(10, 10, 6, 1))
     ];
+    g.gColsM = 8; ldCvUpgrade(g);
     return g;
   }
   if (type === 'carousel') {
@@ -14034,15 +14046,71 @@ function ldCvSnapLayer(l, b) {
   if (b.cvMob && l.m) { var gm = ldCvGrid(b, true); Object.assign(l.m, ldCvSnapG({ x: l.m.x, y: l.m.y, w: l.m.w, h: l.m.h }, gm, t)); }
 }
 function ldCvSnapAll(b) { (b.cv || []).forEach(function(l) { ldCvSnapLayer(l, b); }); }
-/** The Grid settings in the canvas panel. */
+/** About how tall a text layer is at a size and width (it has no set height: it grows with its words). */
+function ldCvTextH(l, fs, w) {
+  var lines = String(l.text || '').split('\n').reduce(function(n, para) { return n + Math.max(1, Math.ceil(para.length * fs * 0.53 / Math.max(40, w))); }, 0);
+  return lines * fs * (+l.lh || 1.2);
+}
+/**
+ * A grid's own phone layout, from the desktop one: each layer full width on the phone's columns, one under the
+ * other in reading order (shapes stay roughly where they were, behind), words smaller, rows enough to fit.
+ */
+function ldCvStackGrid(b) {
+  var q = ldCvGrid(b, true); if (!q) return;
+  var px = q.cw + q.G, py = q.R + q.G, row = 0, s = LD_CV_WM / LD_CV_W;
+  var ls = (b.cv || []).slice().sort(function(p, o) { return (p.y - o.y) || (p.x - o.x); });
+  ls.forEach(function(l) {
+    var m = {};
+    if (l.kind === 'shape') { l.m = ldCvSnapG({ x: l.x * s, y: l.y * s * 1.6, w: l.w * s, h: (l.h || 100) * s }, q, false); return; }
+    var cs = q.C, rs;
+    if (l.kind === 'text') {
+      var fs = Math.max(16, Math.round((l.fs || 24) * ((l.fs || 24) > 48 ? 0.55 : 0.75)));
+      m.fs = fs;
+      rs = Math.max(1, Math.ceil((ldCvTextH(l, fs, cs * px - q.G) + q.G) / py));
+    } else if (l.kind === 'button') {
+      cs = Math.max(Math.ceil(q.C / 2), Math.min(q.C, Math.round((l.w * s + q.G) / px)));
+      rs = Math.max(1, Math.round(((l.h || 48) + q.G) / py));
+    } else {
+      var hh = (cs * px - q.G) * (l.h || 100) / Math.max(1, l.w);
+      rs = Math.max(1, Math.round((Math.min(hh, (cs * px - q.G) * 0.8) + q.G) / py));
+    }
+    m.x = 0; m.y = +(row * py).toFixed(2); m.w = +(cs * px - q.G).toFixed(2);
+    if (l.kind !== 'text') m.h = +(rs * py - q.G).toFixed(2);
+    l.m = m;
+    if (!l.hideM) row += rs;
+  });
+  ldCvFitRowsM(b, row);
+}
+/** Enough phone rows for what's on them (and no more than a cell or two to spare). */
+function ldCvFitRowsM(b, rows) {
+  var q = ldCvGrid(b, true); if (!q) return;
+  var py = q.R + q.G;
+  if (rows == null) rows = (b.cv || []).reduce(function(n, l) {
+    if (!l.m || l.hideM) return n;
+    var hh = l.kind === 'text' ? ldCvTextH(l, l.m.fs || l.fs || 24, l.m.w || 350) : (+l.m.h || 0);
+    return Math.max(n, Math.ceil(((+l.m.y || 0) + hh + q.G) / py));
+  }, 1);
+  b.gRowsM = Math.max(4, Math.min(80, rows + 1));
+}
+/** Grids get their own phone layout as standard (one made before that is given one, stacked, once). */
+function ldCvUpgrade(b) {
+  if (!b || b.type !== 'canvas' || !b.cvGrid || b.cvMob || b.cvMobOff) return false;
+  b.cvMob = true;
+  if (!b.gColsM) b.gColsM = 8;
+  ldCvStackGrid(b);
+  return true;
+}
+/** The Grid settings in the canvas panel: those of the layout being arranged (desktop or phone). */
 function ldCvGridPanel(b) {
-  var on = !!b.cvGrid, q = ldCvGrid(b, false);
+  var on = !!b.cvGrid, ph = on && !!b.cvMob && LD_CVMODE === 'm', q = ldCvGrid(b, ph);
   return ldSelect('Layout', 'block', 'cvGrid', on ? '1' : '', [['', 'Free: place anything anywhere'], ['1', 'On a grid: snap to cells']], true)
-    + (on ? ldRange('Columns', 'gCols', q.C, 2, 36, 1, '') + ldRange('Rows', 'gRows', q.N, 1, 80, 1, '')
+    + (on && ph ? ldRange('Columns on phones', 'gColsM', q.C, 2, 12, 1, '') + ldRange('Rows on phones', 'gRowsM', q.N, 1, 80, 1, '')
+      + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Cells are ' + Math.round(q.cw) + ' × ' + Math.round(q.R) + 'px on a 390px-wide phone; the section is ' + q.H + 'px tall there. Cell height and spacing are shared with the desktop layout.</div>'
+      + '<button type="button" class="btn btn-g btn-ic" data-cv-restack="1" style="width:100%;justify-content:center;margin-bottom:10px">' + lucideSVG('refresh-cw', 12, 'currentColor') + 'Start the phone layout again</button>' : '')
+    + (on && !ph ? ldRange('Columns', 'gCols', q.C, 2, 36, 1, '') + ldRange('Rows', 'gRows', q.N, 1, 80, 1, '')
       + ldSelect('Cell height', 'block', 'gRowK', b.gRowK === 'px' ? 'px' : 'sq', [['sq', 'Square cells'], ['px', 'A set height']], true)
       + (b.gRowK === 'px' ? ldRange('Row height', 'gRowH', Math.round(q.R), 12, 400, 2, 'px') : '')
       + ldRange('Space between cells', 'gGap', q.G, 0, 48, 1, 'px')
-      + (b.cvMob ? ldRange('Columns on phones', 'gColsM', ldCvGrid(b, true).C, 2, 12, 1, '') + ldRange('Rows on phones', 'gRowsM', ldCvGrid(b, true).N, 1, 80, 1, '') : '')
       + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Cells are ' + Math.round(q.cw) + ' × ' + Math.round(q.R) + 'px on a 1200px-wide page, and grow and shrink with the screen; the section is ' + q.H + 'px tall. In the preview the grid shows behind the layers: drag and resize and they snap to whole cells (hold Alt to place freely). Arrow keys move a cell at a time.</div>' : '');
 }
 function ldCvColour(v, fallback) {
@@ -14189,7 +14257,7 @@ function ldCanvasEdit() {
         (el.classList.contains('k-text') ? ['e'] : ['nw', 'ne', 'sw', 'se', 'e']).forEach(function(c) { var hd = document.createElement('div'); hd.className = 'cv-h ' + c; hd.setAttribute('data-c', c); el.appendChild(hd); });
         tag(el);
       }
-      if (tell && E.__ldCvSel) E.__ldCvSel(bid, el ? el.getAttribute('data-l') : null);
+      if (tell && E.__ldCvSel) E.__ldCvSel(bid, el ? el.getAttribute('data-l') : null, phone() ? 'm' : 'd');
     };
     cv.addEventListener('pointerdown', function(e) {
       if (editing) { if (!editing.contains(e.target)) editing.blur(); else return; }
@@ -14246,6 +14314,7 @@ function ldCanvasEdit() {
 // ── The editor: the Canvas block's settings ──────────────────────────────────────────────────────────────
 function ldCvLayer(b) { b = b || ldBlock(); return b && LD_CVSEL ? (b.cv || []).filter(function(l) { return l.id === LD_CVSEL; })[0] || null : null; }
 function ldCanvasPanelHTML(b) {
+  if (ldCvUpgrade(b)) setTimeout(function() { markDirty(); ldRefresh(); }, 0);
   var ls = b.cv || [], l = ldCvLayer(b), ph = !!b.cvMob && LD_CVMODE === 'm';
   var kindOf = function(k) { return LD_CV_KINDS.filter(function(x) { return x[0] === k; })[0] || LD_CV_KINDS[0]; };
   var nameOf = function(x) { return x.name || (x.kind === 'text' ? String(x.text || 'Text').split('\n')[0].slice(0, 28) : x.kind === 'button' ? x.label || 'Button' : kindOf(x.kind)[1]); };
@@ -14254,12 +14323,14 @@ function ldCanvasPanelHTML(b) {
     return '<div class="f"><label class="fl">' + label + '</label><div style="display:flex;gap:6px;align-items:center"><select data-s="cvl" data-k="' + k + '" data-re="1" style="flex:1">' + opts.map(function(o) { return '<option value="' + o[0] + '"' + ((/^#/.test(v || '') ? 'custom' : v || opts[0][0]) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
       + (/^#/.test(v || '') || v === 'custom' ? '<input type="color" data-s="cvl" data-k="' + k + '" value="' + (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#1f4d3a') + '" style="width:34px;height:28px;padding:0"/>' : '') + '</div></div>';
   };
+  var sw = b.cvMob ? '<div style="margin-bottom:12px"><div class="fl" style="margin-bottom:5px">Arranging the layout for</div><div role="radiogroup" aria-label="Arranging the layout for" style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;padding:2px">'
+      + [['d', 'monitor', 'Desktop'], ['m', 'smartphone', 'Phone']].map(function(o) { var on = (o[0] === 'm') === ph; return '<button type="button" role="radio" aria-checked="' + on + '" data-cv-mode="' + o[0] + '" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font:600 11.5px/1 inherit;padding:7px 4px;border:0;border-radius:6px;cursor:pointer;' + (on ? 'background:var(--ink);color:var(--bg)' : 'background:none;color:var(--ink)') + '">' + lucideSVG(o[1], 12, 'currentColor') + o[2] + '</button>'; }).join('')
+      + '</div><div style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin-top:5px">The two are separate: moving something on one leaves the other as it is. With the preview on Both, drag in either.</div></div>' : '';
   var html = '</div><div class="rs"><div class="st">Canvas' + infoBtn('Place text, pictures, shapes, buttons and SVGs anywhere, like an artboard. In the preview: drag to move, pull the corners to resize (Shift keeps the shape), double-click words to change them, arrow keys nudge (Shift for 10px), Delete removes, Alt turns snapping off. Layers snap to the canvas edges and middle and to each other. The canvas is drawn 1200px wide and scales with the screen; give it its own phone layout to arrange it separately for phones.') + '</div>'
-    + ldCvGridPanel(b) + (b.cvGrid ? '' : ldRange('Height', 'cvH', +b.cvH || 600, 160, 2400, 10, 'px'))
+    + sw + ldCvGridPanel(b) + (b.cvGrid || ph ? '' : ldRange('Height', 'cvH', +b.cvH || 600, 160, 2400, 10, 'px'))
     + ldSelect('Width', 'block', 'cvWide', b.cvWide || 'content', [['content', 'Lined up with the page'], ['full', 'Edge to edge']])
-    + '<div class="lr" style="margin-bottom:6px"><span class="ll">Own phone layout' + infoBtn('Off, phones show the canvas scaled down, which can make words small. On, arrange it again for a 390px-wide phone: switch the preview to Phone and drag there, or choose Phone below. It starts as the layers stacked in reading order.') + '</span><button class="tg' + (b.cvMob ? ' on' : '') + '" data-cv-mob="1"></button></div>'
-    + (b.cvMob ? (b.cvGrid ? '' : ldRange('Phone height', 'cvHm', +b.cvHm || 700, 160, 4000, 10, 'px'))
-      + '<div style="display:flex;gap:4px;margin-bottom:10px"><button class="btn ' + (ph ? 'btn-g' : '') + '" data-cv-mode="d" style="flex:1;font-size:11px' + (ph ? '' : ';background:var(--ink);color:var(--bg)') + '">' + lucideSVG('monitor', 11, 'currentColor') + ' Desktop</button><button class="btn ' + (ph ? '' : 'btn-g') + '" data-cv-mode="m" style="flex:1;font-size:11px' + (ph ? ';background:var(--ink);color:var(--bg)' : '') + '">' + lucideSVG('smartphone', 11, 'currentColor') + ' Phone</button></div>' : '')
+    + '<div class="lr" style="margin-bottom:6px"><span class="ll">Separate phone layout' + infoBtn('On, the phone layout is arranged on its own, for a 390px-wide phone: choose Phone above (or drag in the Phone preview). It starts as the layers stacked in reading order. Off, phones show the desktop layout scaled down, which can make words small.') + '</span><button class="tg' + (b.cvMob ? ' on' : '') + '" data-cv-mob="1"></button></div>'
+    + (b.cvMob && ph && !b.cvGrid ? ldRange('Phone height', 'cvHm', +b.cvHm || 700, 160, 4000, 10, 'px') : '')
     + '<div class="f"><label class="fl">Add a layer</label><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">' + LD_CV_KINDS.map(function(k) { return '<button class="btn btn-g" data-cv-add="' + k[0] + '" title="Add ' + k[1].toLowerCase() + '" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;padding:6px 2px">' + lucideSVG(k[2], 14, 'currentColor') + k[1] + '</button>'; }).join('') + '</div></div>'
     + '<div class="f"><label class="fl">Layers <span style="font-weight:400;color:var(--ghost)">(top first)</span></label>'
     + (ls.length ? ls.map(function(x, i) { return { x: x, i: i }; }).reverse().map(function(o) {
@@ -14273,7 +14344,7 @@ function ldCanvasPanelHTML(b) {
       }).join('') : '<div style="font-size:11px;color:var(--ghost)">No layers yet.</div>') + '</div>';
   if (l) {
     var m = l.m || {}, sc = ph ? 'cvm' : 'cvl', G = ph ? { x: m.x, y: m.y, w: m.w, h: m.h } : l;
-    html += '</div><div class="rs"><div class="st">' + h(nameOf(l)) + (ph ? ' <span style="font-weight:400;color:var(--ghost)">on phones</span>' : '') + '</div>'
+    html += '</div><div class="rs" data-rs-key="layer"><div class="st">' + h(nameOf(l)) + (ph ? ' <span style="font-weight:400;color:var(--ghost)">on phones</span>' : '') + '</div>'
       + ldField('Name (in this list)', 'cvl', 'name', l.name, nameOf(l))
       + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">' + num(sc, 'x', G.x, 'X', 'px') + num(sc, 'y', G.y, 'Y', 'px') + num(sc, 'w', G.w, 'Width', 'px')
       + (l.kind === 'text' ? '' : num(sc, 'h', G.h, 'Height', 'px')) + (ph ? '' : num('cvl', 'rot', l.rot || 0, 'Rotate', '°')) + (l.kind === 'text' ? num(sc, 'fs', ph ? m.fs || Math.max(16, Math.round((l.fs || 24) * 0.6)) : l.fs || 24, 'Text size', 'px') : '') + '</div>'
@@ -14299,8 +14370,18 @@ function ldCanvasPanelHTML(b) {
 }
 function ldCanvasBind(rp, b) {
   var re = function(keep) { markDirty(); renderLandingEditor(); ldRefresh(keep); };
-  var mob = rp.querySelector('[data-cv-mob]'); if (mob) mob.onclick = function() { b.cvMob = !b.cvMob; if (b.cvMob && !(b.cv || []).some(function(x) { return x.m; })) { ldCvStack(b); if (b.cvGrid) ldCvSnapAll(b); } if (!b.cvMob) LD_CVMODE = 'd'; re(); };
-  rp.querySelectorAll('[data-cv-mode]').forEach(function(x) { x.onclick = function() { LD_CVMODE = x.dataset.cvMode; renderLandingEditor(); }; });
+  var mob = rp.querySelector('[data-cv-mob]'); if (mob) mob.onclick = function() {
+    b.cvMob = !b.cvMob; b.cvMobOff = !b.cvMob;
+    if (b.cvMob && !(b.cv || []).some(function(x) { return x.m; })) { if (b.cvGrid) { if (!b.gColsM) b.gColsM = 8; ldCvStackGrid(b); } else ldCvStack(b); }
+    if (!b.cvMob) LD_CVMODE = 'd'; re();
+  };
+  // Arranging for desktop or phone: the preview shows that screen too (unless it shows both).
+  rp.querySelectorAll('[data-cv-mode]').forEach(function(x) { x.onclick = function() {
+    LD_CVMODE = x.dataset.cvMode;
+    if (LD_DEVICE !== 'both' && LD_DEVICE !== (LD_CVMODE === 'm' ? 'phone' : 'desktop')) ldSetDevice(LD_CVMODE === 'm' ? 'phone' : 'desktop');
+    renderLandingEditor();
+  }; });
+  var rs = rp.querySelector('[data-cv-restack]'); if (rs) rs.onclick = function() { if (!confirm('Start the phone layout again, from the desktop one? What you arranged for phones goes (undo brings it back).')) return; ldCvStackGrid(b); re(); };
   rp.querySelectorAll('[data-cv-add]').forEach(function(x) { x.onclick = function() { var l = ldCvNewLayer(x.dataset.cvAdd, b); (b.cv = b.cv || []).push(l); LD_CVSEL = l.id; re(); }; });
   rp.querySelectorAll('[data-cvl-sel]').forEach(function(x) { x.onclick = function(e) { if (e.target.closest('button')) return; LD_CVSEL = x.dataset.cvlSel; renderLandingEditor(); ldRefresh(); }; });
   var idx = function(id) { for (var i = 0; i < (b.cv || []).length; i++) if (b.cv[i].id === id) return i; return -1; };
@@ -14315,11 +14396,22 @@ function ldCanvasBind(rp, b) {
   };
 }
 window.__ldCvCur = function() { return { b: LDSEL, l: LD_CVSEL }; };
-window.__ldCvSel = function(bid, lid) { var ch = LDSEL !== bid; LDSEL = bid; LD_CVSEL = lid; if (ch) renderLandingList(); renderLandingEditor(); };
+window.__ldCvSel = function(bid, lid, mode) {
+  var ch = LDSEL !== bid; LDSEL = bid; LD_CVSEL = lid;
+  var b = ldFindBlock(bid);
+  // Picked in the phone preview: the panel arranges the phone layout (and the desktop one from the desktop preview).
+  if (b && b.cvMob && (mode === 'm' || mode === 'd')) LD_CVMODE = mode;
+  if (ch) renderLandingList();
+  if (lid) { if (rsContext() !== RS_OPEN.ctx) RS_OPEN = { ctx: rsContext(), open: {} }; RS_OPEN.open.layer = 1; }
+  renderLandingEditor();
+};
 window.__ldCvSet = function(bid, lid, p, mode) {
   if (TEXT_ONLY && !('text' in p)) return;
   var b = ldFindBlock(bid), l = b && (b.cv || []).filter(function(x) { return x.id === lid; })[0]; if (!l) return;
   if (mode === 'm' && !('text' in p)) l.m = Object.assign(l.m || {}, p); else Object.assign(l, p);
+  // Dragged to the bottom of a phone grid: it grows a row, so there's always room below.
+  if (mode === 'm' && b.cvGrid && b.cvMob) { var was = +b.gRowsM || 0; ldCvFitRowsM(b); if ((+b.gRowsM || 0) < was) b.gRowsM = was; }
+  if (mode === 'm' && b.cvMob) LD_CVMODE = 'm';
   LDSEL = bid; LD_CVSEL = lid; markDirty(); renderLandingEditor(); ldRefresh();
 };
 window.__ldCvDel = function(bid, lid) {
@@ -16987,6 +17079,8 @@ function ldFitBoth() {
 function ldSetDevice(d) {
   var was = LD_DEVICE;
   LD_DEVICE = d;
+  // A grid or canvas with its own phone layout: the panel arranges the layout of the screen you're looking at.
+  if (d === 'phone' || d === 'desktop') { var nm = d === 'phone' ? 'm' : 'd'; if (nm !== LD_CVMODE) { LD_CVMODE = nm; var cb = typeof ldBlock === 'function' ? ldBlock() : null; if (cb && cb.type === 'canvas' && cb.cvMob && mainTab === 'landing') setTimeout(renderLandingEditor, 0); } }
   try { localStorage.setItem('allto:ldDevice', d); } catch (e) {}
   var st = el('ld-stage');
   if (st) { st.classList.toggle('phone', d === 'phone'); st.classList.toggle('both', d === 'both'); }
