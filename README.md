@@ -37,7 +37,10 @@ a run of autosaves keeps one saved version every half hour, so the history isn't
 **Working together.** Open the same team project at the same time and you work on it together, live, in the
 Consultation and Present editor. Everyone who has it open shows as a round face in the top bar (hover for what
 they're on; click to go there). What each person has selected is outlined in their colour, with their name, in
-the block list and in the preview, and their pointer moves over the preview. The panel says when someone else is
+the block list and in the preview, and their pointer moves over the preview and the story map (it follows what
+it's over, so it lands in the right place on any screen). If they're on a part of the page you've scrolled away
+from, a name tag waits at the top or bottom edge: click it to go there. When they move off the preview, their
+pointer stays where it was, faded. The panel says when someone else is
 working on the same section. Each person's changes reach everyone else within a moment; your screen holds back
 while you're typing in a box or dragging, so nothing jumps under you. Undo takes back only your own changes.
 Only one page saves the shared project (whoever opened it first), so the version history isn't filled by

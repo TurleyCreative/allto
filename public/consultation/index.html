@@ -9012,9 +9012,15 @@ function liveCSS() {
   return '#lv-layer{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;font:600 11px/1.2 Inter,system-ui,sans-serif}'
     + '#lv-layer .lv-box{position:absolute;border:2px solid var(--c);border-radius:4px;box-sizing:border-box}'
     + '#lv-layer .lv-tag{position:absolute;left:-2px;top:-20px;background:var(--c);color:#fff;padding:3px 7px;border-radius:5px 5px 5px 0;white-space:nowrap}'
-    + '#lv-layer .lv-cur{position:absolute;transition:left .08s linear,top .08s linear}#lv-layer .lv-cur svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}'
-    + '#lv-layer .lv-cur span{position:absolute;left:14px;top:16px;background:var(--c);color:#fff;padding:3px 7px;border-radius:0 5px 5px 5px;white-space:nowrap}';
+    + LV_CUR_CSS;
 }
+// Other people's pointers: one element each, moved (not redrawn) so they glide. Off the visible part of the page,
+// a name tag waits at the top or bottom edge (click it to scroll there); away from the preview, the pointer stays
+// where it was, faded.
+var LV_CUR_CSS = '.lv-curs{position:fixed;left:0;top:0;width:0;height:0;z-index:2147483001;pointer-events:none;font:600 11px/1.2 Inter,system-ui,sans-serif}'
+  + '.lv-c{position:absolute;left:0;top:0;transition:transform .1s linear,opacity .3s;will-change:transform}.lv-c svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}'
+  + '.lv-c span{position:absolute;left:14px;top:16px;background:var(--c);color:#fff;padding:3px 7px;border-radius:0 5px 5px 5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}'
+  + '.lv-c.flip span{left:auto;right:4px}.lv-c.away{opacity:.5}.lv-c.edge svg{display:none}.lv-c.edge span{position:static;display:block;border-radius:5px;pointer-events:auto;cursor:pointer}';
 function liveFrameEl(d, sel) {
   if (!sel) return null;
   if (sel === 'hero') return d.querySelector('.ld-hero');
@@ -9060,27 +9066,109 @@ function liveDrawPeers() {
       var r = e.getBoundingClientRect(); if (!r.width) return;
       html += '<div class="lv-box" style="--c:' + pr.colour + ';left:' + (r.left + sx) + 'px;top:' + (r.top + sy) + 'px;width:' + r.width + 'px;height:' + r.height + 'px"><span class="lv-tag">' + h(pr.name) + (pr.p.edit === pr.p.sel ? ' is editing' : '') + '</span></div>';
     });
-    Object.keys(_lvCur).forEach(function(cid) {
-      var c = _lvCur[cid], pr = peers.filter(function(x) { return x.cid === cid; })[0];
-      if (!c || !pr || (c.pg || '') !== ((typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '')) return;
-      var e = c.k ? d.getElementById(c.k) : null; if (!e) return;
-      var r = e.getBoundingClientRect();
-      html += '<div class="lv-cur" style="--c:' + pr.colour + ';left:' + (r.left + sx + c.x * r.width) + 'px;top:' + (r.top + sy + c.y * r.height) + 'px"><svg width="16" height="18" viewBox="0 0 16 18"><path d="M1 1l13 7-6 1.6L5 16z" fill="' + pr.colour + '" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg><span>' + h(pr.name) + '</span></div>';
-    });
     layer.innerHTML = html;
     // Your own pointer, for everyone else.
     if (!d._lvBound) {
       d._lvBound = true;
-      d.addEventListener('mousemove', function(ev) {
-        var t = ev.target && ev.target.closest ? ev.target.closest('section[id^="ld-"],header[id^="ld-"],div[id^="ld-story"]') : null;
-        if (!t) return Allto.live.cursor(null);
-        var r = t.getBoundingClientRect();
-        Allto.live.cursor({ k: t.id, x: +((ev.clientX - r.left) / Math.max(1, r.width)).toFixed(4), y: +((ev.clientY - r.top) / Math.max(1, r.height)).toFixed(4), pg: (typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '' });
-      }, { passive: true });
-      d.addEventListener('mouseleave', function() { Allto.live.cursor(null); });
+      d.addEventListener('mousemove', function(ev) { liveSendCur(liveAnchorOf(d, ev)); }, { passive: true });
+      d.addEventListener('mouseleave', function() { if (_lvMine) liveSendCur(Object.assign({}, _lvMine, { away: 1 })); });
+      w.addEventListener('scroll', function() { liveDrawCursors(); }, { passive: true });
     }
   });
+  liveDrawCursors();
   liveNote();
+}
+var _lvMine = null;
+function liveSendCur(c) { _lvMine = c; if (window.Allto && Allto.live) Allto.live.cursor(c); }
+/** Where the pointer is on the preview page: what it's over (a section, the hero, header, footer, or the page), and how far across and down it, so it lands on the same thing on any screen. */
+function liveAnchorOf(d, ev) {
+  var t = ev.target && ev.target.closest ? ev.target.closest('section[id^="ld-"],header[id^="ld-"],div[id^="ld-"],.ld-hero,footer') : null;
+  var k, r;
+  if (t) { k = t.id || (t.classList.contains('ld-hero') ? '@hero' : '@foot'); r = t.getBoundingClientRect(); }
+  else { k = '@page'; var de = d.documentElement, sy = d.defaultView.scrollY || 0; r = { left: 0, top: -sy, width: de.clientWidth, height: Math.max(1, de.scrollHeight) }; }
+  return { v: 'pv', k: k, x: +((ev.clientX - r.left) / Math.max(1, r.width)).toFixed(4), y: +((ev.clientY - r.top) / Math.max(1, r.height)).toFixed(4), pg: (typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '' };
+}
+function liveAnchorEl(d, k) {
+  if (k === '@hero') return d.querySelector('.ld-hero');
+  if (k === '@foot') return d.querySelector('footer');
+  if (k === '@page') return null;
+  return d.getElementById(k);
+}
+function liveCurEl(host, cid, pr) {
+  var e = host.querySelector('.lv-c[data-cid="' + cid + '"]');
+  if (!e) {
+    e = host.ownerDocument.createElement('div'); e.className = 'lv-c'; e.setAttribute('data-cid', cid);
+    e.innerHTML = '<svg width="16" height="18" viewBox="0 0 16 18"><path d="M1 1l13 7-6 1.6L5 16z" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg><span></span>';
+    host.appendChild(e);
+  }
+  e.style.setProperty('--c', pr.colour); e.querySelector('path').setAttribute('fill', pr.colour);
+  return e;
+}
+/** Everyone's pointers, on the preview (the same page as you) and on the story map. */
+function liveDrawCursors() {
+  if (liveDrawCursors._raf) return;
+  liveDrawCursors._raf = requestAnimationFrame(function() { liveDrawCursors._raf = 0; liveDrawCursorsNow(); });
+}
+function liveDrawCursorsNow() {
+  var peers = _lvPeers, page = (typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '';
+  var onPv = mainTab === 'landing' || mainTab === 'style';
+  (typeof ldFrames === 'function' ? ldFrames() : []).forEach(function(f) {
+    var d; try { d = f.contentDocument; } catch (e) { return; }
+    if (!d || !d.body) return;
+    var host = d.getElementById('lv-curs');
+    if (!host) {
+      var stl = d.createElement('style'); stl.textContent = LV_CUR_CSS; (d.head || d.documentElement).appendChild(stl);
+      host = d.createElement('div'); host.id = 'lv-curs'; host.className = 'lv-curs'; d.documentElement.appendChild(host);
+    }
+    var w = d.defaultView, vw = d.documentElement.clientWidth, vh = w.innerHeight, keep = {};
+    if (onPv) peers.forEach(function(pr) {
+      var c = _lvCur[pr.cid];
+      if (!c || c.v !== 'pv' || (c.pg || '') !== page) return;
+      var r, a = liveAnchorEl(d, c.k);
+      if (a) r = a.getBoundingClientRect();
+      else if (c.k === '@page') r = { left: 0, top: -(w.scrollY || 0), width: vw, height: Math.max(1, d.documentElement.scrollHeight) };
+      if (!r || !r.width) return;
+      var x = r.left + c.x * r.width, y = r.top + c.y * r.height, e = liveCurEl(host, pr.cid, pr), lab = e.querySelector('span');
+      keep[pr.cid] = 1;
+      var edge = y < 0 ? 'up' : y > vh - 8 ? 'down' : '';
+      e.classList.toggle('edge', !!edge); e.classList.toggle('away', !!c.away);
+      lab.textContent = edge ? (edge === 'up' ? '↑ ' : '↓ ') + pr.name : pr.name;
+      if (edge) {
+        var lx = Math.max(6, Math.min(vw - 120, x - 30)), ly = edge === 'up' ? 6 : vh - 30;
+        e.style.transform = 'translate(' + lx + 'px,' + ly + 'px)';
+        lab.onclick = function() { w.scrollBy({ top: y - vh / 2, behavior: 'smooth' }); };
+      } else { e.style.transform = 'translate(' + Math.max(0, Math.min(vw - 12, x)) + 'px,' + y + 'px)'; lab.onclick = null; }
+      e.classList.toggle('flip', !edge && x > vw - 110);
+    });
+    Array.prototype.forEach.call(host.querySelectorAll('.lv-c'), function(e) { if (!keep[e.getAttribute('data-cid')]) e.remove(); });
+  });
+  // The story map: pointers at a place on the map, so they line up however each of you has it zoomed and turned.
+  var pm = el('pm'), mh = el('lv-curs-map');
+  if (pm && !mh) {
+    if (!el('lv-cur-css')) { var st2 = document.createElement('style'); st2.id = 'lv-cur-css'; st2.textContent = LV_CUR_CSS + '#lv-curs-map{position:absolute;z-index:5}'; document.head.appendChild(st2); }
+    mh = document.createElement('div'); mh.id = 'lv-curs-map'; mh.className = 'lv-curs'; pm.appendChild(mh);
+  }
+  if (mh) {
+    var keepM = {};
+    if (mainTab === 'editor' && pMap && pReady) peers.forEach(function(pr) {
+      var c = _lvCur[pr.cid];
+      if (!c || c.v !== 'map' || !c.ll) return;
+      var pt; try { pt = pMap.project(c.ll); } catch (e) { return; }
+      if (pt.x < -20 || pt.y < -20 || pt.x > pm.clientWidth + 20 || pt.y > pm.clientHeight + 20) return;
+      var e = liveCurEl(mh, pr.cid, pr); keepM[pr.cid] = 1;
+      e.classList.toggle('away', !!c.away); e.classList.toggle('flip', pt.x > pm.clientWidth - 110); e.querySelector('span').textContent = pr.name;
+      e.style.transform = 'translate(' + pt.x + 'px,' + pt.y + 'px)';
+    });
+    Array.prototype.forEach.call(mh.querySelectorAll('.lv-c'), function(e) { if (!keepM[e.getAttribute('data-cid')]) e.remove(); });
+  }
+}
+/** Your pointer on the story map, for everyone else (once the map is there). */
+function liveBindMap() {
+  if (!pMap || pMap._lvBound) return;
+  pMap._lvBound = true;
+  pMap.on('mousemove', function(ev) { liveSendCur({ v: 'map', ll: [+ev.lngLat.lng.toFixed(6), +ev.lngLat.lat.toFixed(6)] }); });
+  pMap.getCanvasContainer().addEventListener('mouseleave', function() { if (_lvMine && _lvMine.v === 'map') liveSendCur(Object.assign({}, _lvMine, { away: 1 })); });
+  pMap.on('move', liveDrawCursors);
 }
 /** In the settings panel: someone else is on this section too. */
 function liveNote() {
@@ -9142,7 +9230,7 @@ function liveInit() {
       livePersist(); liveRedraw();
     },
     onPeers: function(list) { _lvPeers = list; liveDrawPeers(); },
-    onCursor: function(cid, c) { if (c) _lvCur[cid] = c; else delete _lvCur[cid]; clearTimeout(liveDrawPeers._t); liveDrawPeers._t = setTimeout(liveDrawPeers, 30); },
+    onCursor: function(cid, c) { if (c) _lvCur[cid] = c; else delete _lvCur[cid]; liveDrawCursors(); },
     onStatus: function() { liveDrawPeers(); },
     onSaved: function(m) {
       // Someone else's page saved the project (the room tells everyone, us too).
@@ -9156,6 +9244,7 @@ function liveInit() {
     setInterval(function() {
       var p = JSON.stringify(livePresence());
       if (p !== _lvLastPres) { _lvLastPres = p; Allto.live.presence(); liveNote(); }
+      liveBindMap();
       if (_lvPeers.length) liveDrawPeers();
     }, 700);
   });
