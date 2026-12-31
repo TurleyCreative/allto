@@ -138,6 +138,8 @@
   }
   function nameOf(email) { var e = String(email || ''), m = cloudMe && cloudMe.email; return !e ? 'someone' : e === m ? 'you' : e.split('@')[0].replace(/[._]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
   var cloudP = null, cloudMe = null;
+  // Set when allto itself moves the page on (opening or starting a project): the editors' "leave this page?" checks stay quiet.
+  var leaving = false;
 
   /**
    * A small dialog. opts: { title, text, input: { value, label }, buttons: [{ id, label, primary }] }.
@@ -291,6 +293,8 @@
       if (opts.file !== false) html += '<span class="allto-switch__file"><button type="button" data-allto-file="new" title="Start a new, empty project (offers to save this one first)">New</button><button type="button" data-allto-file="save" title="Save the whole project (Consultation, Present and Place) to team projects, or as a .allto file">Save</button><button type="button" data-allto-file="open" title="Open a team project or a .allto file">Open</button></span>';
       nav.innerHTML = html;
       nav.addEventListener('click', function (e) {
+        // Moving between the products keeps the same project: no "leave this page?" there.
+        if (e.target.closest && e.target.closest('.allto-switch__tabs a, .allto-switch__home')) leaving = true;
         var b = e.target.closest && e.target.closest('[data-allto-file]'); if (!b) return;
         var act = b.getAttribute('data-allto-file');
         if (act === 'save') Allto.saveMenu(b); else if (act === 'new') Allto.newProject(); else Allto.openMenu(b);
@@ -455,6 +459,12 @@
       link: function () { return cloudLink(); },
       /** True when the project here changed since it was last saved to (or opened from) the list. */
       changed: function () { var l = cloudLink(); return storeReady().then(function () { var st = Allto.fileData().store; return !l ? hasContent(st) : l.fresh || !l.hash ? false : hashOf(st) !== l.hash; }); },
+      /** changed(), answered straight away: false until the project store has loaded. For "leave this page?" checks. */
+      changedNow: function () {
+        var l = cloudLink(); if (!l || l.fresh || !l.hash) return false;
+        if (window.alltoStore && alltoStore.isReady && !alltoStore.isReady()) return false;
+        try { return hashOf(Allto.fileData().store) !== l.hash; } catch (e) { return false; }
+      },
       save: function (opts) { return cloudSave(opts || {}); },
       open: function (id, opts) { return cloudOpen(id, opts || {}); },
       openVersion: function (id, v, opts) { return cloudOpen(id, Object.assign({ version: v }, opts || {})); },
@@ -529,7 +539,7 @@
       return Allto.cloud.status().then(function (st) {
         if (!st || !st.storage) return (pickFile || Allto.pickFile)();
         menu(anchor, [
-          { label: 'Team projects…', sub: 'Everything the team has saved', run: function () { location.href = ROOT + 'index.html#projects'; } },
+          { label: 'Team projects…', sub: 'Everything the team has saved', run: function () { Allto.leave(ROOT + 'index.html#projects'); } },
           { label: 'A .allto file…', sub: 'From your computer or a drive', run: function () { (pickFile || Allto.pickFile)(); } },
         ]);
       });
@@ -551,11 +561,20 @@
             keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
             if (window.alltoStore && alltoStore.freeze) alltoStore.freeze(PROJECT_KEY_RE);
             try { sessionStorage.setItem('allto:opened', '\u0001new'); } catch (e) { /* ignore */ }
-            return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { location.reload(); return true; });
+            return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { leaving = true; location.reload(); return true; });
           });
         });
       });
     },
+
+    /** The team projects list (the allto home page). */
+    dashboardUrl: function () { return ROOT + 'index.html#projects'; },
+    /** Go to url without the editors asking whether to leave (they've asked already). */
+    leave: function (url) {
+      leaving = true;
+      return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { location.href = url; });
+    },
+    leaving: function () { return leaving; },
 
     /** Ask for a project file and open it. */
     pickFile: function () {
@@ -693,7 +712,7 @@
         }
         try { sessionStorage.setItem('allto:opened', label || d.name); } catch (e) { /* ignore */ }
         // Reload once the file is safely in the browser's storage.
-        return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { location.reload(); return d; });
+        return (window.alltoStore ? alltoStore.flush() : Promise.resolve()).then(function () { leaving = true; location.reload(); return d; });
       });
   }
 

@@ -343,6 +343,8 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .ld-ip summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:12px;list-style:none}.ld-ip-cur{display:inline-flex;width:18px;height:18px}
 .ld-bn-pre{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.ld-bn-pre .btn{display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:10.5px;padding:6px;height:auto}.ld-bn-mini{display:grid;grid-auto-rows:7px;gap:2px;height:auto}.ld-bn-mini i{background:var(--ghost);opacity:.45;border-radius:1.5px}.ld-bn-pre .btn:hover .ld-bn-mini i{background:var(--accent);opacity:.8}.ld-bn-map{display:grid;grid-auto-rows:30px;grid-auto-flow:dense;gap:3px;padding:6px;border:1px solid var(--border);border-radius:6px;background:rgba(127,127,127,.06)}.ld-bn-map button{border:0;border-radius:4px;font:600 11px/1 var(--mono,monospace);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);transition:box-shadow .12s,transform .12s}.ld-bn-map button:hover{transform:scale(.97)}.ld-bn-map button.on{box-shadow:inset 0 0 0 2.5px var(--ink),0 0 0 2px var(--bg)}.ld-bn-sw{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ld-bn-sw button[data-bn-col]{width:22px;height:22px;border-radius:50%;border:1px solid var(--border2);cursor:pointer;padding:0}.ld-bn-sw button[data-bn-col].on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}.ld-bn-sw input[type=color]{width:26px;height:26px;padding:0;border:1px solid var(--border2);border-radius:50%;overflow:hidden;cursor:pointer}.ld-bn-sw .btn{height:24px;padding:0 8px}.ld-dt-ed{border-top:1px dashed var(--border2);margin:4px 0 8px;padding-top:6px}.ld-dt-ed summary{font-size:11px;font-weight:600;cursor:pointer;padding:4px 0 8px}.ld-dt-ed[open] summary{color:var(--accent)}
 .ld-ip-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-height:180px;overflow:auto;border:1px solid var(--border);border-top:0;padding:5px;border-radius:0 0 5px 5px}.ld-ip-grid button{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:4px;color:inherit;cursor:pointer}.ld-ip-grid button:hover{background:rgba(127,127,127,.15)}.ld-ip-grid button.on{background:var(--accent);color:#fff}
+.np-wrap{position:fixed;inset:0;z-index:10002;background:rgba(20,20,20,.5);display:grid;place-items:center;padding:16px}.np-card{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:14px;width:100%;max-width:680px;max-height:calc(100vh - 32px);overflow:auto;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:var(--sans)}.np-card h2{margin:0 0 6px;font-size:19px;font-weight:600}.np-sub{margin:0 0 16px;font-size:12.5px;color:var(--ghost);line-height:1.5}.np-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(max-width:560px){.np-grid{grid-template-columns:1fr}}.np-o{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;align-items:start;text-align:left;padding:12px 13px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}.np-o svg{grid-row:span 2;margin-top:1px;color:var(--ghost)}.np-o b{font-size:13px;font-weight:600}.np-o span{font-size:11.5px;line-height:1.45;color:var(--ghost)}.np-o:hover{border-color:var(--border2)}.np-o.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.np-o.on svg{color:var(--ink)}.np-l{display:block;margin:16px 0 0;font-size:11.5px;color:var(--ghost)}.np-l input{display:block;width:100%;margin-top:5px;padding:9px 11px;border:1px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;box-sizing:border-box}.np-act{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.ld-cut-pick{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.ld-cut-pick button{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;padding:5px;background:var(--bg);border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--ghost)}.ld-cut-pick button:hover{color:var(--ink);border-color:var(--border2)}.ld-cut-pick button.on{color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.ld-cut-pick svg{width:100%;height:100%;fill:currentColor;opacity:.75}.ld-cut-pick button.on svg{opacity:1}
 .ld-dev{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--border2);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}#ld-stage.phone .ld-dev{top:10px;bottom:auto}.ld-dev .btn:disabled{opacity:.4;cursor:default}.ld-dev .btn{font-size:11px;padding:5px 10px;background:var(--bg)}.ld-dev .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 </style>
 </head>
@@ -350,7 +352,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div id="app">
 <div id="topbar">
   <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-    <div class="tb-brand" style="gap:10px">
+    <div class="tb-brand" id="tb-home" style="gap:10px;cursor:pointer" role="link" tabindex="0" title="Team projects" aria-label="allto: back to team projects">
       <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAyNTMuODUgODUuMDIiPgogIDwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAyOS44LjUsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiAyLjEuMSBCdWlsZCAyKSAgLS0+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5zdDAgewogICAgICAgIGZpbGw6ICNlNzc4NTE7CiAgICAgIH0KCiAgICAgIC5zdDEgewogICAgICAgIGZpbGw6ICNmZmY7CiAgICAgIH0KCiAgICAgIC5zdDIgewogICAgICAgIGZpbGw6ICNmN2FjYjA7CiAgICAgIH0KCiAgICAgIC5zdDMgewogICAgICAgIGZpbGw6ICM4MmMwZTk7CiAgICAgIH0KCiAgICAgIC5zdDQgewogICAgICAgIGZpbGw6ICNmM2JmNTc7CiAgICAgIH0KCiAgICAgIC5zdDUgewogICAgICAgIGZpbGw6ICM3OGJjNDM7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0zMS4xNyw1NC42M3YtOC4wNGMwLTguNi0yLjAxLTEzLjYzLTkuOTQtMTMuNjMtMy4zNSwwLTYuMzcuNzgtNi4zNywzLjY5LDAsLjQ1LjExLDEuMDEuMjIsMS41Nmg0LjI1Yy4zNCwxLjQ1LjY3LDMuMDIuNjcsNC4zNiwwLDQuNDctMi43OSw3LjcxLTguNiw3Ljcxcy04LjcxLTMuOTEtOC43MS04LjgzYzAtOC44Myw4LjA0LTE0Ljg2LDIyLjQ2LTE0Ljg2czIzLjM1LDUuMDMsMjMuMzUsMjEuMTF2MjMuMDFjMCw0LjAyLjIyLDUuOTIsMi41Nyw1LjkyLjg5LDAsMi4wMS0uMjIsMy42OS0uODlsMS41Niw1LjdjLTIuMTIsMS40NS03LjA0LDMuNTctMTIuNjIsMy41Ny03LjE1LDAtMTAuMTctMy4wMi0xMS41MS04LjM4LTIuMDEsMy42OS02LjI2LDguMzgtMTUuNzUsOC4zOC04Ljk0LDAtMTYuNDItMy45MS0xNi40Mi0xNC42MywwLTEyLjE4LDguNDktMTUuNzUsMjMuMjQtMTUuNzVoNy45M1pNMzEuMTcsNjcuMzd2LTYuOTNoLTQuMzZjLTcuMDQsMC05LjA1LDIuNzktOS4wNSw4LjYsMCw1LjI1LDEuNzksNy42LDYuMTQsNy42LDMuOCwwLDcuMjYtMi40Niw3LjI2LTkuMjdaIi8+CiAgPHBhdGggY2xhc3M9InN0NCIgZD0iTTg0Ljc5LDB2NzUuM2w3LjcxLjc4djcuNzFoLTMyLjUxdi03LjcxbDcuNDktLjc4VjkuMTZsLTcuNDktLjc4Vi44OWwyNC44LS44OVoiLz4KICA8cGF0aCBjbGFzcz0ic3QzIiBkPSJNMTIyLjEsMHY3NS4zbDcuNzEuNzh2Ny43MWgtMzIuNTF2LTcuNzFsNy40OS0uNzhWOS4xNmwtNy40OS0uNzhWLjg5bDI0LjgtLjg5WiIvPgogIDxwYXRoIGNsYXNzPSJzdDUiIGQ9Ik0xNDAuNjUsMzYuMzFoLTguMzh2LTguNDloOC4zOHYtMTMuOTZsMTAuOTUtMi4yM2g2LjM3djE2LjJoMTQuOTd2OC40OWgtMTQuOTd2MzIuMDZjMCw1LjAzLDEuNDUsNy40OSw1LjM2LDcuNDksNC4xMywwLDYuMTQtMy42OSw4LjM4LTExLjg0bDYuNDgsMS42OGMtMi4xMiwxMi4yOS03LjgyLDE5LjMzLTIwLDE5LjMzLTExLjE3LDAtMTcuNTQtNC42OS0xNy41NC0xNi45OHYtMzEuNzNaIi8+CiAgPHBhdGggY2xhc3M9InN0MiIgZD0iTTIwOS45MiwyNi41OWMyMCwwLDI4LjE1LDEyLjA3LDI4LjE1LDI5LjA1cy05LjYxLDI5LjM4LTI4LjgyLDI5LjM4LTI4LjM4LTExLjk1LTI4LjM4LTI4LjkzLDEwLjA1LTI5LjQ5LDI5LjA1LTI5LjQ5Wk0yMDkuMzYsMzMuNGMtOC4zOCwwLTEwLjE3LDguMDQtMTAuMTcsMjEuOSwwLDE0Ljk3LDEuNzksMjIuNzksMTAuNSwyMi43OSw4LjE2LDAsMTAuMDUtNy45MywxMC4wNS0yMi4wMXMtMS41Ni0yMi42OC0xMC4zOS0yMi42OFoiLz4KICA8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMjM2LjYsMjUuMDJsLTUuMzktNC4zMSw1LjI0LTYuMjUtNy43Ni0xLjgsMi4xNS02LjgzLDcuNTUsMy4wMi0uODctOC40MWg3LjU1bC0uOTQsOC40MSw3LjU1LTMuMDIsMi4xNSw2LjgzLTcuNjksMS44LDUuMTcsNi4yNS01LjM5LDQuMzEtNC42Ny03LjMzLTQuNjcsNy4zM1oiLz4KPC9zdmc+" id="topbar-logo" alt="allto*" style="height:22px;width:auto;display:block;flex-shrink:0"/>
     </div>
     <div class="tb-tabs">
@@ -2716,6 +2718,8 @@ function clearAutoSave() {
     } else {
       switchMain('settings');
     }
+    // Just pressed New: ask what this project is (the intro can go straight away).
+    setTimeout(function() { if (edNewSetup()) hideSplash(); }, 200);
   } catch(err) {
     console.error('Init error:', err);
     document.body.innerHTML += '<div style="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#c0392b;color:#fff;padding:16px 24px;border-radius:8px;z-index:9999;font-family:monospace">Init error: ' + err.message + '</div>';
@@ -2748,9 +2752,128 @@ document.addEventListener('keydown', function(e) {
 });
 
 // ═══════════════════════════════════════════════════
+//  LEAVING THE PROJECT: save to team projects and publish first
+// ═══════════════════════════════════════════════════
+/** What leaving now would leave behind: changes not saved to team projects, and changes not on the live site. */
+function edLeaveState() {
+  try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch (e) {}
+  var C = window.Allto && Allto.cloud, l = C && C.link ? C.link() : null, pb = P.publish || {}, unpub = 0;
+  var unsaved = !!(l && C.changedNow && C.changedNow());
+  if (!TEXT_ONLY && !PRESENTING && pb.at && pb.snap && typeof ldChanges === 'function') try { unpub = ldChanges().length; } catch (e) {}
+  return { link: l, unsaved: unsaved, unpub: unpub };
+}
+/** Publish from the Publish panel, as if its button was pressed. Resolves true once the site is live. */
+function edPublishNow() {
+  return new Promise(function(res) {
+    switchMain('landing'); LDSEL = 'publish'; renderLandingList(); renderLandingEditor();
+    var t0 = Date.now(), at0 = (P.publish || {}).at, pressed = false;
+    var iv = setInterval(function() {
+      var go = el('ld-pub-go');
+      if (!pressed) {
+        if (go && !go.disabled && !_ldPubBusy) { pressed = true; go.click(); if (!_ldPubBusy) { clearInterval(iv); res(false); } }
+        // The panel has looked and can't publish here (not signed in, not on Cloudflare, not ready): don't wait.
+        else if (Date.now() - t0 > 30000 || (Date.now() - t0 > 2500 && go && (el('ld-pub-st') || {}).textContent !== 'Checking…')) { clearInterval(iv); res(false); }
+        return;
+      }
+      if (!_ldPubBusy) { clearInterval(iv); res((P.publish || {}).at !== at0); }
+    }, 250);
+  });
+}
+/** Leave for url (the team projects list), offering first to save to team projects and to publish. */
+function edLeave(url) {
+  var A = window.Allto;
+  if (!A || !A.ui) { location.href = url; return; }
+  var s = edLeaveState();
+  if (!s.unsaved && !s.unpub) { A.leave(url); return; }
+  var what = [];
+  if (s.unsaved) what.push('changes that aren’t saved to team projects, so the team can’t see them yet');
+  if (s.unpub) what.push(s.unpub + ' change' + (s.unpub > 1 ? 's' : '') + ' that ' + (s.unpub > 1 ? 'aren’t' : 'isn’t') + ' on the live site yet');
+  var btns = [];
+  if (s.unsaved && s.unpub) btns.push({ id: 'both', label: 'Save and publish', primary: true }, { id: 'save', label: 'Just save' });
+  else if (s.unsaved) btns.push({ id: 'save', label: 'Save and go', primary: true });
+  else btns.push({ id: 'pub', label: 'Publish and go', primary: true });
+  btns.push({ id: 'go', label: s.unsaved ? 'Go without saving' : 'Go without publishing' }, { id: 'cancel', label: 'Stay' });
+  A.ui.dialog({ title: 'Before you leave “' + ((s.link && s.link.name) || P.siteTitle || P.name || 'this project') + '”', text: 'It has ' + what.join(', and ') + '.', buttons: btns }).then(function(a) {
+    if (a.id === 'cancel') return;
+    if (a.id === 'go') { A.leave(url); return; }
+    (a.id === 'save' ? Promise.resolve(true) : edPublishNow()).then(function(ok) {
+      if (!ok) { mtToast('Not published, so you’re still here. The Publish panel says why.'); return; }
+      try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch (e) {}
+      // Publishing notes when it happened in the project, so a team project is saved after it too.
+      return (s.link ? A.cloud.save() : Promise.resolve(true)).then(function(p) { if (p) A.leave(url); });
+    });
+  });
+}
+// Closing the tab, reloading or typing another address: the browser's own "Leave site?" question.
+window.addEventListener('beforeunload', function(e) {
+  if (window.Allto && Allto.leaving && Allto.leaving()) return;
+  var s; try { s = edLeaveState(); } catch (x) { return; }
+  if (s.unsaved || s.unpub) { e.preventDefault(); e.returnValue = ''; return ''; }
+});
+
+// ═══════════════════════════════════════════════════
+//  NEW PROJECT: what are you making?
+// ═══════════════════════════════════════════════════
+var ED_NEW_KEY = 'allto:new-setup';
+var ED_NEW_KINDS = [
+  ['consult', 'map', 'Website with a map story', 'Pages for the proposals, questions and getting involved, plus the scrolling map story. Best for consultations.'],
+  ['story', 'map-pin', 'Map story only', 'The scrolling map story on its own: scenes, markers and zones, with no extra pages.'],
+  ['business', 'briefcase', 'Company website', 'What you do, work, testimonials, news and a contact form. No map story.'],
+  ['event', 'calendar', 'Event or exhibition', 'When and where, what to expect, sign up for updates and questions. No map story.'],
+  ['blank', 'layout-grid', 'Blank website', 'A home page with one text block, to build from scratch.'],
+  ['saved', 'bookmark', 'From a saved site template', 'Start from a site the team saved as a template (pick it next).']
+];
+/** New: ask to save this project (allto.js), then after the fresh start, edNewSetup asks what to make. */
+function edNewProject() {
+  try { sessionStorage.setItem(ED_NEW_KEY, '1'); } catch (e) {}
+  try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch (e) {}
+  Allto.newProject().then(function(ok) { if (!ok) try { sessionStorage.removeItem(ED_NEW_KEY); } catch (e) {} });
+}
+function edNewSetup() {
+  var go = false; try { go = sessionStorage.getItem(ED_NEW_KEY) === '1'; sessionStorage.removeItem(ED_NEW_KEY); } catch (e) {}
+  if (!go || PRESENTING) return false;
+  var pick = 'consult';
+  var box = document.createElement('div');
+  box.className = 'np-wrap'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'np-t');
+  box.innerHTML = '<div class="np-card"><h2 id="np-t">What are you making?</h2><p class="np-sub">Pick a starting point. You can add pages, a map story or more sections later.</p>'
+    + '<div class="np-grid" role="radiogroup" aria-label="Starting point">' + ED_NEW_KINDS.map(function(k) {
+      return '<button type="button" class="np-o' + (k[0] === pick ? ' on' : '') + '" role="radio" aria-checked="' + (k[0] === pick) + '" data-np="' + k[0] + '">' + lucideSVG(k[1], 18, 'currentColor') + '<b>' + k[2] + '</b><span>' + k[3] + '</span></button>';
+    }).join('') + '</div>'
+    + '<label class="np-l">Project name<input type="text" id="np-name" placeholder="e.g. Riverside Quarter" autocomplete="off"/></label>'
+    + '<div class="np-act"><button type="button" class="btn btn-g" data-np-a="skip">Skip</button><button type="button" class="btn" data-np-a="go" style="background:var(--ink);color:var(--bg)">Start</button></div></div>';
+  var close = function() { box.remove(); document.removeEventListener('keydown', key, true); };
+  var start = function() {
+    var name = el('np-name').value.trim(); close();
+    if (name) { P.name = name; P.siteTitle = name; }
+    if (pick === 'story') { P.layout = 'narrative'; markDirty(); renderAll(); if (P.mapboxToken && /^pk\./.test(P.mapboxToken)) switchMain('editor'); mtToast('Map story started: add scenes on the left'); return; }
+    P.layout = 'landing';
+    if (pick === 'saved') { markDirty(); switchMain('landing'); LDSEL = 'sitetpl'; renderLandingList(); renderLandingEditor(); ldRefresh(); return; }
+    var t = LD_SITE_TEMPLATES.filter(function(x) { return x.k === pick; })[0];
+    if (t) P.landing = ldAdoptSite(t.make());
+    LDPAGE = 'home'; LDSEL = 'hero'; markDirty(); switchMain('landing'); renderLandingList(); renderLandingEditor(); ldRefresh();
+    mtToast((t ? t.name : 'Website') + ' started');
+  };
+  var key = function(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Enter' && !e.target.closest('.np-o')) { e.preventDefault(); start(); } };
+  box.addEventListener('click', function(e) {
+    var o = e.target.closest('[data-np]'), a = e.target.closest('[data-np-a]');
+    if (o) { pick = o.dataset.np; box.querySelectorAll('.np-o').forEach(function(b) { var on = b === o; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); if (e.detail > 1) start(); return; }
+    if (a) { if (a.dataset.npA === 'go') start(); else close(); }
+  });
+  document.addEventListener('keydown', key, true);
+  document.body.appendChild(box);
+  el('np-name').focus();
+  return true;
+}
+
+// ═══════════════════════════════════════════════════
 //  TOPBAR BINDINGS
 // ═══════════════════════════════════════════════════
 function bindTopbar() {
+  var home = el('tb-home');
+  if (home) {
+    home.addEventListener('click', function() { edLeave(window.Allto && Allto.dashboardUrl ? Allto.dashboardUrl() : '../index.html#projects'); });
+    home.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); home.click(); } });
+  }
   el('tt-editor').addEventListener('click', function() { switchMain('editor'); });
   el('tt-settings').addEventListener('click', function() { switchMain('settings'); });
   el('tt-seo').addEventListener('click', function() { switchMain('seo'); });
@@ -2993,7 +3116,7 @@ function bindExportModal() {
   // New project: save this one first if wanted, then start empty (shared with every allto product).
   var btnNew = el('btn-new-proj');
   if(btnNew) btnNew.addEventListener('click', function() {
-    if (window.Allto && Allto.newProject) { try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch(e) {} Allto.newProject(); }
+    if (window.Allto && Allto.newProject) edNewProject();
   });
 
   // Open project
@@ -10537,12 +10660,30 @@ function ldCardsOpts(b) {
   if (b.cShadow) cls += ' sh-' + b.cShadow;
   if (b.cAlign === 'center') cls += ' al-c';
   if (b.cRatio) cls += ' r-' + b.cRatio;
+  var cut = ldCardCut(b); if (b.cCut || cut !== 'none') cls += ' k-' + cut;
+  if (+b.cCutSz && cut !== 'none') st += '--cut:' + Math.max(8, Math.min(200, +b.cCutSz)) + 'px;';
   if (b.cGap != null && b.cGap !== '') st += '--cgap:' + (+b.cGap) + 'px;';
   if (b.cRad != null && b.cRad !== '') st += '--crad:' + (+b.cRad) + 'px;';
   if (b.cardsLay === 'carousel') { cls += ' car'; st += '--cw:' + Math.max(180, Math.min(600, +b.carW || 300)) + 'px;'; }
   return { cls: cls, st: st };
 }
 function ldPad2(n) { return (n < 10 ? '0' : '') + n; }
+/** Card corner shapes: [value, name, preview outline (40 × 50)]. '' is the style's own (cut for image and colour panel, otherwise none). */
+var LD_CARD_CUTS = [
+  ['none', 'Square or rounded', 'M4 1H36A3 3 0 0 1 39 4V46A3 3 0 0 1 36 49H4A3 3 0 0 1 1 46V4A3 3 0 0 1 4 1Z'],
+  ['tlbr', 'Cut top left and bottom right', 'M11 1H39V39L24 49H1V11Z'],
+  ['trbl', 'Cut top right and bottom left', 'M1 1H29L39 11V49H16L1 39Z'],
+  ['tl', 'Cut top left', 'M11 1H39V49H1V11Z'],
+  ['tr', 'Cut top right', 'M1 1H29L39 11V49H1Z'],
+  ['br', 'Cut bottom right', 'M1 1H39V39L24 49H1Z'],
+  ['bl', 'Cut bottom left', 'M1 1H39V49H16L1 39Z'],
+  ['all', 'All four corners cut', 'M11 1H29L39 11V39L29 49H11L1 39V11Z'],
+  ['notch', 'Notch out of the top right', 'M1 1H27V13H39V49H1Z'],
+  ['leaf', 'Leaf (two round corners)', 'M13 1H39V37A12 12 0 0 1 27 49H1V13A12 12 0 0 1 13 1Z'],
+  ['arch', 'Arched top', 'M1 20A19 19 0 0 1 39 20V49H1Z'],
+  ['tab', 'Tab on top', 'M1 9H8L12 1H28L32 9H39V49H1Z']
+];
+function ldCardCut(b) { return b.cCut || (b.cardStyle === 'panel' ? 'tlbr' : 'none'); }
 function ldLines(t) { return String(t || '').split('\n').map(function(l) { return l.trim(); }).filter(Boolean); }
 /** The carousel around a row of cards: arrows, and dots, a progress bar or a scale of the cards' small labels. */
 function ldCarouselHTML(b, grid, items) {
@@ -10756,6 +10897,7 @@ function ldLayoutPanelHTML(b) {
         : ldSelect('Columns', 'block', 'cCols', String(+b.cCols || ''), [['', 'As many as fit'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]))
       + ldRange('Space between cards', 'cGap', b.cGap != null && b.cGap !== '' ? +b.cGap : 20, 0, 64, 2, 'px')
       + ldRange('Corner rounding', 'cRad', b.cRad != null && b.cRad !== '' ? +b.cRad : (b.cardStyle === 'print' || b.cardStyle === 'numbered' || b.cardStyle === 'outline' ? 0 : 6), 0, 40, 1, 'px')
+      + ldCutPicker(b)
       + ldSelect('Shadow', 'block', 'cShadow', b.cShadow || '', [['', 'None'], ['soft', 'Soft'], ['strong', 'Strong']])
       + ldSelect('On hover', 'block', 'cHover', b.cHover || '', [['', 'The style’s own'], ['lift', 'Lift'], ['tilt', 'Tilt'], ['zoom', 'Zoom the picture'], ['none', 'Nothing']])
       + ldSelect('Picture shape', 'block', 'cRatio', b.cRatio || '', [['', 'The style’s own'], ['tall', 'Tall (4:5)'], ['square', 'Square'], ['wide', 'Wide (4:3)'], ['pano', 'Panorama (16:9)']])
@@ -10878,6 +11020,21 @@ function ldLayoutBind(rp, b) {
 
 /* ---------- Styles ---------- */
 var LD_LAYOUT_CSS = ''
+  // Card corner shapes (k-…): cuts are a clip-path, so a shadow is drawn around the shape instead of the box.
+  + '.ld-cards[class*=" k-"] .ld-cw>div{--c:calc(var(--cut,64px) * var(--cutk,1));--c2:calc(var(--c) * 1.5)}@media(max-width:900px){.ld-cards[class*=" k-"]{--cutk:.65}}'
+  + '.ld-cards.k-none .ld-cw>div{clip-path:none}'
+  + '.ld-cards.k-tlbr .ld-cw>div{clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c2)) 100%,0 100%,0 var(--c))}'
+  + '.ld-cards.k-trbl .ld-cw>div{clip-path:polygon(0 0,calc(100% - var(--c)) 0,100% var(--c),100% 100%,var(--c2) 100%,0 calc(100% - var(--c)))}'
+  + '.ld-cards.k-tl .ld-cw>div{clip-path:polygon(var(--c) 0,100% 0,100% 100%,0 100%,0 var(--c))}'
+  + '.ld-cards.k-tr .ld-cw>div{clip-path:polygon(0 0,calc(100% - var(--c)) 0,100% var(--c),100% 100%,0 100%)}'
+  + '.ld-cards.k-br .ld-cw>div{clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c2)) 100%,0 100%)}'
+  + '.ld-cards.k-bl .ld-cw>div{clip-path:polygon(0 0,100% 0,100% 100%,var(--c2) 100%,0 calc(100% - var(--c)))}'
+  + '.ld-cards.k-all .ld-cw>div{clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}'
+  + '.ld-cards.k-notch .ld-cw>div{clip-path:polygon(0 0,calc(100% - var(--c2)) 0,calc(100% - var(--c2)) var(--c),100% var(--c),100% 100%,0 100%)}'
+  + '.ld-cards.k-tab .ld-cw>div{clip-path:polygon(0 calc(var(--c) * .55),18% calc(var(--c) * .55),calc(18% + var(--c) * .5) 0,calc(82% - var(--c) * .5) 0,82% calc(var(--c) * .55),100% calc(var(--c) * .55),100% 100%,0 100%)}'
+  + '.ld-cards.k-leaf .ld-cw>div{clip-path:none;border-radius:var(--c) 0 var(--c) 0!important;overflow:hidden}'
+  + '.ld-cards.k-arch .ld-cw>div{clip-path:none;border-radius:9999px 9999px var(--crad,0) var(--crad,0)!important;overflow:hidden}'
+  + '.ld-cards[class*=" k-"]:not(.k-none):not(.k-leaf):not(.k-arch).sh-soft .ld-cw{filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}.ld-cards[class*=" k-"]:not(.k-none):not(.k-leaf):not(.k-arch).sh-strong .ld-cw{filter:drop-shadow(0 20px 28px rgba(0,0,0,.36))}'
   // Card set-ups shared by every style
   + '.ld-cards[style*="--cgap"]{gap:var(--cgap)}.ld-cards.cols-1{grid-template-columns:1fr}.ld-cards.cols-2{grid-template-columns:repeat(2,1fr)}.ld-cards.cols-3{grid-template-columns:repeat(3,1fr)}.ld-cards.cols-4{grid-template-columns:repeat(4,1fr)}.ld-cards.cols-5{grid-template-columns:repeat(5,1fr)}.ld-cards.cols-6{grid-template-columns:repeat(6,1fr)}'
   + '@media(max-width:900px){.ld-cards.cols-3,.ld-cards.cols-4,.ld-cards.cols-5,.ld-cards.cols-6{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.ld-cards[class*="cols-"]{grid-template-columns:1fr}}'
@@ -15105,6 +15262,14 @@ function ldArea(label, s, k, v, ph, rows, hint) {
   return '<div class="f"><label class="fl">' + label + '</label><textarea data-s="' + s + '" data-k="' + k + '" rows="' + (rows || 5) + '" placeholder="' + ldEsc(ph || '') + '" style="min-height:' + ((rows || 5) * 18) + 'px">' + ldEsc(v) + '</textarea>'
     + (hint ? '<div style="font-size:10.5px;color:var(--ghost);margin-top:5px;line-height:1.5">' + hint + '</div>' : '') + '</div>';
 }
+/** Card corners: a row of little shapes to pick from (it sets the hidden select, which saves as usual), and the cut's size. */
+function ldCutPicker(b) {
+  var cur = ldCardCut(b);
+  return '<div class="f"><label class="fl">Corners' + infoBtn('Cut or shape the corners of every card in this section. Cuts are sized by Corner size, and are a little smaller on phones.') + '</label><div class="ld-cut-pick" role="radiogroup" aria-label="Corners">'
+    + LD_CARD_CUTS.map(function(c) { return '<button type="button" role="radio" aria-checked="' + (c[0] === cur) + '" class="' + (c[0] === cur ? 'on' : '') + '" data-cut="' + c[0] + '" title="' + h(c[1]) + '" aria-label="' + h(c[1]) + '"><svg viewBox="0 0 40 50" aria-hidden="true"><path d="' + c[2] + '"/></svg></button>'; }).join('')
+    + '</div><select data-s="block" data-k="cCut" data-re="1" hidden tabindex="-1" aria-hidden="true">' + LD_CARD_CUTS.map(function(c) { return '<option value="' + c[0] + '"' + (c[0] === cur ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>'
+    + (cur === 'none' || cur === 'arch' ? '' : ldRange('Corner size', 'cCutSz', +b.cCutSz || 64, 8, 200, 2, 'px'));
+}
 function ldRange(label, k, v, min, max, step, unit) {
   return '<div class="f"><label class="fl">' + label + ' <span data-ldv="' + k + '" data-unit="' + unit + '" style="font-family:var(--mono);color:var(--ink)">' + v + unit + '</span></label><input type="range" data-s="block" data-k="' + k + '" data-num="1" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '"/></div>';
 }
@@ -16062,6 +16227,9 @@ function renderLandingEditor() {
   if (LDSEL === 'labs') ldLabsBind(rp);
   rp.querySelectorAll('[data-ld-share]').forEach(function(bt) {
     bt.onclick = function() { var bb = ldBlock(); if (!bb) return; if (bt.dataset.ldShare === 'on') bb.syncId = 'sy' + Date.now().toString(36); else delete bb.syncId; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh(); };
+  });
+  rp.querySelectorAll('[data-cut]').forEach(function(bt) {
+    bt.onclick = function() { var sel = rp.querySelector('select[data-k="cCut"]'); if (!sel) return; sel.value = bt.dataset.cut; sel.dispatchEvent(new Event('change')); };
   });
   rp.querySelectorAll('[data-s]').forEach(function(inp) {
     var ev = inp.tagName === 'SELECT' ? 'change' : 'input';

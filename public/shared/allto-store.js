@@ -86,6 +86,7 @@
     ready: readyPromise,
     /** Run fn once the store is ready (straight away if it already is). */
     whenReady: function (fn) { if (isReady) fn(); else readyFns.push(fn); },
+    isReady: function () { return isReady; },
     /** Resolves once every change so far has been written: wait for this before reloading the page. */
     flush: function () { return new Promise(function (r) { if (pending === 0) r(); else flushWaiters.push(r); }); },
     /** True when the big entries are in IndexedDB. */
