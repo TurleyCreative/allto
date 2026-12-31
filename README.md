@@ -34,6 +34,19 @@ company or event website, a blank website, or a saved site template, plus the pr
 Team projects autosave about once a minute while you work (Save → Turn autosave off to stop it in a browser);
 a run of autosaves keeps one saved version every half hour, so the history isn't filled with them.
 
+**Working together.** Open the same team project at the same time and you work on it together, live, in the
+Consultation and Present editor. Everyone who has it open shows as a round face in the top bar (hover for what
+they're on; click to go there). What each person has selected is outlined in their colour, with their name, in
+the block list and in the preview, and their pointer moves over the preview. The panel says when someone else is
+working on the same section. Each person's changes reach everyone else within a moment; your screen holds back
+while you're typing in a box or dragging, so nothing jumps under you. Undo takes back only your own changes.
+Only one page saves the shared project (whoever opened it first), so the version history isn't filled by
+everyone at once. If the connection drops, keep working: the changes go out when it's back.
+When two saves cross (someone saved while you were offline, or in Place), they're **combined**: what only one of
+you changed is kept from each, without asking. Only where you both changed the same thing does Save ask whose to
+keep there (an autosave stops and says so instead). Pictures are stored once, apart from the project, so saving
+and opening are quicker and the same picture in two projects is only kept once.
+
 Text sections (and the intro text of cards, facts, timelines, galleries and the like) have a **Text width**:
 readable (about 760px, the default), wide (about 1000px), the full width of the site, or edge to edge.
 

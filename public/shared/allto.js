@@ -98,8 +98,22 @@
   // ---------------------------------------------------------------- team projects (the shared list)
   // Which team project this browser's project is: { id, etag, name, hash }. Per browser, never in a file.
   var CLOUD_KEY = 'allto:cloud';
+  // The team project as it was when this browser last opened or saved it (pictures as references): what a save
+  // that crosses with someone else's is combined against. And this page's place in the project's live room.
+  var BASE_KEY = 'allto:cloud-base', LIVE_KEY = 'allto:live';
   function cloudLink() { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null'); } catch (e) { return null; } }
-  function setCloudLink(v) { try { if (v) localStorage.setItem(CLOUD_KEY, JSON.stringify(v)); else localStorage.removeItem(CLOUD_KEY); } catch (e) { /* storage blocked */ } listeners.forEach(function (fn) { fn(read()); }); }
+  function setCloudLink(v) {
+    var was = cloudLink();
+    try {
+      if (v) localStorage.setItem(CLOUD_KEY, JSON.stringify(v)); else localStorage.removeItem(CLOUD_KEY);
+      if (!v || !was || was.id !== v.id) { localStorage.removeItem(BASE_KEY); localStorage.removeItem(LIVE_KEY); }
+    } catch (e) { /* storage blocked */ }
+    listeners.forEach(function (fn) { fn(read()); });
+  }
+  function readBase(id) { try { var b = JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); return b && b.id === id ? b.store : null; } catch (e) { return null; } }
+  function writeBase(id, store) { try { if (store) localStorage.setItem(BASE_KEY, JSON.stringify({ id: id, store: store })); else localStorage.removeItem(BASE_KEY); } catch (e) { /* too big for this browser: no combining */ } }
+  /** Fingerprints of each part of the project, so a part covered by the live room can be left out. */
+  function hashesOf(store) { var o = {}; Object.keys(store).forEach(function (k) { var x = {}; x[k] = store[k]; o[k] = hashOf(x); }); return o; }
   /** A quick fingerprint of the project's content, to tell whether it changed since it was saved or opened. */
   function hashOf(store) {
     var str = Object.keys(store).sort().map(function (k) { return k + '=' + JSON.stringify(store[k]); }).join('\n'), h = 2166136261;
@@ -419,19 +433,7 @@
 
     /** Read a .allto file (or a consultation .json saved before .allto existed) into a project object. */
     readFile: function (file) {
-      return file.arrayBuffer().then(function (buf) {
-        var b = new Uint8Array(buf);
-        if (b[0] === 0x1f && b[1] === 0x8b) {
-          if (typeof DecompressionStream === 'undefined') throw new Error('This browser can\u2019t open compressed project files.');
-          return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-        }
-        return new TextDecoder().decode(buf);
-      }).then(function (text) {
-        var d = JSON.parse(text);
-        if (d && d.format === FILE_FORMAT && d.store) return d;
-        if (d && Array.isArray(d.scenes)) return { format: FILE_FORMAT, version: 1, name: d.siteTitle || d.name || file.name, store: { consultation_builder_project: d }, legacy: true };
-        throw new Error('This isn\u2019t an allto project file.');
-      });
+      return readText(file).then(assets.resolve).then(function (text) { return parseProject(text, file.name); });
     },
 
     /**
@@ -463,8 +465,20 @@
       changedNow: function () {
         var l = cloudLink(); if (!l || l.fresh || !l.hash) return false;
         if (window.alltoStore && alltoStore.isReady && !alltoStore.isReady()) return false;
-        try { return hashOf(Allto.fileData().store) !== l.hash; } catch (e) { return false; }
+        try {
+          var st = Allto.fileData().store;
+          // A part the live room has (everything sent, someone else saving it) isn't this page's to save.
+          var skip = live.covered();
+          if (!skip || !l.hashes) return hashOf(st) !== l.hash;
+          var now = hashesOf(st), ks = {};
+          Object.keys(now).concat(Object.keys(l.hashes)).forEach(function (k) { ks[k] = 1; });
+          // The shared record (name, place, red line) is copied from that part as it changes, so it's covered too.
+          return Object.keys(ks).some(function (k) { return k !== skip && k !== 'allto:project' && now[k] !== l.hashes[k]; });
+        } catch (e) { return false; }
       },
+      /** Say which part of the project a product running on this page holds in memory: key (a store key or a
+       *  RegExp) and apply(key, value), which puts a combined value in place (or null when it can't). */
+      own: function (key, apply) { owners.push({ key: key, apply: apply }); },
       save: function (opts) { return cloudSave(opts || {}); },
       open: function (id, opts) { return cloudOpen(id, opts || {}); },
       openVersion: function (id, v, opts) { return cloudOpen(id, Object.assign({ version: v }, opts || {})); },
@@ -473,7 +487,8 @@
       },
       versions: function (id) { return api('projects/' + id + '/versions').then(function (j) { return j.versions; }); },
       download: function (id, name) {
-        return fetch(ROOT + 'projects/' + id, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('Could not fetch the project (' + r.status + ')'); return r.blob(); }).then(function (b) {
+        return fetch(ROOT + 'projects/' + id, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('Could not fetch the project (' + r.status + ')'); return r.blob(); })
+          .then(readText).then(assets.resolve).then(gzip).then(function (b) {
           var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/x-allto' }));
           a.download = (String(name || id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project') + '.allto';
           document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
@@ -560,7 +575,7 @@
           return saved.then(function (ok) {
             if (!ok) return false;
             // Nothing may write the old project back while it is cleared (a pending autosave, say).
-            var keys = fileKeys().concat(extraProjectKeys(), [CLOUD_KEY]);
+            var keys = fileKeys().concat(extraProjectKeys(), [CLOUD_KEY, BASE_KEY, LIVE_KEY]);
             keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
             if (window.alltoStore && alltoStore.freeze) alltoStore.freeze(PROJECT_KEY_RE);
             try { sessionStorage.setItem('allto:opened', '\u0001new'); } catch (e) { /* ignore */ }
@@ -603,6 +618,292 @@
     },
   };
 
+  /** A project file's text, compressed or not. */
+  function readText(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var b = new Uint8Array(buf);
+      if (b[0] === 0x1f && b[1] === 0x8b) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('This browser can\u2019t open compressed project files.');
+        return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      }
+      return new TextDecoder().decode(buf);
+    });
+  }
+  function parseProject(text, fileName) {
+    var d = JSON.parse(text);
+    if (d && d.format === FILE_FORMAT && d.store) return d;
+    if (d && Array.isArray(d.scenes)) return { format: FILE_FORMAT, version: 1, name: d.siteTitle || d.name || fileName, store: { consultation_builder_project: d }, legacy: true };
+    throw new Error('This isn\u2019t an allto project file.');
+  }
+
+  // ---------------------------------------------------------------- pictures, kept once each in team projects
+  // In the browser a picture is part of the project, as a data: address, so every product works as it always has.
+  // Saved to team projects (and sent live) each picture big enough to matter is stored once, under the SHA-256 of
+  // its bytes, and the project carries a short reference (allto-asset:<type>:<sha256>) instead: saves and live
+  // changes stay small, and a picture used in ten versions is kept once. Opening swaps the pictures back in.
+  var assets = (function () {
+    var MIN = 2048;
+    var DATA = /data:([a-z]+\/[a-z0-9.+-]+)((?:;[a-z0-9-]+=[^;,"\\]*)*);base64,([A-Za-z0-9+\/]+=*)/g;
+    var REF = /allto-asset:([a-z]+\/[a-z0-9.+-]+):([0-9a-f]{64})/g;
+    var refOf = new Map(), dataOf = new Map(), stored = new Set();
+    function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+    function bytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+    function limit(list, n, fn) {
+      var i = 0, out = [];
+      var next = function () { if (i >= list.length) return Promise.resolve(); var j = i++; return Promise.resolve(fn(list[j])).then(function (r) { out[j] = r; return next(); }); };
+      var runs = []; for (var k = 0; k < Math.min(n, list.length); k++) runs.push(next());
+      return Promise.all(runs).then(function () { return out; });
+    }
+    /** text with its pictures as references, after storing any the team store hasn't got (opts.store false: don't). */
+    function refify(text, opts) {
+      if (!window.crypto || !crypto.subtle) return Promise.resolve(text);
+      var found = [], seen = {}, m;
+      DATA.lastIndex = 0;
+      while ((m = DATA.exec(text))) if (m[0].length >= MIN && !seen[m[0]]) { seen[m[0]] = 1; found.push({ url: m[0], type: m[1], b64: m[3] }); }
+      if (!found.length) return Promise.resolve(text);
+      var fresh = found.filter(function (f) { return !refOf.has(f.url); });
+      return limit(fresh, 4, function (f) {
+        var u = bytes(f.b64);
+        return crypto.subtle.digest('SHA-256', u).then(function (d) { var hsh = hex(d); refOf.set(f.url, 'allto-asset:' + f.type + ':' + hsh); dataOf.set(hsh, f.url); });
+      }).then(function () {
+        if (opts && opts.store === false) return;
+        var need = found.map(function (f) { var r = refOf.get(f.url); return { f: f, hash: r.slice(r.lastIndexOf(':') + 1) }; }).filter(function (x) { return !stored.has(x.hash); });
+        if (!need.length) return;
+        return api('projects/assets/missing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes: need.map(function (x) { return x.hash; }) }) }).then(function (j) {
+          var missing = {}; (j.missing || []).forEach(function (x) { missing[x] = 1; });
+          need.forEach(function (x) { if (!missing[x.hash]) stored.add(x.hash); });
+          return limit(need.filter(function (x) { return missing[x.hash]; }), 3, function (x) {
+            return fetch(ROOT + 'projects/assets/' + x.hash, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': x.f.type }, body: new Blob([bytes(x.f.b64)], { type: x.f.type }) })
+              .then(function (r) { if (!r.ok) throw new Error('A picture couldn’t be stored (' + r.status + ')'); stored.add(x.hash); });
+          });
+        });
+      }).then(function () {
+        DATA.lastIndex = 0;
+        return text.replace(DATA, function (u) { return (u.length >= MIN && refOf.get(u)) || u; });
+      });
+    }
+    /** text with its references swapped back for the pictures. One that can't be fetched stays a reference. */
+    function resolve(text) {
+      var want = [], seen = {}, m;
+      REF.lastIndex = 0;
+      while ((m = REF.exec(text))) if (!seen[m[2]]) { seen[m[2]] = 1; if (!dataOf.has(m[2])) want.push({ type: m[1], hash: m[2] }); }
+      if (!Object.keys(seen).length) return Promise.resolve(text);
+      return limit(want, 4, function (x) {
+        return fetch(ROOT + 'projects/assets/' + x.hash, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(function (buf) {
+          return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(null); }; fr.readAsDataURL(new Blob([buf], { type: x.type })); });
+        }).then(function (url) { if (url) { dataOf.set(x.hash, url); refOf.set(url, 'allto-asset:' + x.type + ':' + x.hash); stored.add(x.hash); } }, function () { /* leave it as a reference */ });
+      }).then(function () {
+        REF.lastIndex = 0;
+        return text.replace(REF, function (r, type, hsh) { return dataOf.get(hsh) || r; });
+      });
+    }
+    /** A big piece of text (a large live change), stored like a picture: its reference. */
+    function storeText(text) {
+      var u = new TextEncoder().encode(text);
+      return crypto.subtle.digest('SHA-256', u).then(function (d) {
+        var hsh = hex(d);
+        return fetch(ROOT + 'projects/assets/' + hsh, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: u })
+          .then(function (r) { if (!r.ok) throw new Error('A large change couldn’t be stored (' + r.status + ')'); return 'allto-asset:application/json:' + hsh; });
+      });
+    }
+    function fetchText(ref) {
+      var hsh = String(ref).slice(String(ref).lastIndexOf(':') + 1);
+      return fetch(ROOT + 'projects/assets/' + hsh, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('A large change couldn’t be read (' + r.status + ')'); return r.text(); });
+    }
+    return { refify: refify, resolve: resolve, storeText: storeText, fetchText: fetchText };
+  })();
+
+  // ---------------------------------------------------------------- live: working on a team project together
+  // A product that keeps a part of the project in memory (the Consultation and Present editor) joins the project's
+  // live room (src/room.js in the Worker) while it's open: everyone there sees who else is, what they have
+  // selected and where their pointer is, and each person's changes reach the others in a moment
+  // (shared/allto-sync.js turns them into small operations and back). Nothing here needs the room: if it can't be
+  // reached the product works as before, and anything changed while offline is sent when it's back.
+  var live = (function () {
+    var S = null, ws = null, doc = null, o = null, id = null, me = null, leader = null, peers = {}, state = 'off';
+    var gen = 0, ready = false, tries = 0, timer = null, ping = null, flushT = null, flushMax = null, saveT = null, presT = null, curT = null, lastCur = null;
+    var outQ = Promise.resolve(), inQ = Promise.resolve();
+    var BIG = 150 * 1024;
+    function tell(fn) { if (o && typeof o[fn] === 'function') { var a = [].slice.call(arguments, 1); try { o[fn].apply(null, a); } catch (e) { console.warn('allto live:', e); } } }
+    function setState(s2) { if (s2 !== state) { state = s2; tell('onStatus', s2); } }
+    function keep() {
+      clearTimeout(saveT);
+      saveT = setTimeout(function () {
+        if (!doc || !id) return;
+        try { localStorage.setItem(LIVE_KEY, JSON.stringify({ id: id, sid: doc.sid, n: doc.n, seq: doc.seq, pending: doc.pending })); } catch (e) { /* storage full */ }
+      }, 400);
+    }
+    function send(batch) {
+      var g = gen, r = ready;
+      outQ = outQ.then(function () {
+        if (!r || g !== gen || !ws || ws.readyState !== 1) return; // it stays waiting: sent again on reconnect
+        var t = JSON.stringify(batch.ops);
+        return (t.indexOf('data:') >= 0 ? assets.refify(t) : Promise.resolve(t)).then(function (t2) {
+          return t2.length > BIG ? assets.storeText(t2).then(function (ref) { return JSON.stringify([{ p: [], big: ref }]); }) : t2;
+        }).then(function (ops) { if (g === gen && ws && ws.readyState === 1) ws.send('{"t":"ops","b":' + batch.b + ',"ops":' + ops + '}'); });
+      }).catch(function (e) { console.warn('allto live: a change waits to be sent:', e && e.message); });
+    }
+    function receive(msg) {
+      inQ = inQ.then(function () {
+        if (!doc) return;
+        var get = Promise.resolve(msg.ops);
+        if (msg.ops && msg.ops.length === 1 && msg.ops[0].big) get = assets.fetchText(msg.ops[0].big).then(JSON.parse);
+        return get.then(function (ops) {
+          if (!ops) return ops;
+          var t = JSON.stringify(ops);
+          return t.indexOf('allto-asset:') >= 0 ? assets.resolve(t).then(JSON.parse) : ops;
+        }).then(function (ops) {
+          if (ops) msg.ops = ops;
+          doc.state = o.state();
+          if (msg.t === 'ops' && msg.sid !== doc.sid) tell('beforeRemote', msg);
+          var changed = doc.receive(msg);
+          keep();
+          if (changed) tell('onRemote', msg);
+        });
+      }).catch(function (e) { console.warn('allto live: a change couldn’t be applied:', e && e.message); });
+    }
+    function presence() { var p = {}; try { p = (o.presence && o.presence()) || {}; } catch (e) { /* ignore */ } return p; }
+    function connect() {
+      if (!o || !id) return;
+      clearTimeout(timer);
+      gen++; ready = false;
+      var g = gen, url = new URL(ROOT + 'projects/' + id + '/live', location.href);
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      setState(tries ? 'reconnecting' : 'connecting');
+      try { ws = new WebSocket(url.href); } catch (e) { return retry(); }
+      ws.onopen = function () { if (g !== gen) return; tries = 0; ws.send(JSON.stringify({ t: 'hello', sid: doc.sid, since: doc.seq, p: presence() })); };
+      ws.onmessage = function (ev) {
+        if (g !== gen) return;
+        if (ev.data === 'pong') return;
+        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.t === 'welcome') {
+          me = m.cid; leader = m.leader; peers = {};
+          (m.peers || []).forEach(function (pr) { peers[pr.cid] = pr; });
+          ready = true; setState('live');
+          doc.resend(); // what the room hasn't confirmed, in order, before anything new
+          doc.state = o.state(); doc.flush();
+          tell('onPeers', list());
+          return;
+        }
+        if (m.t === 'ops' || m.t === 'ack') return receive(m);
+        if (m.t === 'join') { peers[m.peer.cid] = m.peer; leader = m.leader; return tell('onPeers', list()); }
+        if (m.t === 'leave') { delete peers[m.cid]; leader = m.leader; tell('onCursor', m.cid, null); return tell('onPeers', list()); }
+        if (m.t === 'pres') { if (peers[m.cid]) peers[m.cid].p = m.p || {}; return tell('onPeers', list()); }
+        if (m.t === 'cur') return tell('onCursor', m.cid, m.c, peers[m.cid]);
+        if (m.t === 'saved') return tell('onSaved', m);
+        if (m.t === 'reload') return behind();
+        if (m.t === 'err') console.warn('allto live:', m.error);
+      };
+      ws.onclose = function () {
+        if (g !== gen) return;
+        ready = false; peers = {}; leader = null;
+        tell('onPeers', list());
+        retry();
+      };
+    }
+    function retry() {
+      clearTimeout(timer);
+      if (!o) return;
+      tries++;
+      setState('offline');
+      timer = setTimeout(connect, Math.min(30e3, [1e3, 2e3, 5e3, 10e3, 20e3][tries - 1] || 30e3));
+    }
+    /** The room moved on further than it remembers: load the saved project again. */
+    function behind() {
+      var n = doc ? doc.pending.length : 0;
+      dialog({
+        title: 'This project has moved on', text: 'It changed a lot while this page was away, more than the live room keeps. Load the latest version to carry on' + (n ? ': changes made here that weren’t sent yet would be lost, so save a copy first if you need them.' : '.'),
+        buttons: [{ id: 'load', label: 'Load the latest', primary: true }].concat(n ? [{ id: 'copy', label: 'Save mine as a copy first' }] : []),
+      }).then(function (a) {
+        var go = function () { cloudOpen(id, { skipAsk: true }); };
+        if (a.id === 'copy') cloudSave({ asNew: true, name: ((cloudLink() || {}).name || 'Project') + ' (copy)' }).then(go); else go();
+      });
+    }
+    function list() {
+      return Object.keys(peers).map(function (k) { var pr = peers[k]; return { cid: pr.cid, email: pr.email, name: nameOf(pr.email), role: pr.role, p: pr.p || {}, saver: pr.cid === leader, colour: colourOf(pr.email + pr.cid) }; });
+    }
+    function colourOf(s2) {
+      var hsh = 0; for (var i = 0; i < s2.length; i++) hsh = (hsh * 31 + s2.charCodeAt(i)) | 0;
+      return ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#65a30d'][Math.abs(hsh) % 8];
+    }
+    function flushSoon() {
+      clearTimeout(flushT);
+      flushT = setTimeout(flushNow, 120);
+      if (!flushMax) flushMax = setTimeout(flushNow, 500);
+    }
+    function flushNow() {
+      clearTimeout(flushT); clearTimeout(flushMax); flushT = flushMax = null;
+      if (!doc || !o) return;
+      doc.state = o.state();
+      if (doc.flush()) keep();
+    }
+    return {
+      /**
+       * opts: { key (the store key this page keeps in memory), state() (that part, the object itself), presence(),
+       * beforeRemote(msg), onRemote(msg), onPeers(list), onCursor(cid, c, peer), onSaved(info), onStatus(state) }.
+       */
+      start: function (opts) {
+        S = window.AlltoSync;
+        var l = cloudLink();
+        if (!S || !l || !l.id || typeof WebSocket === 'undefined' || o) return Promise.resolve(false);
+        o = opts; id = l.id;
+        // Ask first whether this allto has live rooms (an older Worker, or a project that isn't in the list, hasn't).
+        return fetch(ROOT + 'projects/' + id + '/live', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+          if (r.status !== 426) { o = null; setState('off'); return false; }
+          var kept = null;
+          try { kept = JSON.parse(localStorage.getItem(LIVE_KEY) || 'null'); } catch (e) { /* ignore */ }
+          if (kept && kept.id !== id) kept = null;
+          var st = o.state();
+          var sid = kept && kept.sid || ('p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
+          doc = new S.Doc({ state: st, sid: sid, seq: kept ? kept.seq : (l.seq || 0), n: kept ? kept.n : 0, send: send });
+          // Changes this page made that the room hadn't confirmed when it was last open: in place, and sent again.
+          if (kept && Array.isArray(kept.pending) && kept.pending.length) {
+            kept.pending.forEach(function (b) { b.ops.forEach(function (op) { S.apply(st, op); S.apply(doc.shadow, op); }); });
+            doc.pending = kept.pending;
+          }
+          connect();
+          clearInterval(ping);
+          ping = setInterval(function () { if (ws && ws.readyState === 1) ws.send('ping'); flushNow(); }, 25e3);
+          window.addEventListener('pagehide', function () { flushNow(); clearTimeout(saveT); try { localStorage.setItem(LIVE_KEY, JSON.stringify({ id: id, sid: doc.sid, n: doc.n, seq: doc.seq, pending: doc.pending })); } catch (e) { /* full */ } });
+          return true;
+        }, function () { o = null; return false; });
+      },
+      /** Call after a change here (markDirty): it goes out in a moment. */
+      changed: function () { if (doc) flushSoon(); },
+      /** Send now (before saving, say). */
+      flush: flushNow,
+      /** What this page shows changed (selection, tab, the section being worked on). */
+      presence: function () {
+        if (!ws || !ready) return;
+        clearTimeout(presT);
+        presT = setTimeout(function () { if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'pres', p: presence() })); }, 150);
+      },
+      /** Where the pointer is: { k: what it is over, x, y } (fractions of it), or null. */
+      cursor: function (c) {
+        lastCur = c;
+        if (curT || !ws || !ready) return;
+        curT = setTimeout(function () { curT = null; if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'cur', c: lastCur })); }, 60);
+      },
+      peers: list,
+      state: function () { return state; },
+      me: function () { return me; },
+      /** Whether this page saves the shared part (the one here longest saves it, so it's saved once, not by everyone). */
+      isSaver: function () { return !!me && leader === me; },
+      /** The store key the room keeps in step, while it does. */
+      key: function () { return doc && o ? o.key : null; },
+      /** That key, when this page needn't save it: all sent, the room confirmed it, someone else here saves it. */
+      covered: function () {
+        if (!doc || !o || !ready || leader === me || !leader) return null;
+        flushNow();
+        return doc.pending.length ? null : o.key;
+      },
+      /** The last of the room's changes a save from this page includes (for X-Allto-Seq), or null. */
+      seqFor: function (pid) { return doc && pid === id ? doc.seq : null; },
+      /** For tests and checks. */
+      _doc: function () { return doc; },
+    };
+  })();
+
   function api(path, init) {
     init = init || {};
     init.credentials = 'same-origin';
@@ -614,7 +915,7 @@
     }, function () { throw new Error('allto couldn’t be reached. Check your connection and try again.'); });
   }
 
-  /** Save the project to the team list. opts: { asNew, name, force }. Resolves to the saved project or null if cancelled. */
+  /** Save the project to the team list. opts: { asNew, name, force, quiet }. Resolves to the saved project or null if cancelled. */
   function cloudSave(opts) {
     return Promise.all([storeReady(), Allto.cloud.status()]).then(function (r) {
       var st = r[1];
@@ -628,43 +929,160 @@
       }).then(function (a) { return a.id === 'ok' ? a.value : null; });
       return named.then(function (name) {
         if (!name) return null;
-        var id = l ? l.id : newId(name), p = data.store['allto:project'] || {};
-        var hash = hashOf(data.store);
-        return gzip(JSON.stringify(data)).then(function (blob) {
-          if (!/x-allto|gzip/.test(blob.type)) throw new Error('This browser can’t compress the project. Use a current version of Chrome or Edge.');
-          var h = { 'Content-Type': 'application/gzip', 'X-Allto-Name': enc(name), 'X-Allto-Place': enc(p.place), 'X-Allto-RedLine': enc(smallRing(p.redLine)), 'X-Allto-Products': enc(productsIn(data.store)) };
-          if (l) h['If-Match'] = opts.force ? '*' : l.etag; else h['If-None-Match'] = '*';
-          if (opts.quiet) h['X-Allto-Autosave'] = '1';
-          return api('projects/' + id, { method: 'PUT', headers: h, body: blob }).then(function (j) {
-            setCloudLink({ id: id, etag: j.project.etag, name: name, hash: hash });
-            cloudP = null; autoLast = Date.now();
-            if (!opts.quiet) { autoPaused = ''; Allto.notify((l ? 'Saved “' : 'Added “') + name + '” to team projects'); }
-            return j.project;
-          }, function (e) {
-            if (e.status === 409 && l && e.body && e.body.current) {
-              var c = e.body.current;
-              if (opts.quiet) { var ce = new Error('Someone else saved this project'); ce.conflict = c; throw ce; }
-              return dialog({
-                title: 'Someone else saved this project',
-                text: escapeHtml(nameOf(c.updatedBy)) + ' saved “' + escapeHtml(c.name) + '” ' + escapeHtml(ago(c.updatedAt)) + ', after you opened it. Saving now would replace their changes.',
-                buttons: [{ id: 'copy', label: 'Save mine as a copy', primary: true }, { id: 'theirs', label: 'Open theirs (lose mine)' }, { id: 'over', label: 'Replace theirs with mine' }, { id: 'cancel', label: 'Cancel' }],
-              }).then(function (a) {
-                if (a.id === 'copy') return cloudSave({ asNew: true, name: name + ' (copy)' });
-                if (a.id === 'over') return cloudSave({ force: true });
-                if (a.id === 'theirs') return cloudOpen(id, { skipAsk: true });
-                return null;
-              });
-            }
-            if (e.status === 404 && l) {
-              if (opts.quiet) throw e;
-              setCloudLink(null);
-              throw new Error('“' + name + '” isn’t in team projects any more (it may have been deleted). Save it again to add it back.');
-            }
-            throw e;
-          });
-        });
+        var id = l ? l.id : newId(name);
+        return assets.refify(JSON.stringify(data)).then(function (text) { return putProject(id, name, l, data, text, opts); });
       });
     }).catch(function (e) { if (opts.quiet) throw e; alert('Couldn’t save to team projects. ' + (e && e.message || e)); return null; });
+  }
+
+  /** Send one save. data: the project here (pictures in); text: what goes to the list (pictures as references). */
+  function putProject(id, name, l, data, text, opts, etag) {
+    var p = data.store['allto:project'] || {};
+    return gzip(text).then(function (blob) {
+      if (!/x-allto|gzip/.test(blob.type)) throw new Error('This browser can’t compress the project. Use a current version of Chrome or Edge.');
+      var h = { 'Content-Type': 'application/gzip', 'X-Allto-Name': enc(name), 'X-Allto-Place': enc(p.place), 'X-Allto-RedLine': enc(smallRing(p.redLine)), 'X-Allto-Products': enc(productsIn(data.store)) };
+      if (l) h['If-Match'] = opts.force ? '*' : (etag || l.etag); else h['If-None-Match'] = '*';
+      if (opts.quiet) h['X-Allto-Autosave'] = '1';
+      var seq = live.seqFor(id);
+      if (seq != null) h['X-Allto-Seq'] = String(seq);
+      return api('projects/' + id, { method: 'PUT', headers: h, body: blob }).then(function (j) {
+        setCloudLink({ id: id, etag: j.project.etag, name: name, hash: hashOf(data.store), hashes: hashesOf(data.store), seq: j.project.seq || 0 });
+        try { writeBase(id, JSON.parse(text).store); } catch (e) { /* no combining next time */ }
+        cloudP = null; autoLast = Date.now();
+        if (!opts.quiet) {
+          autoPaused = '';
+          Allto.notify(opts.combined ? 'Saved “' + name + '”, with ' + opts.combined + '’s changes combined in' : (l ? 'Saved “' : 'Added “') + name + '” to team projects');
+        } else if (opts.combined) Allto.notify('Autosaved, with ' + opts.combined + '’s changes combined in');
+        return j.project;
+      }, function (e) {
+        if (e.status === 409 && l && e.body && e.body.current) return combine(id, name, l, data, text, opts, e.body.current);
+        if (e.status === 404 && l) {
+          if (opts.quiet) throw e;
+          setCloudLink(null);
+          throw new Error('“' + name + '” isn’t in team projects any more (it may have been deleted). Save it again to add it back.');
+        }
+        throw e;
+      });
+    });
+  }
+
+  /** The old choice, for when the two saves can't be combined: a copy, theirs, or mine over theirs. */
+  function askClash(id, name, c) {
+    return dialog({
+      title: 'Someone else saved this project',
+      text: escapeHtml(nameOf(c.updatedBy)) + ' saved “' + escapeHtml(c.name) + '” ' + escapeHtml(ago(c.updatedAt)) + ', after you opened it. Saving now would replace their changes.',
+      buttons: [{ id: 'copy', label: 'Save mine as a copy', primary: true }, { id: 'theirs', label: 'Open theirs (lose mine)' }, { id: 'over', label: 'Replace theirs with mine' }, { id: 'cancel', label: 'Cancel' }],
+    }).then(function (a) {
+      if (a.id === 'copy') return cloudSave({ asNew: true, name: name + ' (copy)' });
+      if (a.id === 'over') return cloudSave({ force: true });
+      if (a.id === 'theirs') return cloudOpen(id, { skipAsk: true });
+      return null;
+    });
+  }
+
+  var owners = [];
+  function ownerOf(k) { for (var i = 0; i < owners.length; i++) { var o = owners[i]; if (o.key instanceof RegExp ? o.key.test(k) : o.key === k) return o; } return null; }
+  function changedKeys(a, b) { var ks = {}, S = window.AlltoSync; Object.keys(a).concat(Object.keys(b)).forEach(function (k) { ks[k] = 1; }); return Object.keys(ks).filter(function (k) { return !S.equal(a[k], b[k]); }); }
+
+  var LIST_NAMES = { blocks: 'section', scenes: 'scene', markers: 'marker', zones: 'zone', lines: 'line', pages: 'page', posts: 'post', props: 'model', overlays: 'drawing', sites: 'site', items: 'item', options: 'option' };
+  /** Words for a place in the project, for "you both changed …". */
+  function describe(path, store) {
+    var k = path[0], what = k === 'consultation_builder_project' ? 'Consultation' : k.indexOf('present:project') === 0 ? 'Present' : /^ultrahand:/.test(k) ? 'Place' : 'the project';
+    var cur = store[k], parts = [], field = '';
+    for (var i = 1; i < path.length; i++) {
+      var sg = path[i];
+      if (sg && typeof sg === 'object') {
+        var item = Array.isArray(cur) ? cur.filter(function (x) { return x && x.id === sg.i; })[0] : null, list = path[i - 1];
+        var label = item && String(item.heading || item.title || item.label || item.name || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        parts.push('the ' + (label ? '“' + label + '” ' : '') + (LIST_NAMES[list] || 'item'));
+        cur = item; field = '';
+      } else { cur = cur && typeof cur === 'object' ? cur[sg] : undefined; field = String(sg); }
+    }
+    var f = field && !LIST_NAMES[field] ? field.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() : '';
+    return what + ': ' + (parts.length ? parts[parts.length - 1] + (f ? ' (' + f + ')' : '') : f || 'settings');
+  }
+
+  /**
+   * Someone else saved since this browser last did. Combine the two against the version both started from:
+   * what only one of you changed is kept from each, quietly. Where you both changed the same thing, an autosave
+   * stops and says so; Save asks which to keep there. Falls back to the old choice without a starting version.
+   */
+  function combine(id, name, l, data, mineText, opts, c) {
+    var S = window.AlltoSync, base = readBase(id), tries = (opts.tries || 0) + 1;
+    var clash = function () {
+      if (opts.quiet) { var ce = new Error('Someone else saved this project'); ce.conflict = c; throw ce; }
+      return askClash(id, name, c);
+    };
+    if (!S || !base || tries > 3) return clash();
+    var etag2 = null;
+    return fetch(ROOT + 'projects/' + id, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('allto answered ' + r.status);
+      etag2 = r.headers.get('ETag');
+      return r.blob();
+    }).then(readText).then(function (t) { return assets.refify(t); }).then(function (t) { return t; }, function () { return null; }).then(function (theirsText) {
+      if (theirsText == null) return clash(); // couldn't fetch theirs to combine with: the old choice
+      var theirs = JSON.parse(theirsText).store, mine = JSON.parse(mineText).store, lk = live.key();
+      // The part the live room keeps in step converges by itself: there, this page's copy stands.
+      var run = function (side) {
+        var res = S.merge(base, mine, theirs, function (path) { return path[0] === lk ? 'mine' : side; });
+        res.real = res.conflicts.filter(function (x) { return x.path[0] !== lk; });
+        return res;
+      };
+      var res = run('mine'), who = nameOf(c.updatedBy);
+      // A part a product here holds in memory and can't update in place: combining would be undone by it.
+      if (changedKeys(mine, res.value).some(function (k) { var o = ownerOf(k); return o && !o.apply; })) return clash();
+      var choose;
+      if (!res.real.length) choose = Promise.resolve('mine');
+      else if (opts.quiet) { var ce = new Error('Someone else saved this project'); ce.conflict = c; ce.both = res.real.length; throw ce; }
+      else {
+        var seen = {}, list = [];
+        res.real.forEach(function (x) { var d = describe(x.path, mine); if (!seen[d]) { seen[d] = 1; list.push(d); } });
+        choose = dialog({
+          title: escapeHtml(who) + ' saved this project too',
+          text: 'Their changes and yours can be combined. You both changed ' + (list.length === 1 ? 'one thing' : list.length + ' things') + ':<ul style="margin:8px 0 0;padding-left:18px">'
+            + list.slice(0, 6).map(function (d) { return '<li>' + escapeHtml(d) + '</li>'; }).join('') + (list.length > 6 ? '<li>and ' + (list.length - 6) + ' more</li>' : '') + '</ul>',
+          buttons: [{ id: 'mine', label: 'Combine, keeping mine there', primary: true }, { id: 'theirs', label: 'Combine, keeping theirs there' }, { id: 'copy', label: 'Save mine as a copy' }, { id: 'cancel', label: 'Cancel' }],
+        }).then(function (a) { return a.id; });
+      }
+      return choose.then(function (side) {
+        if (side === 'copy') return cloudSave({ asNew: true, name: name + ' (copy)' });
+        if (side !== 'mine' && side !== 'theirs') return null;
+        if (side === 'theirs') res = run('theirs');
+        var merged = res.value;
+        var outText = JSON.stringify({ format: FILE_FORMAT, version: 1, savedAt: new Date().toISOString(), name: data.name, store: merged });
+        return applyHere(data.store, mine, merged).then(function (local) {
+          return putProject(id, name, l, { store: local }, outText, Object.assign({}, opts, { combined: who, tries: tries }), etag2);
+        });
+      });
+    });
+  }
+
+  /**
+   * Put a combined project in place on this page: each part that changed, pictures swapped back in. A part a
+   * product here holds in memory gets just the changes (so typing since the save started isn't undone); the rest
+   * is written to the browser's storage. Resolves to the project as saved, pictures in (for the change check).
+   */
+  function applyHere(localStore, mine, merged) {
+    var S = window.AlltoSync, out = S.clone(localStore);
+    return changedKeys(mine, merged).reduce(function (chain, k) {
+      return chain.then(function () {
+        var o = ownerOf(k);
+        if (o && o.apply) {
+          var ops = S.diff(mine[k], merged[k]);
+          return assets.resolve(JSON.stringify(ops)).then(function (t) {
+            var local = JSON.parse(t);
+            if (out[k] === undefined || !local.length) { if (merged[k] === undefined) delete out[k]; return; }
+            local.forEach(function (op) { if (!op.p.length) out[k] = S.clone(op.v); else S.apply(out[k], op); });
+            o.apply(k, local);
+          });
+        }
+        if (merged[k] === undefined) { delete out[k]; try { localStorage.removeItem(k); } catch (e) { /* ignore */ } return; }
+        return assets.resolve(JSON.stringify(merged[k])).then(function (t) {
+          out[k] = JSON.parse(t);
+          try { localStorage.setItem(k, typeof out[k] === 'string' ? out[k] : t); } catch (e) { /* storage full */ }
+        });
+      });
+    }, Promise.resolve()).then(function () { return out; });
   }
 
   // ---------------------------------------------------------------- autosave to team projects
@@ -686,7 +1104,7 @@
       autoBusy = false; autoLast = Date.now();
       if (e && e.conflict) {
         autoPaused = 'conflict'; autoTell('paused', e.conflict);
-        Allto.notify('Autosave stopped: ' + nameOf(e.conflict.updatedBy) + ' saved this project too. Press Save to choose what to keep.');
+        Allto.notify('Autosave stopped: ' + nameOf(e.conflict.updatedBy) + ' saved this project too' + (e.both ? ', and you both changed the same thing' : '') + '. Press Save to choose what to keep.');
       } else if (e && (e.status === 403 || e.status === 404)) { autoPaused = 'refused'; autoTell('paused', e); }
       else autoTell('error', e); // offline, say: the next round tries again
     });
@@ -709,18 +1127,24 @@
     return before.then(function (go) {
       if (go !== 'go') return null;
       var url = ROOT + 'projects/' + id + (opts.version ? '/versions/' + opts.version : '');
-      var etag = null, meta = null;
+      var etag = null, meta = null, refText = '';
       var current = opts.version ? api('projects').then(function (j) { var p = j.projects.filter(function (x) { return x.id === id; })[0]; etag = p ? p.etag : null; meta = p; }) : Promise.resolve();
       return current.then(function () { return fetch(url, { credentials: 'same-origin', cache: 'no-store' }); }).then(function (r) {
         if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || ('allto answered ' + r.status)); });
         if (!opts.version) { etag = r.headers.get('ETag'); try { meta = JSON.parse(decodeURIComponent(r.headers.get('X-Allto-Meta') || '')); } catch (e) { meta = null; } }
         return r.blob();
-      }).then(function (blob) { return Allto.readFile(blob); }).then(function (d) {
+      }).then(readText).then(function (t) {
+        // As saved (pictures as references): the version a later save that crosses with someone's is combined against.
+        refText = t;
+        return assets.resolve(t);
+      }).then(function (t) { return parseProject(t, id); }).then(function (d) {
         var name = (meta && meta.name) || d.name;
         return storeReady().then(function () {
           // The link is stored before the reload; its hash is worked out on the far side of it (see below).
-          setCloudLink({ id: id, etag: etag, name: name, hash: null, fresh: !opts.version });
-          return openData(d, opts.version ? name + ' (an earlier version: save to restore it)' : name);
+          setCloudLink({ id: id, etag: etag, name: name, hash: null, fresh: !opts.version, seq: (!opts.version && meta && meta.seq) || 0 });
+          try { localStorage.removeItem(LIVE_KEY); } catch (e) { /* ignore */ }
+          var base = opts.version ? Promise.resolve(null) : assets.refify(refText, { store: false }).then(function (t) { return JSON.parse(t).store; }, function () { return null; });
+          return base.then(function (b) { writeBase(id, b); return openData(d, opts.version ? name + ' (an earlier version: save to restore it)' : name); });
         });
       });
     }).catch(function (e) { alert('Couldn’t open the project. ' + (e && e.message || e)); return null; });
@@ -764,6 +1188,8 @@
 
   /** The small dialog and menu, for pages that want the same look. */
   Allto.ui = { dialog: dialog, menu: menu };
+  /** Live: working on a team project together (see live above). */
+  Allto.live = live;
   /** Autosave to team projects. start() once a product is ready; onState(fn(state, info)): saving, saved, paused, error, off. */
   Allto.cloud.autosave = {
     start: function () {
@@ -782,7 +1208,7 @@
   (function () {
     var l = cloudLink();
     if (!l || !l.fresh) return;
-    storeReady().then(function () { setTimeout(function () { var c = cloudLink(); if (c && c.fresh && c.id === l.id) { c.hash = hashOf(Allto.fileData().store); delete c.fresh; setCloudLink(c); } }, 4000); });
+    storeReady().then(function () { setTimeout(function () { var c = cloudLink(); if (c && c.fresh && c.id === l.id) { var st = Allto.fileData().store; c.hash = hashOf(st); c.hashes = hashesOf(st); delete c.fresh; setCloudLink(c); } }, 4000); });
   })();
   try {
     var opened = sessionStorage.getItem('allto:opened');

@@ -33,6 +33,20 @@
  *   GET    /projects/team                  { members, admins } (admin)
  *   PUT    /projects/team                  { members } (admin)
  *   POST   /projects/team/claim            become the first admin, while there is none
+ *   POST   /projects/assets/missing        { hashes } -> { missing }: which pictures the store hasn't got yet
+ *   PUT    /projects/assets/<sha256>       store a picture (its bytes; the name is their SHA-256, checked)
+ *   GET    /projects/assets/<sha256>       a stored picture
+ *   GET    /projects/<id>/live             the project's live room (WebSocket; src/room.js)
+ *
+ * Pictures (stage 2 of working together). A project's pictures are kept once each, by the SHA-256 of their bytes,
+ * at a/<sha256>, and the saved project holds a short reference to each (allto-asset:<type>:<sha256>) instead of
+ * the picture itself, so saves and live changes stay small. The browser swaps pictures for references when it
+ * saves and back when it opens (public/shared/allto.js). Pictures are never deleted: earlier versions use them.
+ *
+ * Live (stages 1 and 3). With the ROOMS Durable Object bound, everyone with a project open joins its room, which
+ * shows who is here and passes everyone's changes on (src/room.js). A save says which of the room's changes
+ * the file includes (X-Allto-Seq, kept as seq) and the room is told, so people joining later load the file and
+ * then only the changes after it.
  */
 
 import { publishRoutes } from './publish.js';
@@ -44,6 +58,10 @@ const MAX_BYTES = 95 * 1024 * 1024;
 const ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
 const VER = /^[0-9TZ:.a-z-]{10,48}$/; // the time, then (newer ones) a few random letters
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
+const HASH = /^[0-9a-f]{64}$/;
+const MAX_ASSET = 60 * 1024 * 1024;
+const MIME = /^[a-z]+\/[a-z0-9.+-]{1,80}$/;
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** An R2 body to write elsewhere: a stream of known length, which R2 needs to store a stream. */
 const sized = (o) => (typeof FixedLengthStream === 'function' ? o.body.pipeThrough(new FixedLengthStream(o.size)) : o.body);
@@ -76,6 +94,7 @@ function summary(o) {
     id: o.key.slice(2, -6), name: m.name || 'Untitled project', place: m.place || '', redLine: m.rl || '',
     updatedAt: m.updatedAt || (o.uploaded && o.uploaded.toISOString()) || '', updatedBy: m.updatedBy || '',
     createdAt: m.createdAt || '', createdBy: m.createdBy || '', products: m.products || '', size: o.size, etag: o.httpEtag,
+    seq: Number(m.seq) || 0,
   };
 }
 
@@ -201,6 +220,53 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
     return json({ storage: true, me: { email, role }, canClaim: !anyAdmin(env, team), projects }, 200, h);
   }
 
+  // ---- pictures, kept once each by the SHA-256 of their bytes
+  if (path === '/projects/assets/missing') {
+    if (method !== 'POST') return json({ error: 'Use POST' }, 405, h);
+    const body = await request.json().catch(() => null);
+    const hashes = body && Array.isArray(body.hashes) ? [...new Set(body.hashes.filter((x) => HASH.test(String(x))))].slice(0, 1000) : null;
+    if (!hashes) return json({ error: 'Send { hashes: [...] }.' }, 400, h);
+    const have = await Promise.all(hashes.map((x) => env.PROJECTS.head(`a/${x}`)));
+    return json({ missing: hashes.filter((x, i) => !have[i]) }, 200, h);
+  }
+  const am = path.match(/^\/projects\/assets\/([^/]+)$/);
+  if (am) {
+    if (!HASH.test(am[1])) return json({ error: 'Not found' }, 404, h);
+    const akey = `a/${am[1]}`;
+    if (method === 'GET') {
+      const o = await env.PROJECTS.get(akey);
+      if (!o) return json({ error: 'That picture isn’t stored.' }, 404, h);
+      return new Response(o.body, { status: 200, headers: { ...h, 'Content-Type': (o.httpMetadata && o.httpMetadata.contentType) || 'application/octet-stream', 'Cache-Control': 'private, max-age=31536000, immutable', ETag: `"${am[1]}"` } });
+    }
+    if (method === 'PUT') {
+      if (Number(request.headers.get('Content-Length') || 0) > MAX_ASSET) return json({ error: 'That picture is too big (over 60 MB).' }, 413, h);
+      const buf = await request.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > MAX_ASSET) return json({ error: buf.byteLength ? 'That picture is too big (over 60 MB).' : 'The picture was empty.' }, buf.byteLength ? 413 : 400, h);
+      // The name must be the bytes' own SHA-256: nobody can put a different picture under a name in use.
+      if (hex(await crypto.subtle.digest('SHA-256', buf)) !== am[1]) return json({ error: 'The picture doesn’t match its name (SHA-256).' }, 400, h);
+      if (!(await env.PROJECTS.head(akey))) {
+        const type = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+        await env.PROJECTS.put(akey, buf, { httpMetadata: { contentType: MIME.test(type) ? type : 'application/octet-stream' }, customMetadata: { by: email, at: new Date().toISOString() } });
+      }
+      return json({ ok: true }, 200, h);
+    }
+    return json({ error: 'Use GET or PUT' }, 405, h);
+  }
+
+  // ---- the live room (WebSocket): only from allto's own pages
+  const lm = path.match(/^\/projects\/([^/]+)\/live$/);
+  if (lm) {
+    if (!ID.test(lm[1])) return json({ error: 'Not found' }, 404, h);
+    // A plain GET asks whether the room is there: 426 (use a WebSocket) yes, 501 no rooms, 404 no such project.
+    if (!env.ROOMS) return json({ error: 'Live editing isn’t switched on: the allto Worker has no ROOMS binding.' }, 501, h);
+    if (!(await env.PROJECTS.head(`p/${lm[1]}.allto`))) return json({ error: 'That project isn’t in the list any more.' }, 404, h);
+    if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json({ error: 'Connect with a WebSocket.' }, 426, h);
+    if (request.headers.get('Origin') !== new URL(request.url).origin) return json({ error: 'Only allto’s own pages can join a project live.' }, 403, h);
+    const hd = new Headers(request.headers);
+    hd.set('X-Allto-Email', email); hd.set('X-Allto-Role', role);
+    return env.ROOMS.get(env.ROOMS.idFromName(lm[1])).fetch('https://room/connect', { headers: hd });
+  }
+
   const m = path.match(/^\/projects\/([^/]+)(\/versions(?:\/([^/]+))?)?$/);
   if (!m || !ID.test(m[1])) return json({ error: 'Not found' }, 404, h);
   const id = m[1], key = `p/${id}.allto`;
@@ -254,6 +320,10 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
       createdAt: old.createdAt || now, createdBy: old.createdBy || email,
     };
     if (auto) meta.auto = '1';
+    // Which of the live room's changes this file includes (see src/room.js). A save from a page that isn't in
+    // the room (Place, an older page) carries the last one forward: it can't have taken the shared part back.
+    const seqIn = String(request.headers.get('X-Allto-Seq') || '');
+    if (/^\d{1,15}$/.test(seqIn)) meta.seq = seqIn; else if (old.seq) meta.seq = old.seq;
     // An autosave over this person's own recent autosave replaces it without keeping a version, so the
     // last VERSIONS aren't all a minute apart: a run of autosaves keeps one version every AUTO_KEEP.
     const sinceKept = Date.parse(now) - Date.parse(old.keptAt || old.updatedAt || 0);
@@ -273,6 +343,12 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
     if (!put) {
       const now2 = await env.PROJECTS.head(key);
       return json({ error: 'Someone else saved this project at the same moment.', current: now2 ? summary(now2) : null }, 409, h);
+    }
+    // Tell the room, so everyone with it open knows, and it can forget changes the file now has.
+    if (env.ROOMS && !create) {
+      try {
+        await env.ROOMS.get(env.ROOMS.idFromName(id)).fetch('https://room/saved', { method: 'POST', body: JSON.stringify({ seq: Number(meta.seq) || 0, etag: put.httpEtag, by: email, at: now, auto }) });
+      } catch (e) { /* the room is optional: the save stands */ }
     }
     return json({ ok: true, project: summary({ key, customMetadata: meta, size: body.byteLength, httpEtag: put.httpEtag, uploaded: new Date(now) }) }, create ? 201 : 200, h);
   }

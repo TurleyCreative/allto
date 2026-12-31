@@ -17,7 +17,8 @@
  *   POST /draft-masterplan           read a masterplan drawing into streets, open space and blocks (Place; src/draft.js)
  *   POST /landstack                  planning, policy, market and more for a red line, from Landstack (Place; src/landstack.js)
  *   GET  /landstack/connect|callback|status, POST /landstack/disconnect   the shared Landstack sign-in (src/landstack-auth.js)
- *   GET|PUT|DELETE /projects…        the team's shared project list, in R2 (src/projects.js)
+ *   GET|PUT|DELETE /projects…        the team's shared project list, in R2 (src/projects.js); its pictures; each
+ *                                    project's live room (WebSocket, the ProjectRoom Durable Object in src/room.js)
  *   POST /unlock                     check the key, set the cookie
  *   GET  /lock                       forget the key on this browser
  *   everything else                  the app (static files); all but Place behind the key
@@ -31,6 +32,9 @@ import { landstackSite } from './landstack.js';
 import { landstackAuthRoutes } from './landstack-auth.js';
 import { projectRoutes } from './projects.js';
 import { runSchedules } from './publish.js';
+
+// The live room for each team project (a Durable Object class, bound as ROOMS in wrangler.toml).
+export { ProjectRoom } from './room.js';
 
 const INSPIRE_WMS = 'https://inspire.landregistry.gov.uk/inspire/ows';
 const KEY_COOKIE = 'allto_key';

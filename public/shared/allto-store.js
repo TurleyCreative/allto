@@ -14,7 +14,7 @@
  */
 (function () {
   'use strict';
-  var BIG = /^(consultation_builder_project$|present:project|ultrahand:last$|ultrahand:site:|ultrahand:mp-export|ultrahand:ref:)/;
+  var BIG = /^(consultation_builder_project$|present:project|ultrahand:last$|ultrahand:site:|ultrahand:mp-export|ultrahand:ref:|allto:cloud-base$|allto:live$)/;
   var ls = null;
   try { ls = window.localStorage; } catch (e) { /* storage blocked */ }
   var cache = new Map(), db = null, pending = 0, flushWaiters = [], readyFns = [], isReady = false, warned = false;

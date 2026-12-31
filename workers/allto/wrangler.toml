@@ -48,6 +48,19 @@ binding = "PROJECTS"
 bucket_name = "allto-projects"
 # r2-projects-end
 
+# Live editing: each team project's room, where everyone with it open sees who else is there and each other's
+# changes (src/room.js). SQLite-backed Durable Objects work on the Workers Free plan. If the deploy can't add
+# them, it deploys without (between the markers) and team projects work as before, without the live room.
+# live-rooms-start
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "ProjectRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ProjectRoom"]
+# live-rooms-end
+
 # Scheduled publishing (Pages tab, Publish later): check for sites due to go live every 10 minutes.
 [triggers]
 crons = ["*/10 * * * *"]

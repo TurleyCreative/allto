@@ -55,6 +55,9 @@ interface AlltoApi {
 const Allto = (window as any).Allto as AlltoApi | undefined;
 const PRODUCT = 'ultrahand';
 Allto?.mountSwitcher(document.getElementById('alltoBar'), { active: PRODUCT });
+// Place keeps its sites in memory and writes them back itself, so a team save that crossed with someone else's
+// can't be combined into them in place: allto asks instead (copy, theirs, or mine over theirs).
+(window as any).Allto?.cloud?.own?.(/^ultrahand:/, null);
 Allto?.mountProjectChip(document.getElementById('alltoChip'));
 let takingIn = false;
 mapboxgl.accessToken = TOKEN;

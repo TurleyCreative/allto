@@ -1188,6 +1188,7 @@ function mk(tag, cls, html) { var e = document.createElement(tag); if(cls) e.cla
 // ═══════════════════════════════════════════════════
 // ── AUTO-SAVE & DIRTY STATE ──────────────────────────
 function markDirty() {
+  if (!_lvApplying && window.Allto && Allto.live) { Allto.live.changed(); liveTouched(); }
   histTouch();
   isDirty = true;
   el('dirty-dot').style.display = 'inline-block';
@@ -2732,6 +2733,7 @@ function clearAutoSave() {
       });
       Allto.cloud.autosave.start();
     }
+    try { liveInit(); } catch (e) { console.warn('Live:', e); }
     // Just pressed New: ask what this project is (the intro can go straight away).
     setTimeout(function() { if (edNewSetup()) hideSplash(); }, 200);
   } catch(err) {
@@ -8860,16 +8862,16 @@ function mtKeys(e) {
 // Every change goes through markDirty(); half a second after the last one the project is snapshotted, so
 // a burst of edits (typing, dragging) undoes as one step. Restoring writes the snapshot back into P in place
 // and redraws everything. Text boxes keep the browser's own undo while you're typing in them.
-var HIST = { list: [], i: -1, t: null, mute: false };
+var HIST = { list: [], rc: [], i: -1, t: null, mute: false };
 function histCommit() {
   clearTimeout(HIST.t); HIST.t = null;
   if (HIST.mute) return;
   var s; try { s = JSON.stringify(P); } catch (e) { return; }
   if (HIST.i >= 0 && HIST.list[HIST.i] === s) return;
-  HIST.list = HIST.list.slice(0, HIST.i + 1);
-  HIST.list.push(s);
+  HIST.list = HIST.list.slice(0, HIST.i + 1); HIST.rc = HIST.rc.slice(0, HIST.i + 1);
+  HIST.list.push(s); HIST.rc.push(LV_N);
   var tot = 0; HIST.list.forEach(function(x) { tot += x.length; });
-  while (HIST.list.length > 2 && (HIST.list.length > 100 || tot > 60e6)) tot -= HIST.list.shift().length;
+  while (HIST.list.length > 2 && (HIST.list.length > 100 || tot > 60e6)) { tot -= HIST.list.shift().length; HIST.rc.shift(); }
   HIST.i = HIST.list.length - 1;
   histButtons();
 }
@@ -8884,12 +8886,14 @@ function histStep(d) {
   var j = HIST.i + d;
   if (j < 0 || j >= HIST.list.length) return;
   HIST.i = j;
-  histRestore(HIST.list[j]);
+  histRestore(HIST.list[j], HIST.rc[j]);
   mtToast(d < 0 ? 'Undone' : 'Redone');
 }
-function histRestore(s) {
+function histRestore(s, rc) {
   HIST.mute = true;
   var o = JSON.parse(s);
+  // Working together: undo takes back your changes, not other people's. Their changes since this step go back on.
+  if (rc != null && window.AlltoSync) LV_LOG.forEach(function(x) { if (x.n > rc) x.ops.forEach(function(op) { AlltoSync.apply(o, op); }); });
   Object.keys(P).forEach(function(k) { delete P[k]; });
   Object.keys(o).forEach(function(k) { P[k] = o[k]; });
   if (AS >= P.scenes.length) AS = Math.max(0, P.scenes.length - 1);
@@ -8908,7 +8912,242 @@ function histRestore(s) {
     else switchMain(mainTab);
   } catch (e) { console.warn('Undo redraw:', e); }
   markDirty();
-  setTimeout(function() { HIST.mute = false; try { HIST.list[HIST.i] = JSON.stringify(P); } catch (e) {} histButtons(); }, 60);
+  setTimeout(function() { HIST.mute = false; try { HIST.list[HIST.i] = JSON.stringify(P); HIST.rc[HIST.i] = LV_N; } catch (e) {} histButtons(); }, 60);
+}
+
+// ═══════════════════════════════════════════════════
+//  WORKING TOGETHER: team projects, live (shared/allto.js, shared/allto-sync.js, the Worker's src/room.js)
+// ═══════════════════════════════════════════════════
+// With a team project open, this page joins the project's live room. Everyone there shows in the top bar; what each
+// person has selected is outlined (in the block list and the preview) with their name, their pointer moves over the
+// preview, and a section someone is working on says so. Everyone's changes reach everyone else within a moment:
+// they're applied here and the editor redraws, holding back while you type in a box or drag, so nothing jumps
+// under you. Undo takes back only your own changes. Without the room (an older Worker, offline) the editor works
+// as before; anything changed while offline goes out when the connection is back.
+var LV_LOG = [], LV_N = 0, _lvApplying = false, _lvEdit = '', _lvEditAt = 0, _lvSel = null, _lvPeers = [], _lvCur = {}, _lvRedrawT = null, _lvPersistT = null, _lvLastPres = '';
+function liveOn() { return !!(window.Allto && Allto.live && Allto.live.state() !== 'off'); }
+/** The section (or scene) this page is working on: claimed for a minute after each change. */
+function liveTouched() {
+  var id = (mainTab === 'landing' || mainTab === 'style') ? LDSEL : (mainTab === 'editor' && P.scenes[AS] ? 'scene:' + P.scenes[AS].id : '');
+  if (id) { _lvEdit = id; _lvEditAt = Date.now(); }
+}
+function livePresence() {
+  var sel = (mainTab === 'landing' || mainTab === 'style') ? LDSEL : (mainTab === 'editor' && P.scenes[AS] ? 'scene:' + P.scenes[AS].id : '');
+  return { tab: mainTab, sel: sel || '', page: (typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '', edit: Date.now() - _lvEditAt < 60e3 ? _lvEdit : '' };
+}
+/** Words for what a person has selected: “the About section”, “scene 3”. */
+function liveWhat(sel) {
+  if (!sel) return '';
+  if (/^scene:/.test(sel)) { var i = P.scenes.map(function(x) { return x.id; }).indexOf(sel.slice(6)); return i >= 0 ? 'scene ' + (i + 1) + (P.scenes[i].title ? ' (' + String(P.scenes[i].title).replace(/<[^>]+>/g, '').slice(0, 30) + ')' : '') : 'a scene'; }
+  if (sel === 'hero') return 'the hero'; if (sel === 'head') return 'the header'; if (sel === 'foot') return 'the footer'; if (sel === 'story') return 'the map story';
+  var b = null; try { b = ldFindBlock(sel); } catch (e) {}
+  if (!b) return 'a section';
+  var t = (LD_TYPES[b.type] || {}).label || 'section', hd = String(b.heading || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 32);
+  return hd ? 'the “' + hd + '” section' : 'a ' + t.toLowerCase() + ' section';
+}
+function liveInitials(name) { var w = String(name || '?').split(/\s+/).filter(Boolean); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase(); }
+
+/** Before others' changes go in: what's selected, by id (scenes, markers and zones are selected by position). */
+function liveHoldSel() {
+  var at = function(list, i) { return list && i != null && i >= 0 && list[i] ? list[i].id : null; };
+  _lvSel = { sc: at(P.scenes, AS), mk: at(P.markers, AM), zn: at(P.zones, AZ), ln: at(P.lines, ALN), lb: at(P.mapLabels, ALB), pr: typeof AP !== 'undefined' ? at(P.props, AP) : null };
+}
+function liveFixSel() {
+  var s = _lvSel; if (!s) return;
+  var find = function(list, id, cur) { if (id == null) return cur; var i = (list || []).map(function(x) { return x.id; }).indexOf(id); return i >= 0 ? i : null; };
+  var sc = find(P.scenes, s.sc, AS); AS = sc == null ? Math.min(AS, Math.max(0, P.scenes.length - 1)) : sc;
+  AM = find(P.markers, s.mk, AM); AZ = find(P.zones, s.zn, AZ);
+  var ln = find(P.lines, s.ln, ALN); ALN = ln == null ? -1 : ln;
+  ALB = find(P.mapLabels, s.lb, ALB);
+  if (typeof AP !== 'undefined') AP = find(P.props, s.pr, AP);
+  if (P.landing && LDSEL && !/^(hero|head|foot|story)$/.test(LDSEL)) { var b = null; try { b = ldFindBlock(LDSEL); } catch (e) {} if (!b) LDSEL = 'hero'; }
+  _lvSel = null;
+}
+/** What you're doing right now that a redraw would interrupt. */
+function liveBusy() {
+  if (window._lvDown) return 'drag';
+  var a = document.activeElement;
+  if (a && (a.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button|range|color|file)$/.test(a.type || '')))) return 'panel';
+  if (a && a.tagName === 'IFRAME') { try { var fa = a.contentDocument.activeElement; if (fa && fa.isContentEditable) return 'preview'; } catch (e) {} }
+  return '';
+}
+function liveRedraw() { clearTimeout(_lvRedrawT); _lvRedrawT = setTimeout(liveRedrawNow, 120); }
+function liveRedrawNow() {
+  var busy = liveBusy();
+  if (busy === 'drag') { _lvRedrawT = setTimeout(liveRedrawNow, 250); return; }
+  liveFixSel();
+  try {
+    if (mainTab === 'landing' || mainTab === 'style') {
+      if (busy !== 'panel') { if (mainTab === 'landing') renderLandingEditor(); else switchMain('style'); }
+      else if (typeof renderLandingList === 'function') renderLandingList();
+      if (busy !== 'preview') ldRefresh();
+    } else if (mainTab === 'editor') {
+      if (busy === 'panel') { renderScenes(); renderMarkers(); renderLabels(); renderZones(); renderLines(); renderProps(); renderBuildings(); renderOverlays(); }
+      else renderAll();
+      if (pMap && pReady) { refreshMK(); refreshZN(); refreshLines(); refreshRL(); refreshOV(); refreshLB(); window._pNoFly = true; updatePreview(); window._pNoFly = false; }
+    } else if (busy !== 'panel') switchMain(mainTab);
+  } catch (e) { console.warn('Live redraw:', e); }
+  // Held back: draw the rest once you've finished with the box.
+  if (busy) { var a = document.activeElement; var once = function() { a.removeEventListener('blur', once); setTimeout(liveRedraw, 50); }; if (a) a.addEventListener('blur', once); }
+  liveDrawPeers();
+}
+function livePersist() {
+  clearTimeout(_lvPersistT);
+  _lvPersistT = setTimeout(function() { try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch (e) {} }, 800);
+}
+
+// ── who's here: the top bar, the block list, the preview
+function liveCSS() {
+  return '#lv-layer{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;font:600 11px/1.2 Inter,system-ui,sans-serif}'
+    + '#lv-layer .lv-box{position:absolute;border:2px solid var(--c);border-radius:4px;box-sizing:border-box}'
+    + '#lv-layer .lv-tag{position:absolute;left:-2px;top:-20px;background:var(--c);color:#fff;padding:3px 7px;border-radius:5px 5px 5px 0;white-space:nowrap}'
+    + '#lv-layer .lv-cur{position:absolute;transition:left .08s linear,top .08s linear}#lv-layer .lv-cur svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}'
+    + '#lv-layer .lv-cur span{position:absolute;left:14px;top:16px;background:var(--c);color:#fff;padding:3px 7px;border-radius:0 5px 5px 5px;white-space:nowrap}';
+}
+function liveFrameEl(d, sel) {
+  if (!sel) return null;
+  if (sel === 'hero') return d.querySelector('.ld-hero');
+  if (sel === 'head') return d.getElementById('ld-head');
+  if (sel === 'foot') return d.querySelector('footer');
+  if (sel === 'story') return d.getElementById('ld-story');
+  return d.getElementById('ld-' + sel);
+}
+function liveDrawPeers() {
+  if (!window.Allto || !Allto.live) return;
+  var peers = _lvPeers, st = Allto.live.state();
+  // The top bar: a face for each person, and how the connection is.
+  var bar = el('lv-people');
+  if (!bar) { var ss = el('save-status'); if (!ss) return; bar = document.createElement('span'); bar.id = 'lv-people'; bar.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-right:10px'; ss.parentNode.insertBefore(bar, ss); }
+  var faces = peers.map(function(pr) {
+    var what = liveWhat(pr.p.edit || pr.p.sel), tab = { landing: 'Pages', style: 'Style', editor: 'Map story', settings: 'Settings', seo: 'SEO' }[pr.p.tab] || '';
+    var tip = pr.name + (pr.role === 'editor' ? ' (editor)' : '') + (what ? ': ' + (pr.p.edit ? 'working on ' : 'looking at ') + what : tab ? ': in ' + tab : '') + (pr.saver ? '. Their page saves the shared project.' : '');
+    return '<button type="button" class="lv-face" data-lv-go="' + h(pr.cid) + '" title="' + h(tip) + '" aria-label="' + h(tip) + '" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:' + pr.colour + ';color:#fff;font:700 10px/22px Inter,system-ui,sans-serif;padding:0;margin-left:-8px;cursor:pointer">' + h(liveInitials(pr.name)) + '</button>';
+  }).join('');
+  var note = st === 'live' ? (peers.length ? '' : '<span title="Live: anyone who opens this project joins you here" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ghost)"><span style="width:7px;height:7px;border-radius:50%;background:#16a34a"></span>Live</span>')
+    : st === 'off' ? '' : '<span style="font-size:11px;color:#b4541d" title="Changes made here are kept and sent as soon as the connection is back.">' + (st === 'offline' || st === 'reconnecting' ? 'Offline: reconnecting…' : 'Connecting…') + '</span>';
+  bar.innerHTML = (faces ? '<span style="display:inline-flex;padding-left:8px">' + faces + '</span>' : '') + note;
+  // The block list: a line in each person's colour beside what they have selected.
+  var css = el('lv-css-list');
+  if (!css) { css = document.createElement('style'); css.id = 'lv-css-list'; document.head.appendChild(css); }
+  css.textContent = peers.filter(function(pr) { return pr.p.sel && !/^scene:/.test(pr.p.sel) && (pr.p.tab === 'landing' || pr.p.tab === 'style'); }).map(function(pr) {
+    var q = '.si[data-ld-sel="' + String(pr.p.sel).replace(/["\\]/g, '') + '"]';
+    return q + '{position:relative;box-shadow:inset 3px 0 0 ' + pr.colour + '}' + q + '::after{content:"' + String(pr.name).replace(/["\\]/g, '') + (pr.p.edit === pr.p.sel ? ' ✎' : '') + '";position:absolute;right:6px;top:-7px;background:' + pr.colour + ';color:#fff;font:600 9.5px/1 Inter,system-ui,sans-serif;padding:2px 5px;border-radius:4px}';
+  }).join('');
+  // The preview: an outline and name on what each person has selected, on the page you're both looking at.
+  (typeof ldFrames === 'function' ? ldFrames() : []).forEach(function(f) {
+    var d; try { d = f.contentDocument; } catch (e) { return; }
+    if (!d || !d.documentElement || !d.body) return;
+    var layer = d.getElementById('lv-layer');
+    if (!layer) {
+      var stl = d.createElement('style'); stl.textContent = liveCSS(); d.head && d.head.appendChild(stl);
+      layer = d.createElement('div'); layer.id = 'lv-layer'; d.documentElement.appendChild(layer);
+    }
+    var w = d.defaultView, sx = w.scrollX || 0, sy = w.scrollY || 0, html = '';
+    peers.forEach(function(pr) {
+      if (!(pr.p.tab === 'landing' || pr.p.tab === 'style') || (pr.p.page || '') !== ((typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '')) return;
+      var e = liveFrameEl(d, pr.p.sel); if (!e) return;
+      var r = e.getBoundingClientRect(); if (!r.width) return;
+      html += '<div class="lv-box" style="--c:' + pr.colour + ';left:' + (r.left + sx) + 'px;top:' + (r.top + sy) + 'px;width:' + r.width + 'px;height:' + r.height + 'px"><span class="lv-tag">' + h(pr.name) + (pr.p.edit === pr.p.sel ? ' is editing' : '') + '</span></div>';
+    });
+    Object.keys(_lvCur).forEach(function(cid) {
+      var c = _lvCur[cid], pr = peers.filter(function(x) { return x.cid === cid; })[0];
+      if (!c || !pr || (c.pg || '') !== ((typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '')) return;
+      var e = c.k ? d.getElementById(c.k) : null; if (!e) return;
+      var r = e.getBoundingClientRect();
+      html += '<div class="lv-cur" style="--c:' + pr.colour + ';left:' + (r.left + sx + c.x * r.width) + 'px;top:' + (r.top + sy + c.y * r.height) + 'px"><svg width="16" height="18" viewBox="0 0 16 18"><path d="M1 1l13 7-6 1.6L5 16z" fill="' + pr.colour + '" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg><span>' + h(pr.name) + '</span></div>';
+    });
+    layer.innerHTML = html;
+    // Your own pointer, for everyone else.
+    if (!d._lvBound) {
+      d._lvBound = true;
+      d.addEventListener('mousemove', function(ev) {
+        var t = ev.target && ev.target.closest ? ev.target.closest('section[id^="ld-"],header[id^="ld-"],div[id^="ld-story"]') : null;
+        if (!t) return Allto.live.cursor(null);
+        var r = t.getBoundingClientRect();
+        Allto.live.cursor({ k: t.id, x: +((ev.clientX - r.left) / Math.max(1, r.width)).toFixed(4), y: +((ev.clientY - r.top) / Math.max(1, r.height)).toFixed(4), pg: (typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '' });
+      }, { passive: true });
+      d.addEventListener('mouseleave', function() { Allto.live.cursor(null); });
+    }
+  });
+  liveNote();
+}
+/** In the settings panel: someone else is on this section too. */
+function liveNote() {
+  var rp = el('rpc'); if (!rp) return;
+  var old = el('lv-note');
+  var sel = (mainTab === 'landing' || mainTab === 'style') ? LDSEL : (mainTab === 'editor' && P.scenes[AS] ? 'scene:' + P.scenes[AS].id : '');
+  var here = sel ? _lvPeers.filter(function(pr) { return pr.p.sel === sel || pr.p.edit === sel; }) : [];
+  if (!here.length) { if (old) old.remove(); return; }
+  var editing = here.filter(function(pr) { return pr.p.edit === sel; });
+  var names = (editing.length ? editing : here).map(function(pr) { return pr.name; });
+  var txt = names.slice(0, -1).join(', ') + (names.length > 1 ? ' and ' : '') + names[names.length - 1] + (editing.length ? (names.length > 1 ? ' are' : ' is') + ' working on this too.' : (names.length > 1 ? ' have' : ' has') + ' this open too.');
+  var html = '<span style="width:8px;height:8px;border-radius:50%;flex:none;margin-top:4px;background:' + (editing[0] || here[0]).colour + '"></span><span><b>' + h(txt) + '</b> You’ll see each other’s changes as you make them. If you both change the same words, the last change stands.</span>';
+  if (old && old.parentNode === rp && rp.firstChild === old) { if (old._h !== html) { old.innerHTML = html; old._h = html; } return; }
+  if (old) old.remove();
+  var n = document.createElement('div'); n.id = 'lv-note'; n._h = html;
+  n.style.cssText = 'display:flex;gap:8px;font-size:11.5px;line-height:1.5;color:var(--ink);background:var(--bg2,#f4f3ef);border:1px solid var(--border);border-radius:8px;padding:9px 11px;margin:12px 16px 0';
+  n.innerHTML = html;
+  rp.insertBefore(n, rp.firstChild);
+}
+
+/** Join the project's room, if it's a team project and this allto has rooms. */
+function liveInit() {
+  if (!window.Allto || !Allto.cloud || !window.AlltoSync) return;
+  // A save that crossed with someone's comes back combined: their changes go into the editor in place.
+  Allto.cloud.own(autoSaveKey, function(k, ops) {
+    _lvApplying = true;
+    try {
+      liveHoldSel();
+      ops.forEach(function(op) { if (op.p.length) AlltoSync.apply(P, op); else if (op.v && typeof op.v === 'object') { Object.keys(P).forEach(function(x) { delete P[x]; }); Object.keys(op.v).forEach(function(x) { P[x] = AlltoSync.clone(op.v[x]); }); } });
+      P = migrateProject(P);
+    } finally { _lvApplying = false; }
+    livePersist(); liveRedraw();
+    if (Allto.live) Allto.live.changed();
+  });
+  if (!Allto.live) return;
+  var myEmail = '';
+  Allto.cloud.status().then(function(j) { myEmail = (j && j.me && j.me.email) || ''; });
+  document.addEventListener('pointerdown', function() { window._lvDown = true; }, true);
+  document.addEventListener('pointerup', function() { window._lvDown = false; }, true);
+  document.addEventListener('click', function(ev) {
+    var b = ev.target.closest && ev.target.closest('[data-lv-go]'); if (!b) return;
+    var pr = _lvPeers.filter(function(x) { return x.cid === b.getAttribute('data-lv-go'); })[0]; if (!pr) return;
+    // Go to what they have selected.
+    var sel = pr.p.sel || '';
+    if (/^scene:/.test(sel)) { var i = P.scenes.map(function(x) { return x.id; }).indexOf(sel.slice(6)); if (i >= 0) { if (mainTab !== 'editor') switchMain('editor'); AS = i; renderAll(); } }
+    else if (sel && (pr.p.tab === 'landing' || pr.p.tab === 'style')) {
+      if (typeof LDPAGE !== 'undefined' && (pr.p.page || '') !== (LDPAGE || '') && typeof ldGoPage === 'function') ldGoPage(pr.p.page || '');
+      LDSEL = sel; if (mainTab !== 'landing') switchMain('landing'); else { renderLandingEditor(); ldRefresh(); }
+    } else if (pr.p.tab) switchMain(pr.p.tab);
+  });
+  Allto.live.start({
+    key: autoSaveKey,
+    state: function() { return P; },
+    presence: livePresence,
+    beforeRemote: liveHoldSel,
+    onRemote: function(msg) {
+      LV_LOG.push({ n: ++LV_N, ops: msg.ops });
+      if (LV_LOG.length > 3000) LV_LOG.splice(0, LV_LOG.length - 3000);
+      livePersist(); liveRedraw();
+    },
+    onPeers: function(list) { _lvPeers = list; liveDrawPeers(); },
+    onCursor: function(cid, c) { if (c) _lvCur[cid] = c; else delete _lvCur[cid]; clearTimeout(liveDrawPeers._t); liveDrawPeers._t = setTimeout(liveDrawPeers, 30); },
+    onStatus: function() { liveDrawPeers(); },
+    onSaved: function(m) {
+      // Someone else's page saved the project (the room tells everyone, us too).
+      if (!m || !m.by || m.by === myEmail) return;
+      var st = el('auto-status'), who = String(m.by).split('@')[0].replace(/[._]+/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+      if (st) st.textContent = 'Saved by ' + who + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    },
+  }).then(function(on) {
+    if (!on) return;
+    // What you have selected goes out when it changes; the outlines follow the page as it lays out.
+    setInterval(function() {
+      var p = JSON.stringify(livePresence());
+      if (p !== _lvLastPres) { _lvLastPres = p; Allto.live.presence(); liveNote(); }
+      if (_lvPeers.length) liveDrawPeers();
+    }, 700);
+  });
 }
 
 // ── CIRCLE ZONES: a zone can be a circle (centre + radius in metres) with optional rings inside it.
@@ -21063,6 +21302,7 @@ if (PRESENTING) (function() {
 window.alltoEditor = { presenting: PRESENTING, saveKey: autoSaveKey, get P() { return P; }, get map() { return pMap; }, refreshRL: refreshRL, refreshAll: function() { refreshMK(); refreshZN(); refreshLines(); refreshLB(); }, renderAll: renderAll, markDirty: markDirty, feedbackScenes: function() { return feedbackSceneIndexes(); }, buildPollHTML: buildPollHTML, buildOutputHTML: buildOutputHTML, protectHTML: protectHTML, buildLandingPreviewHTML: buildLandingPreviewHTML, ldNewBlock: ldNewBlock, switchMain: switchMain, cdParsePaste: cdParsePaste, renderZoneEditor: renderZoneEditor, selMarker: selMarker };
 }); // end IIFE
 </script>
+<script src="../shared/allto-sync.js"></script>
 <script src="../shared/allto.js"></script>
 <script src="../shared/consultation-bridge.js"></script>
 </body>

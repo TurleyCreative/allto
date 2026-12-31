@@ -1,7 +1,7 @@
 // Tests for the allto Worker, with Direct Line, the Land Registry, Access and static files stood in for.
 // Run: node test.mjs
 import assert from 'node:assert/strict';
-import worker from './src/index.js';
+import worker, { ProjectRoom } from './src/index.js';
 
 const APP = 'https://allto.example.workers.dev';
 const PAGES = 'https://turleycreative.github.io';
@@ -384,7 +384,7 @@ function fakeR2() {
   const m = new Map();
   let n = 0;
   const bytesOf = async (v) => (v instanceof ReadableStream ? new Uint8Array(await new Response(v).arrayBuffer()) : typeof v === 'string' ? new TextEncoder().encode(v) : new Uint8Array(v instanceof ArrayBuffer ? v : v.buffer));
-  const obj = (key, e, body) => ({ key, size: e.bytes.length, etag: e.etag, httpEtag: `"${e.etag}"`, customMetadata: e.meta, uploaded: e.uploaded,
+  const obj = (key, e, body) => ({ key, size: e.bytes.length, etag: e.etag, httpEtag: `"${e.etag}"`, customMetadata: e.meta, httpMetadata: e.http, uploaded: e.uploaded,
     ...(body ? { body: new Response(e.bytes).body, arrayBuffer: async () => e.bytes.buffer, json: async () => JSON.parse(new TextDecoder().decode(e.bytes)) } : {}) });
   return {
     _m: m,
@@ -393,7 +393,7 @@ function fakeR2() {
     async put(k, v, o = {}) {
       const cur = m.get(k);
       if (o.onlyIf?.etagMatches && (!cur || cur.etag !== o.onlyIf.etagMatches)) return null;
-      const e = { bytes: await bytesOf(v), meta: o.customMetadata || {}, etag: `e${++n}`, uploaded: new Date() };
+      const e = { bytes: await bytesOf(v), meta: o.customMetadata || {}, http: o.httpMetadata || {}, etag: `e${++n}`, uploaded: new Date() };
       m.set(k, e);
       return obj(k, e, false);
     },
@@ -504,6 +504,132 @@ await test('team projects: first admin, create, list, open, save, conflict, vers
   // bad ids
   assert.equal((await ann('/projects/..%2Fteam.json')).status, 404);
   assert.equal((await ann('/projects/AB')).status, 404);
+});
+
+// A stand-in for a Durable Object's storage and its hibernating WebSockets.
+function fakeRoomCtx() {
+  const kv = new Map(), sockets = [];
+  return {
+    sockets,
+    acceptWebSocket(ws) { sockets.push(ws); },
+    getWebSockets() { return sockets.filter((w) => w.readyState === 1); },
+    storage: {
+      async get(k) { return kv.has(k) ? structuredClone(kv.get(k)) : undefined; },
+      async put(k, v) { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) kv.set(a, structuredClone(b)); else kv.set(k, structuredClone(v)); },
+      async delete(ks) { for (const k of [].concat(ks)) kv.delete(k); },
+      async list({ prefix = '', start = '' } = {}) { return new Map([...kv.keys()].filter((k) => k.startsWith(prefix) && k >= start).sort().map((k) => [k, structuredClone(kv.get(k))])); },
+      _kv: kv,
+    },
+  };
+}
+function fakeSocket() {
+  return { sent: [], readyState: 1, att: null, send(x) { this.sent.push(JSON.parse(x)); }, serializeAttachment(a) { this.att = structuredClone(a); }, deserializeAttachment() { return this.att; }, close() { this.readyState = 3; },
+    take(t) { const out = this.sent.filter((m) => !t || m.t === t); this.sent = this.sent.filter((m) => t && m.t !== t); return out; } };
+}
+
+await test('pictures: stored once by their SHA-256, checked, and read back; which are missing', async () => {
+  const R2 = fakeR2(), env = { ...withAccess, PROJECTS: R2 };
+  const ann = await as('ann@turley.co.uk', env);
+  const bytes = new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4]);
+  const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  let r = await ann('/projects/assets/missing', { method: 'POST', body: JSON.stringify({ hashes: [sha, 'nonsense'] }), headers: { 'Content-Type': 'application/json' } });
+  assert.deepEqual((await r.json()).missing, [sha]);
+  // a picture under someone else's name is refused
+  r = await ann('/projects/assets/' + 'a'.repeat(64), { method: 'PUT', body: bytes, headers: { 'Content-Type': 'image/png' } });
+  assert.equal(r.status, 400);
+  r = await ann('/projects/assets/' + sha, { method: 'PUT', body: bytes, headers: { 'Content-Type': 'image/png' } });
+  assert.equal(r.status, 200);
+  r = await ann('/projects/assets/missing', { method: 'POST', body: JSON.stringify({ hashes: [sha] }) });
+  assert.deepEqual((await r.json()).missing, []);
+  r = await ann('/projects/assets/' + sha);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('Content-Type'), 'image/png');
+  assert.match(r.headers.get('Cache-Control'), /immutable/);
+  assert.deepEqual(new Uint8Array(await r.arrayBuffer()), bytes);
+  assert.equal((await ann('/projects/assets/' + 'b'.repeat(64))).status, 404);
+  // the asset names aren't taken as a project id
+  assert.equal((await ann('/projects/assets')).status, 404);
+});
+
+await test('live: the room is only for allto pages, signed in, for projects in the list; saves tell it', async () => {
+  const R2 = fakeR2(), rooms = [];
+  const ROOMS = { idFromName: (n) => n, get: (n) => ({ fetch: async (u, init = {}) => { rooms.push({ n, u: String(u), init, body: init.body ? JSON.parse(init.body) : null, email: new Headers(init.headers).get('X-Allto-Email') }); return new Response('room'); } }) };
+  const env = { ...withAccess, PROJECTS: R2, ROOMS };
+  const ann = await as('ann@turley.co.uk', env);
+  const ws = { Upgrade: 'websocket', Origin: APP };
+  assert.equal((await ann('/projects/proj-live01/live', { headers: ws })).status, 404); // not in the list
+  let r = await ann('/projects/proj-live01', { method: 'PUT', body: await gz('{}'), headers: { 'If-None-Match': '*' } });
+  const etag = (await r.json()).project.etag;
+  assert.equal((await ann('/projects/proj-live01/live')).status, 426); // not a WebSocket
+  assert.equal((await ann('/projects/proj-live01/live', { headers: { Upgrade: 'websocket', Origin: PAGES } })).status, 403); // another site
+  assert.equal((await ann('/projects/proj-live01/live', { headers: ws })).status, 200);
+  assert.equal(rooms[0].n, 'proj-live01');
+  assert.equal(rooms[0].email, 'ann@turley.co.uk');
+  assert.equal((await worker.fetch(new Request(APP + '/projects/proj-live01/live', { headers: { ...ws, 'Sec-Fetch-Site': 'same-origin' } }), env)).status, 401); // no sign-in
+  assert.equal((await (await as('ann@turley.co.uk', { ...withAccess, PROJECTS: R2 }))('/projects/proj-live01/live', { headers: ws })).status, 501); // no rooms bound
+  // a save says which live changes it has; the room hears of it, and a later save without one keeps it
+  r = await ann('/projects/proj-live01', { method: 'PUT', body: await gz('{"a":1}'), headers: { 'If-Match': etag, 'X-Allto-Seq': '42' } });
+  const p2 = (await r.json()).project;
+  assert.equal(p2.seq, 42);
+  const told = rooms.filter((x) => x.u === 'https://room/saved').pop();
+  assert.deepEqual([told.body.seq, told.body.etag, told.body.by], [42, p2.etag, 'ann@turley.co.uk']);
+  r = await ann('/projects/proj-live01', { method: 'PUT', body: await gz('{"a":2}'), headers: { 'If-Match': p2.etag } });
+  assert.equal((await r.json()).project.seq, 42);
+  r = await ann('/projects/proj-live01');
+  assert.equal(JSON.parse(decodeURIComponent(r.headers.get('X-Allto-Meta'))).seq, 42);
+});
+
+await test('live room: who is here, changes put in order and passed on, catch-up, resends, saves, the saver', async () => {
+  const ctx = fakeRoomCtx(), room = new ProjectRoom(ctx, {});
+  const say = (w, m) => room.webSocketMessage(w, JSON.stringify(m));
+  const a = fakeSocket(), b = fakeSocket();
+  room.accept(a, 'ann@turley.co.uk', 'admin');
+  await say(a, { t: 'ops', b: 1, ops: [{ p: ['x'], v: 1 }] });
+  assert.equal(a.take('err').length, 1, 'hello comes first');
+  await say(a, { t: 'hello', sid: 'page-ann-1', since: 0, p: { tab: 'landing' } });
+  const wa = a.take('welcome')[0];
+  assert.deepEqual([wa.head, wa.peers.length, wa.leader], [0, 0, wa.cid]);
+  room.accept(b, 'bob@turley.co.uk', 'editor');
+  await say(b, { t: 'hello', sid: 'page-bob-1', since: 0, p: { sel: 'b2' } });
+  const wb = b.take('welcome')[0];
+  assert.deepEqual([wb.peers.length, wb.peers[0].email, wb.peers[0].p.tab, wb.leader], [1, 'ann@turley.co.uk', 'landing', wa.cid], 'bob sees ann; ann, here first, is the saver');
+  assert.equal(a.take('join')[0].peer.email, 'bob@turley.co.uk');
+  // changes: ordered, confirmed to the sender, passed to the others
+  await say(a, { t: 'ops', b: 1, ops: [{ p: ['siteTitle'], v: 'One' }] });
+  await say(b, { t: 'ops', b: 1, ops: [{ p: ['siteTitle'], v: 'Two' }] });
+  assert.deepEqual(a.take('ack'), [{ t: 'ack', b: 1, seq: 1 }]);
+  assert.deepEqual(b.take('ack'), [{ t: 'ack', b: 1, seq: 2 }]);
+  assert.deepEqual(a.take('ops').map((m) => [m.seq, m.sid, m.by, m.ops[0].v]), [[2, 'page-bob-1', 'bob@turley.co.uk', 'Two']]);
+  assert.deepEqual(b.take('ops').map((m) => m.seq), [1]);
+  // sent again after a reconnect: not applied twice, confirmed with its place
+  await say(b, { t: 'ops', b: 1, ops: [{ p: ['siteTitle'], v: 'Two' }] });
+  assert.deepEqual(b.take('ack'), [{ t: 'ack', b: 1, seq: 2 }]);
+  assert.equal(a.take('ops').length, 0);
+  // presence and pointers go to the others
+  await say(b, { t: 'pres', p: { sel: 'b3', editing: 'b3' } });
+  assert.deepEqual(a.take('pres')[0].p, { sel: 'b3', editing: 'b3' });
+  await say(b, { t: 'cur', c: { k: 'b3', x: 0.5, y: 0.2 } });
+  assert.equal(a.take('cur')[0].c.k, 'b3');
+  // someone joining with an older copy gets the changes since it
+  const c = fakeSocket(); room.accept(c, 'cat@turley.co.uk', 'editor');
+  await say(c, { t: 'hello', sid: 'page-cat-1', since: 1 });
+  assert.deepEqual(c.take('ops').map((m) => m.seq), [2]);
+  // a save: everyone hears; once enough is saved, the oldest changes go and older copies must reload
+  for (let i = 2; i <= 1200; i++) await say(a, { t: 'ops', b: i, ops: [{ p: ['n'], v: i }] });
+  assert.equal(ctx.storage._kv.size, 1 + 1201);
+  await room.fetch(new Request('https://room/saved', { method: 'POST', body: JSON.stringify({ seq: 1100, etag: 'e9', by: 'ann@turley.co.uk' }) }));
+  assert.equal(b.take('saved')[0].etag, 'e9');
+  assert.equal(ctx.storage._kv.size, 1 + 500, 'keeps the last 500');
+  const d = fakeSocket(); room.accept(d, 'dan@turley.co.uk', 'editor');
+  await say(d, { t: 'hello', sid: 'page-dan-1', since: 3 });
+  assert.equal(d.take('reload').length, 1);
+  // the saver leaves: the next one here longest takes over
+  a.readyState = 3; await room.webSocketClose(a);
+  const left = b.take('leave')[0];
+  assert.deepEqual([left.cid, left.leader], [wa.cid, wb.cid !== undefined ? b.att.cid : null]);
+  // messages too big are refused
+  await say(b, { t: 'ops', b: 2, ops: [{ p: ['big'], v: 'x'.repeat(210 * 1024) }] });
+  assert.match(b.take('err')[0].error, /too big/);
 });
 
 await test('team projects: ALLTO_ADMINS are admins from the start, so nobody can claim', async () => {

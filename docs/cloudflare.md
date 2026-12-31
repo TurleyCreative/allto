@@ -96,8 +96,23 @@ projects aren't switched on yet. Fix it and run the "Deploy to Cloudflare" workf
   `X-Allto-Autosave: 1`; a run of them by one person keeps one version every 30 minutes instead of one per save,
   so the last 20 aren't all a minute apart. If someone else saved in between, autosave stops and says so;
   pressing Save then asks what to keep, as usual.
-- If two people save the same project, the second is told who saved and when, and chooses: save theirs as
-  a copy, open the other person's, or replace it.
+- If two people's saves cross, the second is combined with the first against the version both started from
+  (kept in the browser as `allto:cloud-base`): changes only one of them made are kept from each, quietly. Where
+  both changed the same thing, Save asks whose to keep there (or save a copy); an autosave stops and says so.
+  Place, which holds its sites in memory, and a browser without that starting version, get the old choice: save
+  theirs as a copy, open the other person's, or replace it.
+- Pictures: a save stores each picture of 2 KB or more once in R2, at `assets/<sha256>`, and the project file holds
+  `allto-asset:<type>:<sha256>` in its place (`POST /projects/assets/missing` says which are new, then each is
+  `PUT /projects/assets/<sha256>`, checked against its hash). Opening and downloading put them back in, so a
+  downloaded .allto file is complete on its own. Pictures aren't deleted with a project; they're small next to the
+  10 GB free allowance.
+- Working together live: `GET /projects/<id>/live` (a WebSocket, signed-in users, allto's own pages only) joins the
+  project's room, a Durable Object (`ProjectRoom` in `src/room.js`, binding `ROOMS`, SQLite-backed so it runs on
+  the free plan). It passes on who's there, selections and pointers, and puts everyone's changes in one order,
+  keeping the last 500 for pages that reconnect. Rooms sleep between messages (hibernation), so an idle room costs
+  nothing. Each save tells the room (`saved`) which change it included (`X-Allto-Seq`, stored with the project).
+  The Worker deploy adds the binding; if the account refuses it, the workflow deploys without live rooms and says
+  so in the run's log: everything else, including combining saves, works the same without them.
 - Deleting moves the project to `bin/` in the bucket rather than erasing it. To bring one back, copy
   `bin/<id>.allto` to `p/<id>.allto` in the dashboard (R2 → allto-projects).
 - Opening a team project over unsaved work asks first.
