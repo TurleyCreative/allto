@@ -162,6 +162,13 @@ editor has changes the preview hasn't got, one button publishes or updates it. T
 Publish, Preview for the client, and never touches the live site. Publishing needs allto on Cloudflare, signed in as an
 admin. The QR code is drawn in the browser by qrcode-generator (MIT), kept in `public/shared/qrcode.min.js`.
 
+**Quicker settings.** Clicking a section in the preview shows a small floating bar just above it. The bar holds the
+settings changed most: for cards, the layout, columns (or cards in view) and style; the picture side for a split
+section; a banner's height; text width, width and spacing (Tight to Extra large) for any section; and its background
+colour. **More** opens the section's full settings in the panel. In the panel, short choices are buttons, yes/no
+choices are switches, and settings fewer people need are folded under **More options** (cards for now). A fold
+stays open while you work in it.
+
 **Cards: layouts and set-ups (Cards, Layout).** Every card style now has columns, the space between cards, corner
 rounding, a shadow, a hover effect (lift, tilt, zoom the picture), a picture shape (or **Pictures all the same height**, at a height you set, cropping taller or wider pictures from the middle so the cards line up) and text alignment. There are four
 new styles: Posters (colour panels set slightly askew, with a small label such as a time and a coloured tag), Words

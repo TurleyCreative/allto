@@ -116,6 +116,13 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);background:var(--b
 .lt{display:flex;flex-direction:column;gap:6px}
 .lr{display:flex;align-items:center;justify-content:space-between;padding:7px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
 .ll{font-size:12px;font-weight:500;color:var(--ghost)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.seg button{flex:1 1 0;min-width:0;font:500 11.5px/1.15 var(--sans);padding:7px 6px;border:0;border-radius:6px;background:none;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button:hover{background:var(--bg2,rgba(0,0,0,.05))}.seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.seg.many{display:grid;grid-template-columns:repeat(5,1fr)}
+details.ld-more{margin:2px 0 8px;border-top:1px dashed var(--border)}details.ld-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:10px 0 8px;font-size:11.5px;font-weight:500;color:var(--ghost)}
+details.ld-more>summary::-webkit-details-marker{display:none}details.ld-more>summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.ld-more[open]>summary::before{transform:rotate(45deg)}details.ld-more>summary:hover{color:var(--ink)}
 .tg{width:30px;height:16px;border-radius:8px;background:var(--mid);cursor:pointer;position:relative;transition:background .2s;border:none;flex-shrink:0}
 .tg::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s}
 .tg.on{background:var(--accent)}.tg.on::after{transform:translateX(14px)}
@@ -11665,27 +11672,28 @@ function ldLayoutPanelHTML(b) {
   if (b.type === 'cards') {
     var car = b.cardsLay === 'carousel', open = b.cardOpen === 'page';
     out += '</div><div class="rs"><div class="st">Layout' + infoBtn('How the cards sit: a grid, or a carousel that moves sideways. A carousel can follow the page as it scrolls (it pins in place and the cards move across), or be swiped and dragged.') + '</div>'
-      + ldSelect('Lay out as', 'block', 'cardsLay', b.cardsLay || 'grid', [['grid', 'A grid'], ['carousel', 'A carousel (moves sideways)']], true)
-      + (car ? ldSelect('Card width', 'block', 'carPer', b.carPer || '3.5', [['1', 'One card in view'], ['1.5', '1½ cards in view'], ['2', '2 in view'], ['2.5', '2½ in view'], ['3', '3 in view'], ['3.5', '3½ in view'], ['4', '4 in view'], ['4.5', '4½ in view'], ['5', '5 in view'], ['w', 'A fixed width']], true)
+      + ldSelect('Lay out as', 'block', 'cardsLay', b.cardsLay || 'grid', [['grid', 'A grid'], ['carousel', 'A carousel']], true)
+      + (car ? ldSelect('Cards in view', 'block', 'carPer', b.carPer || '3.5', [['1', '1'], ['1.5', '1½'], ['2', '2'], ['2.5', '2½'], ['3', '3'], ['3.5', '3½'], ['4', '4'], ['4.5', '4½'], ['5', '5'], ['w', 'Fixed']], true)
           + (b.carPer === 'w' ? ldRange('Width of each card', 'carW', +b.carW || 300, 180, 600, 10, 'px') + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">If every card fits across a wide screen there’s nothing to move, so the arrows and progress hide. Cards in view always leaves some to move to.</div>' : '')
-          + ldSelect('Moves with', 'block', 'carMove', b.carMove || 'swipe', [['swipe', 'Swiping, dragging and the arrows'], ['pin', 'Scrolling down the page (pins in place)']], true)
+          + ldSelect('Moves with' + infoBtn('Swiping: visitors swipe, drag or use the arrows. Scrolling: the carousel pins in place as the page scrolls and the cards move across.'), 'block', 'carMove', b.carMove || 'swipe', [['swipe', 'Swiping'], ['pin', 'Scrolling the page']], true)
           + (b.carMove === 'pin' ? ldField('Hint above the cards', 'block', 'carHint', b.carHint, 'Scroll to move along') : '')
-          + ldSelect('Shows where you are with', 'block', 'carNav', b.carNav || 'dots', [['dots', 'Dots'], ['bar', 'A progress bar'], ['scale', 'A scale of the cards’ small labels'], ['none', 'Nothing']])
           + ldSelect('Arrows', 'block', 'carArrows', b.carArrows || 'on', [['on', 'Show'], ['off', 'Hide']])
-          + ldSelect('Cards run to the screen edge', 'block', 'carBleed', b.carBleed || 'on', [['on', 'Yes'], ['off', 'No, they stay in the column']])
-          + (b.carMove === 'pin' ? '' : ldSelect('Moves on by itself', 'block', 'carAuto', String(+b.carAuto || 0), [['0', 'No'], ['4', 'Every 4 seconds'], ['6', 'Every 6 seconds'], ['9', 'Every 9 seconds']]))
-        : ldSelect('Columns', 'block', 'cCols', String(+b.cCols || ''), [['', 'As many as fit'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]))
+        : ldSelect('Columns', 'block', 'cCols', String(+b.cCols || ''), [['', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]))
       + ldRange('Space between cards', 'cGap', b.cGap != null && b.cGap !== '' ? +b.cGap : 20, 0, 64, 2, 'px')
-      + ldRange('Corner rounding', 'cRad', b.cRad != null && b.cRad !== '' ? +b.cRad : (b.cardStyle === 'print' || b.cardStyle === 'numbered' || b.cardStyle === 'outline' ? 0 : 6), 0, 40, 1, 'px')
-      + ldCutPicker(b)
-      + ldSelect('Shadow', 'block', 'cShadow', b.cShadow || '', [['', 'None'], ['soft', 'Soft'], ['strong', 'Strong']])
-      + ldSelect('On hover', 'block', 'cHover', b.cHover || '', [['', 'The style’s own'], ['lift', 'Lift'], ['tilt', 'Tilt'], ['zoom', 'Zoom the picture'], ['none', 'Nothing']])
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Pictures all the same height' + infoBtn('Every card’s picture is the same height, so the cards line up. Taller or wider pictures are cropped to fit, from the middle. On phones they’re a little shorter.') + '</span><button class="tg' + (b.cFixImg ? ' on' : '') + '" data-flag-s="block" data-flag-k="cFixImg" data-flag-on="1" aria-label="Pictures all the same height"></button></div>'
       + (b.cFixImg ? ldRange('Picture height', 'cImgH', +b.cImgH || 280, 120, 640, 10, 'px')
-        : ldSelect('Picture shape', 'block', 'cRatio', b.cRatio || '', [['', 'The style’s own'], ['tall', 'Tall (4:5)'], ['square', 'Square'], ['wide', 'Wide (4:3)'], ['pano', 'Panorama (16:9)']]))
-      + ldSelect('Text', 'block', 'cAlign', b.cAlign || '', [['', 'Left'], ['center', 'Centred']])
-      + ldSelect('Clicking a card', 'block', 'cardOpen', b.cardOpen || '', [['', 'Follows its link, if it has one'], ['page', 'Opens it as a full page']], true)
-      + (open ? ldField('Back link on the full page', 'block', 'dtBack', b.dtBack, 'Back') + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Each card opens full screen in its own colour, growing out of where it was clicked, with its picture, more words, numbered points and figures (fill them in under each card). Next moves through the cards; Back, Esc or the phone’s back button closes it.</div>' : '');
+        : ldSelect('Picture shape' + infoBtn('Default: the card style’s own shape. Tall 4:5, Square, Wide 4:3, Panorama 16:9. Pictures are cropped to fit from the middle.'), 'block', 'cRatio', b.cRatio || '', [['', 'Default'], ['tall', 'Tall'], ['square', 'Square'], ['wide', 'Wide'], ['pano', 'Panorama']]))
+      + ldMore('cards',
+        (car ? ldSelect('Shows where you are with', 'block', 'carNav', b.carNav || 'dots', [['dots', 'Dots'], ['bar', 'Bar'], ['scale', 'Labels'], ['none', 'Nothing']])
+          + ldSelect('Cards run to the screen edge', 'block', 'carBleed', b.carBleed || 'on', [['on', 'Yes'], ['off', 'No, they stay in the column']])
+          + (b.carMove === 'pin' ? '' : ldSelect('Moves on by itself', 'block', 'carAuto', String(+b.carAuto || 0), [['0', 'No'], ['4', '4 sec'], ['6', '6 sec'], ['9', '9 sec']])) : '')
+        + ldRange('Corner rounding', 'cRad', b.cRad != null && b.cRad !== '' ? +b.cRad : (b.cardStyle === 'print' || b.cardStyle === 'numbered' || b.cardStyle === 'outline' ? 0 : 6), 0, 40, 1, 'px')
+        + ldCutPicker(b)
+        + ldSelect('Shadow', 'block', 'cShadow', b.cShadow || '', [['', 'None'], ['soft', 'Soft'], ['strong', 'Strong']])
+        + ldSelect('On hover', 'block', 'cHover', b.cHover || '', [['', 'Default'], ['lift', 'Lift'], ['tilt', 'Tilt'], ['zoom', 'Zoom'], ['none', 'None']])
+        + ldSelect('Text', 'block', 'cAlign', b.cAlign || '', [['', 'Left'], ['center', 'Centred']])
+        + ldSelect('Clicking a card', 'block', 'cardOpen', b.cardOpen || '', [['', 'Follows its link'], ['page', 'Opens a full page']], true)
+        + (open ? ldField('Back link on the full page', 'block', 'dtBack', b.dtBack, 'Back') + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Each card opens full screen in its own colour, growing out of where it was clicked, with its picture, more words, numbered points and figures (fill them in under each card). Next moves through the cards; Back, Esc or the phone’s back button closes it.</div>' : ''));
   }
   if (b.type === 'timeline') {
     var vs = b.tlStyle && b.tlStyle !== 'across';
@@ -16175,6 +16183,14 @@ function ldPreviewTools() {
   st.textContent = '.ld-block{position:relative}'
     + '.ld-tb{position:absolute;top:12px;right:12px;z-index:30;display:none;gap:1px;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:9px;padding:3px;box-shadow:0 6px 18px rgba(0,0,0,.16);font-family:system-ui,sans-serif}'
     + '.ld-block:hover>.ld-tb,.ld-block.ld-on>.ld-tb{display:flex}'
+    + '.ld-qb{position:absolute;top:0;left:0;z-index:2147482000;display:none;flex-wrap:wrap;gap:3px;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:3px;box-shadow:0 6px 18px rgba(0,0,0,.16);font:500 12px/1.1 system-ui,sans-serif;color:#26251f}'
+    + '.ld-qb.on{display:flex}'
+    + '.ld-qd{position:relative}.ld-qc{display:flex;align-items:center;gap:5px;height:32px;padding:0 9px;border:0;border-radius:7px;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.ld-qc:hover,.ld-qd.on>.ld-qc{background:#f1efe9}'
+    + '.ld-qc span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.1}.ld-qc small{font-size:10px;color:#8a867d;font-weight:500}.ld-qc>svg{opacity:.55;flex:none}.ld-qall>svg{opacity:1}.ld-qb .ld-qc{display:flex!important;flex-direction:row!important;align-items:center;gap:5px;height:38px;padding:0 8px;margin:0;width:auto}.ld-qb .ld-qc>svg{display:block}.ld-qb .ld-qc>span{display:flex!important}.ld-qbg i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}.ld-qall{color:#3b3ad6}'
+    + '.ld-qm{position:absolute;top:calc(100% + 6px);left:0;min-width:170px;max-height:320px;overflow:auto;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:9px;padding:4px;box-shadow:0 12px 30px rgba(0,0,0,.2);display:none;flex-direction:column;z-index:2}'
+    + '.ld-qm.up{top:auto;bottom:calc(100% + 6px)}.ld-qd.on>.ld-qm{display:flex}'
+    + '.ld-qm button{text-align:left;padding:8px 10px 8px 26px;border:0;border-radius:6px;background:none;font:inherit;color:inherit;cursor:pointer;position:relative;white-space:nowrap}.ld-qm button:hover{background:#f1efe9}'
+    + '.ld-qm button[aria-checked="true"]{font-weight:600}.ld-qm button[aria-checked="true"]::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:4px;margin-top:-4px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}'
     + '.ld-tb button{width:30px;height:30px;border:0;background:none;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#26251f;padding:0}'
     + '.ld-tb button:hover{background:#efede8}.ld-tb button.d:hover{color:#c0392b}.ld-tb .grip{cursor:grab;touch-action:none}'
     + '.ld-block.ld-on{box-shadow:inset 0 0 0 2px #8b93ff}'
@@ -16215,6 +16231,48 @@ function ldPreviewTools() {
       + '<button type="button" data-a="del" class="d" title="Delete">' + ico(I.del) + '</button>';
     sec.appendChild(tb);
     tb.addEventListener('click', function(e) { var b = e.target.closest('[data-a]'); e.stopPropagation(); if (b) E.__ldBlockAct(id, b.dataset.a); });
+    // The floating bar on the selected section: the settings changed most, each a menu; All settings opens the panel.
+    var quick = E.__ldQuick ? E.__ldQuick(id) : null;
+    if (quick) {
+      var qb = document.createElement('div'), esc = function(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+      var name = function(q) { var o = q.opts.filter(function(o) { return String(o[0]) === q.v; })[0]; return o ? o[1] : q.k === '@space' ? 'Custom' : q.opts[0][1]; };
+      qb.className = 'ld-qb'; qb.setAttribute('role', 'toolbar'); qb.setAttribute('aria-label', 'Section settings');
+      qb.innerHTML = quick.map(function(q, i) {
+        return '<div class="ld-qd"><button type="button" class="ld-qc" data-q="' + i + '" aria-haspopup="menu" aria-expanded="false" aria-label="' + esc(q.label + ': ' + name(q)) + '"><span><small>' + esc(q.label) + '</small>' + esc(name(q)) + '</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>'
+          + '<div class="ld-qm" role="menu">' + q.opts.map(function(o) { return '<button type="button" role="menuitemradio" aria-checked="' + (String(o[0]) === q.v) + '" data-qv="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>';
+      }).join('') + '<button type="button" class="ld-qc ld-qbg" data-qbg="1" title="Background colour" aria-label="Background colour"><span><small>Colour</small><i style="background:' + (getComputedStyle(sec).backgroundColor || '#fff') + '"></i></span></button>'
+        + '<button type="button" class="ld-qc ld-qall" data-qall="1" title="All of this section’s settings, in the panel" aria-label="All settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>More</button>';
+      // It sits just above the section (over the space between sections), or inside its top when there's no room.
+      document.body.appendChild(qb);
+      var qbPlace = function() {
+        var on = sec.classList.contains('ld-on') && sec.isConnected;
+        qb.classList.toggle('on', on); if (!on) return;
+        var r = sec.getBoundingClientRect(), y0 = scrollY, w = Math.max(220, r.width - 24);
+        qb.style.maxWidth = w + 'px'; qb.style.left = (r.left + scrollX + 12) + 'px';
+        var hh = qb.offsetHeight, above = r.top + y0 - hh - 6;
+        qb.style.top = (above > 4 ? above : r.top + y0 + 12) + 'px';
+      };
+      setTimeout(qbPlace, 0);
+      document.addEventListener('click', function() { setTimeout(qbPlace, 0); });
+      addEventListener('resize', qbPlace); addEventListener('load', qbPlace);
+      if (window.ResizeObserver) new ResizeObserver(function() { qbPlace(); }).observe(document.body);
+      ['pointerdown', 'mousedown', 'dblclick'].forEach(function(t) { qb.addEventListener(t, function(e) { e.stopPropagation(); }); });
+      qb.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var c = e.target.closest('[data-q]'), v = e.target.closest('[data-qv]');
+        if (v) { var q = quick[+v.closest('.ld-qd').querySelector('[data-q]').dataset.q]; return E.__ldQuickSet(id, q.k, v.dataset.qv); }
+        if (c) {
+          var d = c.parentNode, was = d.classList.contains('on');
+          qb.querySelectorAll('.ld-qd.on').forEach(function(x) { x.classList.remove('on'); x.firstChild.setAttribute('aria-expanded', 'false'); });
+          if (!was) { d.classList.add('on'); c.setAttribute('aria-expanded', 'true'); var m = d.querySelector('.ld-qm'); m.classList.toggle('up', c.getBoundingClientRect().bottom + m.offsetHeight + 12 > innerHeight && c.getBoundingClientRect().top > m.offsetHeight + 12); }
+          return;
+        }
+        if (e.target.closest('[data-qbg]')) { var pal = tb.querySelector('[title="Background colour"]'); if (pal) pal.click(); return; }
+        if (e.target.closest('[data-qall]')) E.__ldQuickMore(id);
+      });
+      document.addEventListener('mousedown', function(e) { if (!qb.contains(e.target)) qb.querySelectorAll('.ld-qd.on').forEach(function(x) { x.classList.remove('on'); }); });
+      document.addEventListener('keydown', function(e) { if (e.key === 'Escape') qb.querySelectorAll('.ld-qd.on').forEach(function(x) { x.classList.remove('on'); }); });
+    }
     sec.addEventListener('click', function(e) { secs().forEach(function(x) { x.classList.toggle('ld-on', x === sec); }); if (!e.target.closest('[data-ed],a,button')) E.__ldInlineFocus('block|' + id + '|x'); });
     // Drag the grip to reorder; a line shows where the block will land.
     var grip = tb.querySelector('.grip'), drop = null, to = -1;
@@ -16283,10 +16341,54 @@ function ldCutPicker(b) {
 function ldRange(label, k, v, min, max, step, unit) {
   return '<div class="f"><label class="fl">' + label + ' <span data-ldv="' + k + '" data-unit="' + unit + '" style="font-family:var(--mono);color:var(--ink)">' + v + unit + '</span></label><input type="range" data-s="block" data-k="' + k + '" data-num="1" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '"/></div>';
 }
+/** A choice. A few short choices show as a row of buttons, an on/off one as a switch, the rest as a drop-down.
+ *  The drop-down is always there (hidden when it's buttons or a switch): those set it and say it changed, so
+ *  everything that listens to it carries on as it is. */
 function ldSelect(label, s, k, v, opts, rerender) {
-  return '<div class="f"><label class="fl">' + label + '</label><select data-s="' + s + '" data-k="' + k + '"' + (rerender ? ' data-re="1"' : '') + '>'
-    + opts.map(function(o) { return '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+  var sel = function(hide) { return '<select data-s="' + s + '" data-k="' + k + '"' + (rerender ? ' data-re="1"' : '') + (hide ? ' hidden' : '') + '>'
+    + opts.map(function(o) { return '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+  var cur = opts.some(function(o) { return String(o[0]) === String(v); }) ? String(v) : String(opts[0] && opts[0][0]);
+  var plain = String(label).replace(/<[^>]*>/g, '');
+  var tg = ldSelToggle(opts);
+  if (tg) return '<div class="lr" style="margin-bottom:8px"><span class="ll">' + label + '</span><button type="button" class="tg' + (cur === String(tg.on) ? ' on' : '') + '" data-seg-tg="1" data-on="' + h(tg.on) + '" data-off="' + h(tg.off) + '" role="switch" aria-checked="' + (cur === String(tg.on)) + '" aria-label="' + h(plain) + '"></button>' + sel(true) + '</div>';
+  if (ldSegFits(opts)) return '<div class="f"><label class="fl">' + label + '</label><div class="seg' + (opts.length > 6 ? ' many' : '') + '" role="radiogroup" aria-label="' + h(plain) + '">'
+    + opts.map(function(o) { return '<button type="button" role="radio" data-seg="' + h(o[0]) + '" aria-checked="' + (String(o[0]) === cur) + '" title="' + h(String(o[1]).replace(/<[^>]*>/g, '')) + '">' + o[1] + '</button>'; }).join('') + '</div>' + sel(true) + '</div>';
+  return '<div class="f"><label class="fl">' + label + '</label>' + sel(false) + '</div>';
 }
+/** Short enough to show every choice as a button. */
+function ldSegFits(opts) {
+  var n = opts.length, ls = opts.map(function(o) { return String(o[1]).replace(/<[^>]*>/g, '').length; }), longest = Math.max.apply(null, ls), total = ls.reduce(function(a, b) { return a + b; }, 0);
+  if (n < 2) return false;
+  if (n <= 3) return longest <= (n === 2 ? 18 : 14) && total <= 36;
+  if (n <= 5) return longest <= 9 && total <= 34;
+  return n <= 10 && longest <= 5;
+}
+/** An on/off choice (Yes / No, Show / Hide …): which value is on. */
+function ldSelToggle(opts) {
+  if (opts.length !== 2) return null;
+  var on = /^(yes|show|on)\b/i, off = /^(no|hide|off|don\u2019t|don't)\b/i, a = String(opts[0][1]), b = String(opts[1][1]);
+  if (on.test(a) && off.test(b)) return { on: opts[0][0], off: opts[1][0] };
+  if (off.test(a) && on.test(b)) return { on: opts[1][0], off: opts[0][0] };
+  return null;
+}
+/** Settings fewer people need, folded under More options (it stays open while you work in it). */
+var LD_MORE_OPEN = {};
+function ldMore(key, html, label) {
+  if (!html) return '';
+  var k = (typeof LDSEL !== 'undefined' ? LDSEL : '') + ':' + key;
+  return '<details class="ld-more" data-more="' + h(k) + '"' + (LD_MORE_OPEN[k] ? ' open' : '') + '><summary>' + (label || 'More options') + '</summary>' + html + '</details>';
+}
+// Buttons and switches standing in for a drop-down: set it, and say it changed.
+document.addEventListener('click', function(e) {
+  var b = e.target.closest && e.target.closest('.seg [data-seg], [data-seg-tg]'); if (!b) return;
+  var box = b.closest('.f, .lr'), sl = box && box.querySelector('select'); if (!sl) return;
+  var v = b.hasAttribute('data-seg-tg') ? (b.classList.contains('on') ? b.getAttribute('data-off') : b.getAttribute('data-on')) : b.getAttribute('data-seg');
+  if (b.hasAttribute('data-seg-tg')) { var on = v === b.getAttribute('data-on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
+  else Array.prototype.forEach.call(b.parentNode.children, function(x) { x.setAttribute('aria-checked', x === b); });
+  if (sl.value === v) return;
+  sl.value = v; sl.dispatchEvent(new Event('change', { bubbles: true }));
+});
+document.addEventListener('toggle', function(e) { var d = e.target; if (d && d.matches && d.matches('details.ld-more')) LD_MORE_OPEN[d.getAttribute('data-more')] = d.open; }, true);
 function ldImage(label, s, k, v, hint) {
   return '<div class="f"><label class="fl">' + label + '</label>'
     + (v ? '<div style="border:1px solid var(--border);border-radius:6px;padding:6px;margin-bottom:6px;background:repeating-conic-gradient(rgba(127,127,127,.12) 0 25%,transparent 0 50%) 0 0/14px 14px"><img src="' + ldEsc(v) + '" alt="" style="display:block;max-width:100%;max-height:140px;margin:0 auto"/></div>' : '')
@@ -17095,10 +17197,10 @@ function renderLandingEditor() {
       + (b.tone === 'gradient' ? '<div class="f"><label class="fl">From</label><div class="cr"><input type="color" data-s="block" data-k="g1" value="' + (/^#[0-9a-f]{6}$/i.test(b.g1 || '') ? b.g1 : '#1f4d3a') + '"/><input type="text" data-s="block" data-k="g1" value="' + ldEsc(b.g1 || '') + '" placeholder="#1f4d3a" style="flex:1"/></div></div>'
         + '<div class="f"><label class="fl">To</label><div class="cr"><input type="color" data-s="block" data-k="g2" value="' + (/^#[0-9a-f]{6}$/i.test(b.g2 || '') ? b.g2 : '#0f0e0d') + '"/><input type="text" data-s="block" data-k="g2" value="' + ldEsc(b.g2 || '') + '" placeholder="#0f0e0d" style="flex:1"/></div></div>'
         + ldSelect('Direction', 'block', 'gAngle', b.gAngle || '135', [['180', 'Top to bottom'], ['90', 'Left to right'], ['135', 'Diagonal'], ['radial', 'From the middle']]) : '')
-      + (ldColOk(b) ? ldSelect('Width' + infoBtn('Blocks next to each other with widths that add up to a whole sit side by side: two halves, three thirds, or a third and two thirds. On phones they stack.'), 'block', 'col', b.col || '', [['', 'Full width'], ['1/2', 'Half'], ['1/3', 'A third'], ['2/3', 'Two thirds'], ['1/4', 'A quarter'], ['3/4', 'Three quarters']], true) : '')
+      + (ldColOk(b) ? ldSelect('Width' + infoBtn('Blocks next to each other with widths that add up to a whole sit side by side: two halves, three thirds, or a third and two thirds. On phones they stack.'), 'block', 'col', b.col || '', [['', 'Full'], ['1/2', '½'], ['1/3', '⅓'], ['2/3', '⅔'], ['1/4', '¼'], ['3/4', '¾']], true) : '')
       + ldSelect('Animation', 'block', 'anim', b.anim || '', [['', 'Same as the site (' + (LD_ANIMS.filter(function(a) { return a[0] === ldAnimCfg().style; })[0] || LD_ANIMS[0])[1].toLowerCase() + ')']].concat(LD_ANIMS))
       + (b.tone === 'custom' ? '<div class="f"><label class="fl">Background colour</label><div class="cr"><input type="color" data-s="block" data-k="toneColor" value="' + (/^#[0-9a-f]{6}$/i.test(b.toneColor || '') ? b.toneColor : '#1f4d3a') + '"/><input type="text" data-s="block" data-k="toneColor" value="' + ldEsc(b.toneColor || '#1f4d3a') + '" style="flex:1"/></div><div style="font-size:10.5px;color:var(--ghost);margin-top:5px">The text turns white or black to suit the colour.</div></div>' : '')
-      + ldSelect('Show on', 'block', 'showOn', b.showOn || 'all', [['all', 'All screens'], ['desk', 'Larger screens only'], ['mob', 'Phones only']])
+      + ldSelect('Show on', 'block', 'showOn', b.showOn || 'all', [['all', 'All screens'], ['desk', 'Larger screens'], ['mob', 'Phones']])
       + '<div class="f"><label class="fl">Show between dates' + infoBtn('Optional. The block appears from the first date and disappears after the second, by the visitor’s own date: for an event that has passed, or a section that should only go live on launch day. Leave either blank.') + '</label><div style="display:flex;gap:6px;align-items:center"><input type="date" data-s="block" data-k="showFrom" value="' + ldEsc(b.showFrom || '') + '" style="flex:1;min-width:0"/><span style="font-size:11px;color:var(--ghost)">to</span><input type="date" data-s="block" data-k="showUntil" value="' + ldEsc(b.showUntil || '') + '" style="flex:1;min-width:0"/></div></div>'
       + ldRange('Space above', 'spaceTop', b.spaceTop != null ? b.spaceTop : 112, 0, 320, 4, 'px') + ldRange('Space below', 'spaceBottom', b.spaceBottom != null ? b.spaceBottom : 112, 0, 320, 4, 'px')
       + (b.type === 'imageText' ? ldRange('Image width', 'imgW', +b.imgW || 50, 25, 75, 1, '%') : '')
@@ -17109,7 +17211,7 @@ function renderLandingEditor() {
     if (b.type === 'divider') { /* no words of its own */ }
     else if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
     else html += ldArea(b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
-    if (LD_TW_TYPES.indexOf(b.type) >= 0) html += ldSelect('Text width', 'block', 'textW', b.textW || '', [['', 'Readable (about 760px)'], ['wide', 'Wide (about 1000px)'], ['full', 'The full width of the site'], ['edge', 'Edge to edge']])
+    if (LD_TW_TYPES.indexOf(b.type) >= 0) html += ldSelect('Text width' + infoBtn('Readable: about 760px. Wide: about 1000px. Full: the full width of the site. Edge: from one side of the screen to the other.'), 'block', 'textW', b.textW || '', [['', 'Readable'], ['wide', 'Wide'], ['full', 'Full'], ['edge', 'Edge']])
       + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">' + (b.type === 'text' ? 'How wide the heading and text can run. Lines much over 90 characters get harder to read, so wide text suits short paragraphs.' : 'How wide the heading and intro text can run.') + ' In a column, text always fills the column.</div>';
     if (b.type === 'banner') html += ldImage('Picture', 'block', 'image', b.image, 'A wide picture works best: at least 2400px across.') + ldField('Picture description (for screen readers)', 'block', 'alt', b.alt, 'Leave blank if it’s only decoration')
       + ldImage('Picture on phones (optional)', 'block', 'imageM', b.imageM, 'A taller crop for phones; without one, phones show the main picture.')
@@ -17412,6 +17514,46 @@ window.__ldMoveBlock = function(id, to) {
   if (to === i) return;
   arr.splice(to, 0, arr.splice(i, 1)[0]);
   LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+};
+/** The floating bar on a selected section: its most-used settings, each { k, label, v, opts: [[value, label]] }.
+ *  The panel keeps everything; this is the quick way to the few changed most. */
+var LD_SPACES = [['48', 'Tight'], ['80', 'Small'], ['112', 'Medium'], ['160', 'Large'], ['220', 'Extra large']];
+window.__ldQuick = function(id) {
+  if (TEXT_ONLY) return null;
+  var b = ldBlocks()[ldIndex(id)]; if (!b) return null;
+  var q = [], add = function(k, label, v, opts) { q.push({ k: k, label: label, v: String(v == null ? '' : v), opts: opts }); };
+  if (b.type === 'cards') {
+    add('cardsLay', 'Layout', b.cardsLay || 'grid', [['grid', 'Grid'], ['carousel', 'Carousel']]);
+    if (b.cardsLay === 'carousel') add('carPer', 'In view', b.carPer || '3.5', [['1', '1 card'], ['1.5', '1½ cards'], ['2', '2 cards'], ['2.5', '2½ cards'], ['3', '3 cards'], ['3.5', '3½ cards'], ['4', '4 cards'], ['5', '5 cards']]);
+    else add('cCols', 'Columns', String(+b.cCols || ''), [['', 'As many as fit'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]);
+    add('cardStyle', 'Style', b.cardStyle || 'simple', LD_CARD_STYLES);
+  }
+  if (b.type === 'split' || b.type === 'imageText') add('side', 'Picture', b.side || 'right', [['left', 'On the left'], ['right', 'On the right']]);
+  if (b.type === 'banner') add('bnH', 'Height', b.bnH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['full', 'Whole screen'], ['auto', 'The picture’s shape']]);
+  if (LD_TW_TYPES.indexOf(b.type) >= 0) add('textW', 'Text width', b.textW || '', [['', 'Readable'], ['wide', 'Wide'], ['full', 'Full width'], ['edge', 'Edge to edge']]);
+  if (ldColOk(b)) add('col', 'Width', b.col || '', [['', 'Full width'], ['1/2', 'Half'], ['1/3', 'A third'], ['2/3', 'Two thirds'], ['1/4', 'A quarter'], ['3/4', 'Three quarters']]);
+  var t = b.spaceTop != null ? +b.spaceTop : 112, bt = b.spaceBottom != null ? +b.spaceBottom : 112;
+  add('@space', 'Spacing', t === bt && LD_SPACES.some(function(x) { return +x[0] === t; }) ? String(t) : '', LD_SPACES);
+  return q;
+};
+window.__ldQuickSet = function(id, k, v) {
+  if (TEXT_ONLY) return;
+  var b = ldBlocks()[ldIndex(id)]; if (!b) return;
+  if (k === '@space') b.spaceTop = b.spaceBottom = +v;
+  else if (k === 'cCols') b.cCols = v === '' ? '' : +v;
+  else b[k] = v;
+  LDSEL = id; markDirty(); renderLandingList(); renderLandingEditor(); ldRefresh();
+};
+/** More settings: the section's settings in the panel, opened. */
+window.__ldQuickMore = function(id) {
+  if (LDSEL !== id) { LDSEL = id; renderLandingList(); renderLandingEditor(); }
+  setTimeout(function() {
+    var rp = el('rpc'); if (!rp) return;
+    var first = rp.querySelector(':scope > .rs.collapsed > .st'); if (first) first.click();
+    var n = el('lv-note'), top = rp.querySelector(':scope > .rs > .st');
+    (top || rp).scrollIntoView({ block: 'start', behavior: 'smooth' });
+    rp.animate && rp.animate([{ boxShadow: 'inset 3px 0 0 var(--accent)' }, { boxShadow: 'inset 3px 0 0 transparent' }], { duration: 900 });
+  }, 30);
 };
 window.__ldBlockSet = function(id, k, v) {
   if (TEXT_ONLY) return;
