@@ -477,6 +477,19 @@ await test('team projects: first admin, create, list, open, save, conflict, vers
   r = await ann(`/projects/proj-000001/versions/${vs[0].v}`);
   assert.equal(r.status, 200);
   assert.ok(etag2);
+  // autosaves: the first keeps a version, the next ones by the same person within 30 minutes don't
+  let et = (await (await ann('/projects')).json()).projects[0].etag;
+  const auto = async (f, tag) => { const x = await f('/projects/proj-000001', { method: 'PUT', body: await gz('{"a":' + Math.random() + '}'), headers: { 'If-Match': tag, 'X-Allto-Autosave': '1' } }); assert.equal(x.status, 200); return (await x.json()).project.etag; };
+  et = await auto(ann, et); et = await auto(ann, et); et = await auto(ann, et);
+  let vs2 = (await (await ann('/projects/proj-000001/versions')).json()).versions;
+  assert.equal(vs2.length, 3);
+  // someone else's autosave, or a manual save, keeps the one before as usual
+  et = await auto(bob, et);
+  r = await ann('/projects/proj-000001', { method: 'PUT', body: body1, headers: { 'If-Match': et } });
+  assert.equal(r.status, 200);
+  vs2 = (await (await ann('/projects/proj-000001/versions')).json()).versions;
+  assert.equal(vs2.length, 5);
+  assert.ok(vs2.some((v) => v.auto));
   // the team: only admins see and change it, and the last admin can't be removed
   assert.equal((await bob('/projects/team')).status, 403);
   assert.equal((await ann('/projects/team', { method: 'PUT', body: JSON.stringify({ members: { 'bob@turley.co.uk': 'editor' } }) })).status, 400);

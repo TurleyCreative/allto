@@ -7,7 +7,8 @@
  * simplified red line for the thumbnail) travels in headers and is kept as the object's metadata.
  *
  *   p/<id>.allto             the project
- *   v/<id>/<time>.allto      earlier versions: the one being replaced is kept on every save (last VERSIONS)
+ *   v/<id>/<time>.allto      earlier versions: the one being replaced is kept on every save (last VERSIONS), except
+ *                            that a run of autosaves (X-Allto-Autosave: 1) by one person keeps one every AUTO_KEEP
  *   bin/<id>.allto           deleted projects (kept, so a delete can be undone from the dashboard)
  *   team.json                { members: { email: 'admin' | 'editor' } }
  *
@@ -37,6 +38,7 @@
 import { publishRoutes } from './publish.js';
 import { dnsRoutes } from './dns.js';
 const VERSIONS = 20;
+const AUTO_KEEP = 30 * 60e3; // ms: how often a run of autosaves keeps a version
 const KINDS = { block: 1, page: 1, image: 1, site: 1 };
 const MAX_BYTES = 95 * 1024 * 1024;
 const ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
@@ -212,7 +214,7 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
       return new Response(o.body, { status: 200, headers: { ...h, 'Content-Type': 'application/gzip', 'Cache-Control': 'private, no-store' } });
     }
     const objs = await listAll(env.PROJECTS, `v/${id}/`, { include: ['customMetadata'] });
-    const versions = objs.map((o) => ({ v: o.key.slice(`v/${id}/`.length, -6), savedAt: (o.customMetadata || {}).updatedAt || '', savedBy: (o.customMetadata || {}).updatedBy || '', size: o.size }))
+    const versions = objs.map((o) => ({ v: o.key.slice(`v/${id}/`.length, -6), savedAt: (o.customMetadata || {}).updatedAt || '', savedBy: (o.customMetadata || {}).updatedBy || '', auto: (o.customMetadata || {}).auto === '1', size: o.size }))
       .sort((a, b) => (a.v < b.v ? 1 : -1));
     return json({ versions }, 200, h);
   }
@@ -241,7 +243,7 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
     if (body.byteLength > MAX_BYTES) return json({ error: 'This project is too big to save to the list (over 95 MB).' }, 413, h);
     const b = new Uint8Array(body, 0, 2);
     if (b[0] !== 0x1f || b[1] !== 0x8b) return json({ error: 'Send the project compressed (gzip).' }, 415, h);
-    const now = new Date().toISOString(), old = current ? current.customMetadata || {} : {};
+    const now = new Date().toISOString(), old = current ? current.customMetadata || {} : {}, auto = request.headers.get('X-Allto-Autosave') === '1';
     const meta = {
       name: fromHeader(request.headers.get('X-Allto-Name'), 160) || old.name || 'Untitled project',
       place: fromHeader(request.headers.get('X-Allto-Place'), 160),
@@ -250,7 +252,13 @@ export async function projectRoutes(request, env, { path, login, unlocked, json,
       updatedAt: now, updatedBy: email,
       createdAt: old.createdAt || now, createdBy: old.createdBy || email,
     };
-    if (current) {
+    if (auto) meta.auto = '1';
+    // An autosave over this person's own recent autosave replaces it without keeping a version, so the
+    // last VERSIONS aren't all a minute apart: a run of autosaves keeps one version every AUTO_KEEP.
+    const sinceKept = Date.parse(now) - Date.parse(old.keptAt || old.updatedAt || 0);
+    const quiet = auto && current && old.auto === '1' && old.updatedBy === email && sinceKept < AUTO_KEEP;
+    if (quiet) meta.keptAt = old.keptAt || old.updatedAt;
+    if (current && !quiet) {
       const full = await env.PROJECTS.get(key);
       if (full) await keepVersion(env, id, full);
     }

@@ -4164,6 +4164,8 @@ function takeInShared(opening: boolean): boolean {
 Allto?.onChange(() => map.isStyleLoaded() && takeInShared(false));
 // The .allto project file stores the latest site, masterplan and assumptions.
 Allto?.beforeSave?.(() => { saveProject(); writeMpExport(); });
+// Team projects open here save back to the list by themselves (Save's menu turns it off).
+(Allto as any)?.cloud?.autosave?.start?.();
 // A copy for Consultation from a plan saved before this existed.
 setTimeout(() => { try { if (!localStorage.getItem(MP_EXPORT_KEY)) writeMpExport(); } catch { /* ignore */ } }, 2500);
 window.addEventListener('focus', () => map.isStyleLoaded() && takeInShared(false));

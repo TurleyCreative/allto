@@ -531,6 +531,9 @@
         if (admin) items.push({ label: l ? 'Save as a new team project…' : 'Add to team projects…', sub: l ? 'A separate copy in the list' : 'So the team can find and open it', run: function () { cloudSave({ asNew: true }); } });
         if (!l && !admin) items.push({ label: 'Add to team projects', sub: 'Only an admin can add projects to the list', disabled: true, run: function () {} });
         items.push({ label: 'Download a .allto file', sub: 'A copy to keep or send', run: function () { Allto.saveFile(); } });
+        if (l) items.push(autoOn()
+          ? { label: 'Turn autosave off', sub: 'Autosave saves to team projects about once a minute while you work', run: function () { Allto.cloud.autosave.set(false); Allto.notify('Autosave is off in this browser. Save when you’re ready.'); } }
+          : { label: 'Turn autosave on', sub: 'Save to team projects about once a minute while you work', run: function () { Allto.cloud.autosave.set(true); Allto.notify('Autosave is on'); } });
         menu(anchor, items);
       });
     },
@@ -631,14 +634,16 @@
           if (!/x-allto|gzip/.test(blob.type)) throw new Error('This browser can’t compress the project. Use a current version of Chrome or Edge.');
           var h = { 'Content-Type': 'application/gzip', 'X-Allto-Name': enc(name), 'X-Allto-Place': enc(p.place), 'X-Allto-RedLine': enc(smallRing(p.redLine)), 'X-Allto-Products': enc(productsIn(data.store)) };
           if (l) h['If-Match'] = opts.force ? '*' : l.etag; else h['If-None-Match'] = '*';
+          if (opts.quiet) h['X-Allto-Autosave'] = '1';
           return api('projects/' + id, { method: 'PUT', headers: h, body: blob }).then(function (j) {
             setCloudLink({ id: id, etag: j.project.etag, name: name, hash: hash });
-            cloudP = null;
-            Allto.notify((l ? 'Saved “' : 'Added “') + name + '” to team projects');
+            cloudP = null; autoLast = Date.now();
+            if (!opts.quiet) { autoPaused = ''; Allto.notify((l ? 'Saved “' : 'Added “') + name + '” to team projects'); }
             return j.project;
           }, function (e) {
             if (e.status === 409 && l && e.body && e.body.current) {
               var c = e.body.current;
+              if (opts.quiet) { var ce = new Error('Someone else saved this project'); ce.conflict = c; throw ce; }
               return dialog({
                 title: 'Someone else saved this project',
                 text: escapeHtml(nameOf(c.updatedBy)) + ' saved “' + escapeHtml(c.name) + '” ' + escapeHtml(ago(c.updatedAt)) + ', after you opened it. Saving now would replace their changes.',
@@ -651,6 +656,7 @@
               });
             }
             if (e.status === 404 && l) {
+              if (opts.quiet) throw e;
               setCloudLink(null);
               throw new Error('“' + name + '” isn’t in team projects any more (it may have been deleted). Save it again to add it back.');
             }
@@ -658,7 +664,32 @@
           });
         });
       });
-    }).catch(function (e) { alert('Couldn’t save to team projects. ' + (e && e.message || e)); return null; });
+    }).catch(function (e) { if (opts.quiet) throw e; alert('Couldn’t save to team projects. ' + (e && e.message || e)); return null; });
+  }
+
+  // ---------------------------------------------------------------- autosave to team projects
+  // A team project open here is saved back to the list quietly, about once a minute while it changes, and
+  // when the tab is hidden. On by default; Save's menu turns it off (for this browser). If someone else saved
+  // the project in between it stops and says so, rather than asking mid-edit: pressing Save then asks as usual.
+  // Saves are marked as autosaves, so the Worker keeps one version per half hour of them, not one each.
+  var AUTO_KEY = 'allto:autosave', AUTO_EVERY = 60e3, autoT = 0, autoBusy = false, autoLast = 0, autoPaused = '', autoFns = [];
+  function autoOn() { try { return localStorage.getItem(AUTO_KEY) !== 'off'; } catch (e) { return true; } }
+  function autoTell(state, info) { autoFns.forEach(function (fn) { try { fn(state, info); } catch (e) { /* keep going */ } }); }
+  function autoTick(now) {
+    if (autoBusy || autoPaused || leaving || !autoOn() || !cloudLink()) return;
+    if (!now && Date.now() - autoLast < AUTO_EVERY) return;
+    if (!Allto.cloud.changedNow()) return;
+    autoBusy = true; autoTell('saving');
+    cloudSave({ quiet: true }).then(function (p) {
+      autoBusy = false; autoTell(p ? 'saved' : 'idle', p);
+    }, function (e) {
+      autoBusy = false; autoLast = Date.now();
+      if (e && e.conflict) {
+        autoPaused = 'conflict'; autoTell('paused', e.conflict);
+        Allto.notify('Autosave stopped: ' + nameOf(e.conflict.updatedBy) + ' saved this project too. Press Save to choose what to keep.');
+      } else if (e && (e.status === 403 || e.status === 404)) { autoPaused = 'refused'; autoTell('paused', e); }
+      else autoTell('error', e); // offline, say: the next round tries again
+    });
   }
 
   /** Open a team project (or one of its earlier versions) in this browser, after checking nothing here would be lost. */
@@ -733,6 +764,20 @@
 
   /** The small dialog and menu, for pages that want the same look. */
   Allto.ui = { dialog: dialog, menu: menu };
+  /** Autosave to team projects. start() once a product is ready; onState(fn(state, info)): saving, saved, paused, error, off. */
+  Allto.cloud.autosave = {
+    start: function () {
+      if (autoT) return;
+      autoLast = Date.now();
+      autoT = setInterval(autoTick, 15e3);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') autoTick(true); });
+    },
+    on: autoOn,
+    set: function (v) { try { localStorage.setItem(AUTO_KEY, v ? 'on' : 'off'); } catch (e) { /* storage blocked */ } autoPaused = ''; autoTell(v ? 'on' : 'off'); if (v) autoTick(true); },
+    paused: function () { return autoPaused; },
+    onState: function (fn) { autoFns.push(fn); },
+    now: function () { autoTick(true); },
+  };
   window.Allto = Allto;
   (function () {
     var l = cloudLink();

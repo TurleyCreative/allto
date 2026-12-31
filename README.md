@@ -31,6 +31,13 @@ In the consultation editor the allto logo (top left) goes back to this list. Lea
 or reloading the tab, first offers to save it to team projects and to publish changes that aren't on the live site
 yet (only when there are some). New asks what you're making: a website with a map story, the map story only, a
 company or event website, a blank website, or a saved site template, plus the project's name.
+Team projects autosave about once a minute while you work (Save → Turn autosave off to stop it in a browser);
+a run of autosaves keeps one saved version every half hour, so the history isn't filled with them.
+
+The **Grid layout** block (Layout in Add a block) is the canvas on a grid, like Squarespace's Fluid Engine: set the
+columns, rows, square or fixed-height cells and the space between; the cells show in the preview and layers snap to
+whole cells as they're dragged, resized or moved with the arrow keys (Alt places freely). Any canvas can switch to
+a grid and back in its Layout setting; phones get their own columns and rows with the canvas's own phone layout.
 
 ## One look
 

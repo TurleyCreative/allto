@@ -91,6 +91,11 @@ projects aren't switched on yet. Fix it and run the "Deploy to Cloudflare" workf
 **Safety.**
 - Every save keeps the version it replaces (the last 20). Home page → More → Earlier versions opens one;
   saving it makes it current again.
+- Autosave: a team project open in Consultation, Present or Place saves itself back to the list about once a
+  minute while it changes, and when the tab is hidden (Save → Turn autosave off, per browser). Autosaves send
+  `X-Allto-Autosave: 1`; a run of them by one person keeps one version every 30 minutes instead of one per save,
+  so the last 20 aren't all a minute apart. If someone else saved in between, autosave stops and says so;
+  pressing Save then asks what to keep, as usual.
 - If two people save the same project, the second is told who saved and when, and chooses: save theirs as
   a copy, open the other person's, or replace it.
 - Deleting moves the project to `bin/` in the bucket rather than erasing it. To bring one back, copy

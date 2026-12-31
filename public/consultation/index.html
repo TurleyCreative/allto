@@ -504,6 +504,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 "use strict";
 
 var LUCIDE_PATHS = {
+  'grid-3x3': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
   'map-pin': '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
   'map': '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4 2a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.617a1 1 0 0 1 .553-.894l4-2a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/>',
   'navigation': '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
@@ -2717,6 +2718,19 @@ function clearAutoSave() {
       setTimeout(initPreview, 150);
     } else {
       switchMain('settings');
+    }
+    // Autosave to team projects (allto.js): it reads the project as saved here, so write it first; say how it went.
+    if (window.Allto && Allto.cloud && Allto.cloud.autosave) {
+      if (Allto.beforeSave) Allto.beforeSave(function() { try { localStorage.setItem(autoSaveKey, JSON.stringify(P)); } catch (e) {} });
+      var autoSay = function(t, keep) { var st = el('auto-status'); if (!st) { var ss = el('save-status'); if (!ss) return; st = document.createElement('span'); st.id = 'auto-status'; st.className = 'tb-status'; st.setAttribute('role', 'status'); st.setAttribute('aria-live', 'polite'); st.style.marginLeft = '8px'; ss.insertAdjacentElement('afterend', st); } st.textContent = t; clearTimeout(autoSay._t); if (!keep) autoSay._t = setTimeout(function() { if (st.textContent === t) st.textContent = ''; }, 5000); };
+      Allto.cloud.autosave.onState(function(state) {
+        if (state === 'saving') autoSay('Autosaving…', true);
+        else if (state === 'saved') autoSay('Autosaved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        else if (state === 'paused') autoSay('Autosave stopped: press Save', true);
+        else if (state === 'error') autoSay('Couldn’t autosave: trying again soon');
+        else if (state === 'off') autoSay('Autosave off');
+      });
+      Allto.cloud.autosave.start();
     }
     // Just pressed New: ask what this project is (the intro can go straight away).
     setTimeout(function() { if (edNewSetup()) hideSplash(); }, 200);
@@ -9438,6 +9452,7 @@ var LD_TYPES = {
   embed:     { label: 'Embed',           icon: 'code' },
   artwork:   { label: 'Artwork (SVG or Lottie)', icon: 'pen-tool' },
   canvas:    { label: 'Canvas (free layout)', icon: 'move' },
+  gridlayout: { label: 'Grid layout', icon: 'grid-3x3', alias: 'canvas' },
   marquee:   { label: 'Marquee (scrolling words)', icon: 'move-horizontal', lab: 'text' },
   carousel:  { label: 'Carousel', icon: 'gallery-horizontal-end', alias: 'cards' },
   bento:     { label: 'Bento grid', icon: 'layout-dashboard' },
@@ -9450,7 +9465,7 @@ var LD_PICK = [
   ['Pictures and media', ['imageText', 'split', 'logoText', 'gallery', 'video', 'compare', 'logos', 'artwork', 'embed']],
   ['Lists', ['facts', 'cards', 'carousel', 'timeline', 'vtimeline', 'documents', 'events', 'people', 'plans', 'posts']],
   ['Map and forms', ['map', 'register', 'form']],
-  ['Layout', ['bento', 'divider', 'canvas']]
+  ['Layout', ['gridlayout', 'canvas', 'bento', 'divider']]
 ];
 var LD_PICK_NAME = { vtimeline: 'Timeline, vertical', bento: 'Bento grid', split: 'Split, full width', faq: 'Questions (FAQ)', register: 'Updates sign-up', artwork: 'SVG or Lottie', canvas: 'Canvas (free layout)', marquee: 'Marquee', plans: 'Services or prices' };
 var LD_FORM_KINDS = [['text', 'Short answer'], ['textarea', 'Long answer'], ['email', 'Email address'], ['tel', 'Phone number'], ['postcode', 'Postcode'], ['number', 'Number'], ['date', 'Date'], ['select', 'Drop-down'], ['radio', 'One of several choices'], ['checkboxes', 'Tick boxes']];
@@ -10854,6 +10869,20 @@ function ldVTimelineHTML(b, items, I) {
 
 /* ---------- New blocks from the picker that are set-ups of existing ones ---------- */
 function ldAliasBlock(type) {
+  if (type === 'gridlayout') {
+    // A canvas on a grid, like Squarespace's Fluid Engine: 24 columns of square cells; everything snaps to them.
+    var g = ldNewBlock('canvas'), id = function(n) { return 'cl' + Date.now().toString(36) + n; };
+    g.cvGrid = '1'; g.gCols = 24; g.gRows = 12; g.gRowK = 'sq'; g.gGap = 10;
+    var gd = ldCvGrid(g, false), cell = function(c0, r0, cs, rs) { var px = gd.cw + gd.G, py = gd.R + gd.G; return { x: +(c0 * px).toFixed(2), y: +(r0 * py).toFixed(2), w: +(cs * px - gd.G).toFixed(2), h: +(rs * py - gd.G).toFixed(2) }; };
+    var put = function(l, c) { var t = l.kind === 'text'; Object.assign(l, c); if (t) delete l.h; return l; };
+    g.cv = [
+      put({ id: id(1), kind: 'image', src: '', alt: '', fit: 'cover', rad: 999, rot: 0 }, cell(1, 1, 8, 9)),
+      put({ id: id(2), kind: 'text', text: 'Build on\nthe grid', fs: 96, fw: 700, font: 'head', al: 'left', lh: 0.95, rot: 0 }, cell(10, 2, 14, 4)),
+      put({ id: id(3), kind: 'text', text: 'Drag anything and it snaps to the cells. Set the columns, rows and cell size on the right.', fs: 20, fw: 400, font: 'body', al: 'left', lh: 1.35, rot: 0 }, cell(10, 7, 9, 2)),
+      put({ id: id(4), kind: 'button', label: 'Find out more', link: '', bst: 'fill', rot: 0 }, cell(10, 10, 6, 1))
+    ];
+    return g;
+  }
   if (type === 'carousel') {
     var c = ldNewBlock('cards');
     c.eyebrow = 'The proposals'; c.heading = 'Five things that will change'; c.cardStyle = 'print'; c.cardsLay = 'carousel'; c.carNav = 'scale'; c.cardOpen = 'page'; c.dtBack = 'Back to the proposals'; c.carPer = '3.5';
@@ -13679,6 +13708,7 @@ function ldCvNewLayer(kind, b) {
   if (kind === 'button') { l.label = 'Find out more'; l.link = ''; l.bst = 'fill'; l.w = 220; l.h = 54; }
   if (kind === 'svg') { l.svg = ''; l.alt = ''; l.w = 360; l.h = 270; }
   if (b.cvMob) l.m = ldCvPhoneOf(l, b);
+  if (b.cvGrid) ldCvSnapLayer(l, b);
   return l;
 }
 /** A first phone layout for a layer: full width (less margins) at its place in reading order, text smaller. */
@@ -13703,6 +13733,44 @@ function ldCvStack(b) {
   });
   b.cvHm = Math.max(200, y + 16);
 }
+/**
+ * Canvas on a grid (b.cvGrid): columns gCols (gColsM on phones) across the artboard, gRows (gRowsM) rows of square
+ * cells or rows gRowH tall (gRowK 'px'), gGap between. The canvas is as tall as its rows, and layers snap to whole
+ * cells. Positions are still x, y, w, h on the artboard, so a grid can be switched off and on without losing them.
+ */
+function ldCvGrid(b, ph) {
+  if (!b.cvGrid) return null;
+  var W = ph ? LD_CV_WM : LD_CV_W, C = Math.max(2, Math.min(36, Math.round(+(ph ? b.gColsM : b.gCols) || (ph ? 8 : 24))));
+  var G = Math.max(0, Math.min(48, b.gGap != null && b.gGap !== '' ? +b.gGap : 10)), cw = (W - (C - 1) * G) / C;
+  var R = b.gRowK === 'px' ? Math.max(12, Math.min(400, +b.gRowH || 60)) : cw, N = Math.max(1, Math.min(80, Math.round(+(ph ? b.gRowsM : b.gRows) || (ph ? 16 : 12))));
+  return { C: C, G: G, cw: cw, R: R, N: N, W: W, H: Math.round(N * R + (N - 1) * G) };
+}
+/** A box moved onto whole cells: the nearest cell for its top left, and the nearest number of cells across and down. */
+function ldCvSnapG(g, q, text) {
+  var px = q.cw + q.G, py = q.R + q.G, cl = function(v, a, z) { return Math.max(a, Math.min(z, v)); };
+  var cs = cl(Math.round(((+g.w || px) + q.G) / px), 1, q.C), rs = text ? 1 : cl(Math.round(((+g.h || q.R) + q.G) / py), 1, q.N);
+  var c0 = cl(Math.round((+g.x || 0) / px), 0, q.C - cs), r0 = cl(Math.round((+g.y || 0) / py), 0, q.N - rs);
+  var o = { x: +(c0 * px).toFixed(2), y: +(r0 * py).toFixed(2), w: +(cs * px - q.G).toFixed(2) };
+  if (!text) o.h = +(rs * py - q.G).toFixed(2);
+  return o;
+}
+function ldCvSnapLayer(l, b) {
+  var t = l.kind === 'text', gd = ldCvGrid(b, false); if (!gd) return;
+  Object.assign(l, ldCvSnapG(l, gd, t));
+  if (b.cvMob && l.m) { var gm = ldCvGrid(b, true); Object.assign(l.m, ldCvSnapG({ x: l.m.x, y: l.m.y, w: l.m.w, h: l.m.h }, gm, t)); }
+}
+function ldCvSnapAll(b) { (b.cv || []).forEach(function(l) { ldCvSnapLayer(l, b); }); }
+/** The Grid settings in the canvas panel. */
+function ldCvGridPanel(b) {
+  var on = !!b.cvGrid, q = ldCvGrid(b, false);
+  return ldSelect('Layout', 'block', 'cvGrid', on ? '1' : '', [['', 'Free: place anything anywhere'], ['1', 'On a grid: snap to cells']], true)
+    + (on ? ldRange('Columns', 'gCols', q.C, 2, 36, 1, '') + ldRange('Rows', 'gRows', q.N, 1, 80, 1, '')
+      + ldSelect('Cell height', 'block', 'gRowK', b.gRowK === 'px' ? 'px' : 'sq', [['sq', 'Square cells'], ['px', 'A set height']], true)
+      + (b.gRowK === 'px' ? ldRange('Row height', 'gRowH', Math.round(q.R), 12, 400, 2, 'px') : '')
+      + ldRange('Space between cells', 'gGap', q.G, 0, 48, 1, 'px')
+      + (b.cvMob ? ldRange('Columns on phones', 'gColsM', ldCvGrid(b, true).C, 2, 12, 1, '') + ldRange('Rows on phones', 'gRowsM', ldCvGrid(b, true).N, 1, 80, 1, '') : '')
+      + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Cells are ' + Math.round(q.cw) + ' × ' + Math.round(q.R) + 'px on a 1200px-wide page, and grow and shrink with the screen; the section is ' + q.H + 'px tall. In the preview the grid shows behind the layers: drag and resize and they snap to whole cells (hold Alt to place freely). Arrow keys move a cell at a time.</div>' : '');
+}
 function ldCvColour(v, fallback) {
   if (/^#[0-9a-f]{6}$/i.test(v || '')) return v;
   if (v === 'accent') return 'var(--accent)';
@@ -13713,6 +13781,8 @@ function ldCvColour(v, fallback) {
 }
 function ldCanvasHTML(b) {
   var W = LD_CV_W, H = Math.max(120, Math.min(4000, +b.cvH || 600)), own = !!b.cvMob, Wm = LD_CV_WM, Hm = Math.max(120, Math.min(6000, +b.cvHm || 700));
+  var gd = ldCvGrid(b, false), gm = gd && own ? ldCvGrid(b, true) : null, gAt = '';
+  if (gd) { H = gd.H; if (gm) Hm = gm.H; if (_LD_PREVIEW) gAt = ' data-grid="' + [gd.C, gd.G, gd.cw, gd.R, gd.N].join(',') + '"' + (gm ? ' data-gridm="' + [gm.C, gm.G, gm.cw, gm.R, gm.N].join(',') + '"' : ''); }
   var pc = function(v, of) { return +((+v || 0) / of * 100).toFixed(3) + '%'; }, cq = function(v, of) { return +((+v || 0) / of * 100).toFixed(3) + 'cqw'; };
   var ls = (b.cv || []).map(function(l, z) { return { l: l, z: z }; });
   // Reading order (and keyboard order) follows the layout: top to bottom, then left to right.
@@ -13749,7 +13819,7 @@ function ldCanvasHTML(b) {
     if (l.link && k !== 'button') { var lk2 = ldLinkHref(l.link); if (lk2) inner = '<a class="ld-cv-a" href="' + h(lk2.href) + '"' + (lk2.ext ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>'; }
     return '<div class="ld-cv-l k-' + k + (l.hideM ? ' m-hide' : '') + '" data-layer="' + h(l.id) + '" data-l="' + h(l.id) + '" style="' + st + '"' + a11y + lxAt + '>' + inner + '</div>';
   }).join('');
-  return '<div class="ld-cv' + (own ? ' has-m' : '') + '" data-cv="' + h(b.id) + '"' + (cvDepth ? ' data-depth="1"' : '') + ' data-h="' + H + '" data-hm="' + Hm + '" style="--cvar:' + W + '/' + H + ';--cvarm:' + Wm + '/' + Hm + '">' + body + cvDefs + '</div>';
+  return '<div class="ld-cv' + (own ? ' has-m' : '') + '" data-cv="' + h(b.id) + '"' + gAt + (cvDepth ? ' data-depth="1"' : '') + ' data-h="' + H + '" data-hm="' + Hm + '" style="--cvar:' + W + '/' + H + ';--cvarm:' + Wm + '/' + Hm + '">' + body + cvDefs + '</div>';
 }
 var LD_CANVAS_CSS = '.ld-cv{position:relative;width:100%;aspect-ratio:var(--cvar);container-type:inline-size}.ld-cv-full{padding:0}.ld-narrow+.ld-cv{margin-top:36px}'
   + '.ld-cv-l{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h)}.ld-cv-in{width:100%;height:100%;transform:rotate(var(--r,0deg))}.ld-cv-a{display:block;width:100%;height:100%;color:inherit;text-decoration:none}'
@@ -13767,7 +13837,8 @@ function ldCanvasEdit() {
     + '.cv-h.nw{left:-6px;top:-6px;cursor:nwse-resize}.cv-h.ne{right:-6px;top:-6px;cursor:nesw-resize}.cv-h.sw{left:-6px;bottom:-6px;cursor:nesw-resize}.cv-h.se{right:-6px;bottom:-6px;cursor:nwse-resize}.cv-h.e{right:-6px;top:calc(50% - 6px);cursor:ew-resize}'
     + '.cv-g{position:absolute;background:#ff3d7f;z-index:1001;pointer-events:none}.cv-g.v{width:1px;top:0;bottom:0}.cv-g.h{height:1px;left:0;right:0}'
     + '.cv-tag{position:absolute;left:0;top:-22px;font:600 10px system-ui,sans-serif;background:#8b93ff;color:#fff;padding:2px 6px;border-radius:3px;white-space:nowrap;pointer-events:none;z-index:1001}'
-    + '.ld-cv-l [contenteditable]{cursor:text;outline:none;box-shadow:0 0 0 2px #ffb84d}';
+    + '.ld-cv-l [contenteditable]{cursor:text;outline:none;box-shadow:0 0 0 2px #ffb84d}'
+    + '.cv-grid{position:absolute;inset:0;pointer-events:none;z-index:0}.cv-grid i{position:absolute;background:rgba(128,128,128,.09);border-radius:2px;transition:background .15s}.ld-cv.cv-drag .cv-grid i{background:rgba(128,128,128,.15)}.cv-grid i.hit{background:rgba(139,147,255,.22)!important}';
   document.head.appendChild(st);
   var cur = E.__ldCvCur ? E.__ldCvCur() : {};
   document.querySelectorAll('.ld-cv').forEach(function(cv) {
@@ -13776,6 +13847,43 @@ function ldCanvasEdit() {
     var AW = function() { return phone() ? 390 : 1200; }, AH = function() { return phone() ? +cv.getAttribute('data-hm') : +cv.getAttribute('data-h'); };
     var sc = function() { return cv.clientWidth / AW(); };
     var sel = null, editing = null;
+    // On a grid (data-grid: columns, gap, cell width, row height, rows): the cells show behind the layers and
+    // moving or resizing snaps to whole cells. Alt places freely.
+    var GR = function() { var a = cv.getAttribute(phone() ? 'data-gridm' : 'data-grid'); if (!a) return null; var v = a.split(',').map(Number); return { C: v[0], G: v[1], cw: v[2], R: v[3], N: v[4] }; };
+    var gcl = function(v, a, z) { return Math.max(a, Math.min(z, v)); };
+    var gsnap = function(g, c, text) {
+      var q = GR(); if (!q) return g;
+      var px = q.cw + q.G, py = q.R + q.G, o;
+      if (!c) {
+        var cs = gcl(Math.round((g.w + q.G) / px), 1, q.C), rs = text ? 1 : gcl(Math.round((g.h + q.G) / py), 1, q.N);
+        o = { x: gcl(Math.round(g.x / px), 0, q.C - cs) * px, y: gcl(Math.round(g.y / py), 0, q.N - rs) * py, w: cs * px - q.G, h: text ? g.h : rs * py - q.G };
+      } else {
+        var c0 = gcl(Math.round(g.x / px), 0, q.C - 1), c1 = gcl(Math.round((g.x + g.w + q.G) / px), 1, q.C);
+        var r0 = gcl(Math.round(g.y / py), 0, q.N - 1), r1 = gcl(Math.round((g.y + g.h + q.G) / py), 1, q.N);
+        if (/w/.test(c)) c0 = Math.min(c0, c1 - 1); else c1 = Math.max(c1, c0 + 1);
+        if (/n/.test(c)) r0 = Math.min(r0, r1 - 1); else r1 = Math.max(r1, r0 + 1);
+        o = { x: c0 * px, y: r0 * py, w: (c1 - c0) * px - q.G, h: text ? g.h : (r1 - r0) * py - q.G };
+      }
+      return o;
+    };
+    var cells = [];
+    var drawGrid = function() {
+      var old = cv.querySelector(':scope > .cv-grid'); if (old) old.remove(); cells = [];
+      var q = GR(); if (!q) return;
+      var px = q.cw + q.G, py = q.R + q.G, aw = AW(), ah = AH(), d = document.createElement('div'), html = '';
+      d.className = 'cv-grid'; d.setAttribute('aria-hidden', 'true');
+      for (var r = 0; r < q.N; r++) for (var c = 0; c < q.C; c++) html += '<i style="left:' + (c * px / aw * 100) + '%;top:' + (r * py / ah * 100) + '%;width:' + (q.cw / aw * 100) + '%;height:' + (q.R / ah * 100) + '%" data-c="' + c + '" data-r="' + r + '"></i>';
+      d.innerHTML = html; cv.insertBefore(d, cv.firstChild); cells = Array.prototype.slice.call(d.children);
+    };
+    // The cells a box covers light up while it moves.
+    var hit = function(g) {
+      var q = GR(); if (!q || !cells.length) return;
+      var px = q.cw + q.G, py = q.R + q.G, c0 = Math.round(g.x / px), r0 = Math.round(g.y / py), c1 = Math.round((g.x + g.w + q.G) / px), r1 = Math.round((g.y + g.h + q.G) / py);
+      cells.forEach(function(i) { var c = +i.getAttribute('data-c'), r = +i.getAttribute('data-r'); i.classList.toggle('hit', c >= c0 && c < c1 && r >= r0 && r < r1); });
+    };
+    var unhit = function() { cells.forEach(function(i) { i.classList.remove('hit'); }); cv.classList.remove('cv-drag'); };
+    drawGrid();
+    var gridW = cv.clientWidth; window.addEventListener('resize', function() { if (cv.clientWidth !== gridW) { gridW = cv.clientWidth; drawGrid(); } });
     var geo = function(el) { var s = sc(); return { x: el.offsetLeft / s, y: el.offsetTop / s, w: el.offsetWidth / s, h: el.offsetHeight / s }; };
     var place = function(el, g, text) { var aw = AW(), ah = AH(); el.style.left = (g.x / aw * 100) + '%'; el.style.top = (g.y / ah * 100) + '%'; el.style.width = (g.w / aw * 100) + '%'; if (!text) el.style.height = (g.h / ah * 100) + '%'; };
     var guides = [];
@@ -13796,9 +13904,9 @@ function ldCanvasEdit() {
       }
       return g;
     };
-    var r1 = function(v) { return Math.round(v); };
+    var r1 = function(v) { return GR() ? Math.round(v * 100) / 100 : Math.round(v); };
     var commit = function(el, g) { var t = el.classList.contains('k-text'), p = { x: r1(g.x), y: r1(g.y), w: Math.max(8, r1(g.w)) }; if (!t) p.h = Math.max(8, r1(g.h)); E.__ldCvSet(bid, el.getAttribute('data-l'), p, phone() ? 'm' : 'd'); };
-    var tag = function(el) { var tg = el.querySelector(':scope > .cv-tag'); if (!tg) { tg = document.createElement('div'); tg.className = 'cv-tag'; el.appendChild(tg); } var g = geo(el); tg.textContent = r1(g.x) + ', ' + r1(g.y) + '  ' + r1(g.w) + (el.classList.contains('k-text') ? '' : ' × ' + r1(g.h)) + (phone() ? '  (phone)' : ''); };
+    var tag = function(el) { var tg = el.querySelector(':scope > .cv-tag'); if (!tg) { tg = document.createElement('div'); tg.className = 'cv-tag'; el.appendChild(tg); } var g = geo(el), q = GR(); if (q) { var px = q.cw + q.G, py = q.R + q.G, cs = Math.round((g.w + q.G) / px), rs = Math.round((g.h + q.G) / py); tg.textContent = 'Column ' + (Math.round(g.x / px) + 1) + ', row ' + (Math.round(g.y / py) + 1) + '  ·  ' + cs + (el.classList.contains('k-text') ? ' across' : ' × ' + rs) + ' cells' + (phone() ? '  (phone)' : ''); return; } tg.textContent = r1(g.x) + ', ' + r1(g.y) + '  ' + r1(g.w) + (el.classList.contains('k-text') ? '' : ' × ' + r1(g.h)) + (phone() ? '  (phone)' : ''); };
     var select = function(el, tell) {
       cv.querySelectorAll('.cv-on').forEach(function(x) { x.classList.remove('cv-on'); x.querySelectorAll(':scope > .cv-h, :scope > .cv-tag').forEach(function(hh) { hh.remove(); }); });
       sel = el;
@@ -13821,18 +13929,20 @@ function ldCanvasEdit() {
         var s = sc(), dx = (ev.clientX - x0) / s, dy = (ev.clientY - y0) / s, g = { x: g0.x, y: g0.y, w: g0.w, h: g0.h };
         if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 3) return;
         moved = true;
-        if (!c) { g.x += dx; g.y += dy; g = snap(el, g, true); }
+        var q = !ev.altKey && GR(); if (q) cv.classList.add('cv-drag');
+        if (!c) { g.x += dx; g.y += dy; g = q ? (clearG(), gsnap(g, '', text)) : snap(el, g, true); }
         else {
           if (/w/.test(c)) { g.x += dx; g.w -= dx; } if (/e/.test(c)) g.w += dx;
           if (/n/.test(c)) { g.y += dy; g.h -= dy; } if (/s/.test(c)) g.h += dy;
           if (ev.shiftKey && c.length === 2) { var nh = g.w / ratio; if (/n/.test(c)) g.y -= nh - g.h; g.h = nh; }
-          if (c === 'se' || c === 'e') g = snap(el, g, false); else clearG();
+          if (q) { clearG(); g = gsnap(g, c, text); } else if (c === 'se' || c === 'e') g = snap(el, g, false); else clearG();
           g.w = Math.max(8, g.w); g.h = Math.max(8, g.h);
         }
+        if (q) hit(text ? { x: g.x, y: g.y, w: g.w, h: el.offsetHeight / sc() } : g); else unhit();
         if (ev.altKey) clearG();
         place(el, g, text); tag(el); el._g = g;
       };
-      var up = function() { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); clearG(); if (moved && el._g) commit(el, el._g); };
+      var up = function() { unhit(); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); clearG(); if (moved && el._g) commit(el, el._g); };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     }, true);
     // Double-click words to change them in place.
@@ -13845,12 +13955,13 @@ function ldCanvasEdit() {
     // Arrow keys nudge (Shift: 10px), Delete removes, Escape lets go.
     document.addEventListener('keydown', function(e) {
       if (!sel || editing || !cv.contains(sel) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
-      var d = e.shiftKey ? 10 : 1, k = e.key, g = geo(sel);
+      var d = e.shiftKey ? 10 : 1, k = e.key, g = geo(sel), gq = GR(), dX = gq ? gq.cw + gq.G : d, dY = gq ? gq.R + gq.G : d;
       if (k === 'Escape') { select(null, true); return; }
       if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); if (E.__ldCvDel) E.__ldCvDel(bid, sel.getAttribute('data-l')); return; }
       if (!/^Arrow/.test(k)) return;
       e.preventDefault();
-      if (k === 'ArrowLeft') g.x -= d; if (k === 'ArrowRight') g.x += d; if (k === 'ArrowUp') g.y -= d; if (k === 'ArrowDown') g.y += d;
+      if (k === 'ArrowLeft') g.x -= dX; if (k === 'ArrowRight') g.x += dX; if (k === 'ArrowUp') g.y -= dY; if (k === 'ArrowDown') g.y += dY;
+      if (gq) g = gsnap(g, '', sel.classList.contains('k-text'));
       place(sel, g, sel.classList.contains('k-text')); tag(sel);
       clearTimeout(sel._nt); var el = sel; el._nt = setTimeout(function() { commit(el, g); }, 450);
     });
@@ -13870,10 +13981,10 @@ function ldCanvasPanelHTML(b) {
       + (/^#/.test(v || '') || v === 'custom' ? '<input type="color" data-s="cvl" data-k="' + k + '" value="' + (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#1f4d3a') + '" style="width:34px;height:28px;padding:0"/>' : '') + '</div></div>';
   };
   var html = '</div><div class="rs"><div class="st">Canvas' + infoBtn('Place text, pictures, shapes, buttons and SVGs anywhere, like an artboard. In the preview: drag to move, pull the corners to resize (Shift keeps the shape), double-click words to change them, arrow keys nudge (Shift for 10px), Delete removes, Alt turns snapping off. Layers snap to the canvas edges and middle and to each other. The canvas is drawn 1200px wide and scales with the screen; give it its own phone layout to arrange it separately for phones.') + '</div>'
-    + ldRange('Height', 'cvH', +b.cvH || 600, 160, 2400, 10, 'px')
+    + ldCvGridPanel(b) + (b.cvGrid ? '' : ldRange('Height', 'cvH', +b.cvH || 600, 160, 2400, 10, 'px'))
     + ldSelect('Width', 'block', 'cvWide', b.cvWide || 'content', [['content', 'Lined up with the page'], ['full', 'Edge to edge']])
     + '<div class="lr" style="margin-bottom:6px"><span class="ll">Own phone layout' + infoBtn('Off, phones show the canvas scaled down, which can make words small. On, arrange it again for a 390px-wide phone: switch the preview to Phone and drag there, or choose Phone below. It starts as the layers stacked in reading order.') + '</span><button class="tg' + (b.cvMob ? ' on' : '') + '" data-cv-mob="1"></button></div>'
-    + (b.cvMob ? ldRange('Phone height', 'cvHm', +b.cvHm || 700, 160, 4000, 10, 'px')
+    + (b.cvMob ? (b.cvGrid ? '' : ldRange('Phone height', 'cvHm', +b.cvHm || 700, 160, 4000, 10, 'px'))
       + '<div style="display:flex;gap:4px;margin-bottom:10px"><button class="btn ' + (ph ? 'btn-g' : '') + '" data-cv-mode="d" style="flex:1;font-size:11px' + (ph ? '' : ';background:var(--ink);color:var(--bg)') + '">' + lucideSVG('monitor', 11, 'currentColor') + ' Desktop</button><button class="btn ' + (ph ? '' : 'btn-g') + '" data-cv-mode="m" style="flex:1;font-size:11px' + (ph ? ';background:var(--ink);color:var(--bg)' : '') + '">' + lucideSVG('smartphone', 11, 'currentColor') + ' Phone</button></div>' : '')
     + '<div class="f"><label class="fl">Add a layer</label><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">' + LD_CV_KINDS.map(function(k) { return '<button class="btn btn-g" data-cv-add="' + k[0] + '" title="Add ' + k[1].toLowerCase() + '" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;padding:6px 2px">' + lucideSVG(k[2], 14, 'currentColor') + k[1] + '</button>'; }).join('') + '</div></div>'
     + '<div class="f"><label class="fl">Layers <span style="font-weight:400;color:var(--ghost)">(top first)</span></label>'
@@ -13914,7 +14025,7 @@ function ldCanvasPanelHTML(b) {
 }
 function ldCanvasBind(rp, b) {
   var re = function(keep) { markDirty(); renderLandingEditor(); ldRefresh(keep); };
-  var mob = rp.querySelector('[data-cv-mob]'); if (mob) mob.onclick = function() { b.cvMob = !b.cvMob; if (b.cvMob && !(b.cv || []).some(function(x) { return x.m; })) ldCvStack(b); if (!b.cvMob) LD_CVMODE = 'd'; re(); };
+  var mob = rp.querySelector('[data-cv-mob]'); if (mob) mob.onclick = function() { b.cvMob = !b.cvMob; if (b.cvMob && !(b.cv || []).some(function(x) { return x.m; })) { ldCvStack(b); if (b.cvGrid) ldCvSnapAll(b); } if (!b.cvMob) LD_CVMODE = 'd'; re(); };
   rp.querySelectorAll('[data-cv-mode]').forEach(function(x) { x.onclick = function() { LD_CVMODE = x.dataset.cvMode; renderLandingEditor(); }; });
   rp.querySelectorAll('[data-cv-add]').forEach(function(x) { x.onclick = function() { var l = ldCvNewLayer(x.dataset.cvAdd, b); (b.cv = b.cv || []).push(l); LD_CVSEL = l.id; re(); }; });
   rp.querySelectorAll('[data-cvl-sel]').forEach(function(x) { x.onclick = function(e) { if (e.target.closest('button')) return; LD_CVSEL = x.dataset.cvlSel; renderLandingEditor(); ldRefresh(); }; });
@@ -15480,7 +15591,7 @@ function ldHistoryPanel() {
     box.innerHTML = vs.map(function(v) {
       var at = v.savedAt || v.v, d = new Date(at);
       return '<div class="ld-ver"><span><b>' + h(isNaN(d) ? at : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) + '</b>'
-        + (v.savedBy ? '<small>' + h(String(v.savedBy).split('@')[0]) + '</small>' : '') + '</span><button class="btn btn-g" data-ver="' + h(v.v) + '">Open</button></div>';
+        + (v.savedBy || v.auto ? '<small>' + h(String(v.savedBy || '').split('@')[0] + (v.auto ? (v.savedBy ? ' · ' : '') + 'autosaved' : '')) + '</small>' : '') + '</span><button class="btn btn-g" data-ver="' + h(v.v) + '">Open</button></div>';
     }).join('');
     box.querySelectorAll('[data-ver]').forEach(function(b) { b.onclick = function() { Allto.cloud.openVersion(link.id, b.dataset.ver, { name: link.name }); }; });
   }, function(e) { var box = el('ld-hist-v'); if (box) box.textContent = 'Couldn’t load the versions: ' + e.message; });
@@ -15736,7 +15847,7 @@ function renderLandingList() {
     + (pgEd ? item('page', lucideSVG('type', 12, 'currentColor'), 'Page title and introduction') : item('hero', lucideSVG('image', 12, 'currentColor'), 'Hero')) + '</div>';
   html += '<div class="ps"><div class="st">Blocks</div>';
   ldBlocks().forEach(function(b, i) {
-    var t = LD_TYPES[b.type] || { label: b.type };
+    var t = b.type === 'canvas' && b.cvGrid ? { label: 'Grid layout' } : LD_TYPES[b.type] || { label: b.type };
     var bTag = (b.col && LD_COLW[b.col] && ldColOk(b) ? ' <span style="color:var(--ghost);font-size:10.5px">· ' + ({ '1/2': 'half', '1/3': 'third', '2/3': 'two thirds', '1/4': 'quarter', '3/4': 'three quarters' })[b.col] + '</span>' : '') + (b.syncId ? ' <span title="Shared section" style="color:var(--ghost)">' + lucideSVG('link', 10, 'currentColor').replace('display:block', 'display:inline-block;vertical-align:-1px') + '</span>' : '');
     html += item(b.id, String(i + 1).padStart(2, '0'), '<span style="color:var(--ghost)">' + h(t.label) + '</span> ' + h(b.heading || (b.body || '').slice(0, 40) || '') + bTag,
       '<div class="ia"><button class="ib" data-ld-a="up" data-i="' + i + '" title="Move up">' + lucideSVG('arrow-up', 12, 'currentColor') + '</button>'
@@ -16075,7 +16186,7 @@ function renderLandingEditor() {
     var b = ldBlock();
     if (!b) { setHTML('rpc', '<div class="es">Pick a part of the page to edit</div>'); return; }
     var t = LD_TYPES[b.type] || { label: b.type };
-    html = '<div class="rh"><div class="re">Block</div><div class="rt">' + h(t.label) + '</div>' + (TEXT_ONLY ? '' : '<button class="ib" data-lib-save="block" title="Save this section to the library, to reuse on other sites" style="margin-left:auto;align-self:center">' + lucideSVG('bookmark', 14, 'currentColor') + '</button>') + '</div><div class="rs"><div class="st">Layout and text</div>'
+    html = '<div class="rh"><div class="re">Block</div><div class="rt">' + h(b.type === 'canvas' && b.cvGrid ? 'Grid layout' : t.label) + '</div>' + (TEXT_ONLY ? '' : '<button class="ib" data-lib-save="block" title="Save this section to the library, to reuse on other sites" style="margin-left:auto;align-self:center">' + lucideSVG('bookmark', 14, 'currentColor') + '</button>') + '</div><div class="rs"><div class="st">Layout and text</div>'
       + ldField('Menu label', 'block', 'nav', b.nav, 'Not in the menu', 'Give the block a label to list it in the menu at the top right.')
       + ldSelect('Background', 'block', 'tone', b.tone || 'paper', [['paper', 'Paper'], ['white', 'White'], ['dark', 'Dark'], ['accent', 'Accent colour'], ['custom', 'Custom colour'], ['gradient', 'Gradient'], ['image', 'Picture'], ['video', 'Video']].concat(ldLab('shader') || b.tone === 'shader' ? [['shader', 'Moving gradient (Labs)']] : []), true)
       + (b.tone === 'image' || b.tone === 'video' ? ldImage(b.tone === 'video' ? 'Picture (while the video loads)' : 'Picture', 'block', 'bgImage', b.bgImage, b.tone === 'video' ? 'Also shown instead of the video to people who’ve asked their device for less motion.' : '')
@@ -16240,6 +16351,7 @@ function renderLandingEditor() {
       if (s === 'land' && k === 'storyPage') { LDPAGE = v || 'home'; setTimeout(function() { renderLandingList(); ldRefresh(true); }, 0); }
       if (s === 'item') { var bb = ldBlock(); if (bb && bb.items[+inp.dataset.i]) bb.items[+inp.dataset.i][k] = v; if (k === 'kind') setTimeout(renderLandingEditor, 0); }
       else { var o = ldScope(s); if (o) o[k] = v; }
+      if (s === 'block' && /^(cvGrid|gCols|gRows|gRowK|gRowH|gGap|gColsM|gRowsM)$/.test(k)) { var gb = ldBlock(); if (gb && gb.type === 'canvas' && gb.cvGrid) { ldCvSnapAll(gb); setTimeout(renderLandingEditor, 0); } }
       if (k === 'overlay') { var ov = el('ld-ov-v'); if (ov) ov.textContent = Math.round(v * 100) + '%'; }
       var lv = rp.querySelector('[data-ldv="' + k + '"]'); if (lv) lv.textContent = inp.value + lv.dataset.unit;
       markDirty();
