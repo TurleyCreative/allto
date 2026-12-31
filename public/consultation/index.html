@@ -9826,6 +9826,8 @@ function buildLanding(preview) {
     + '.ld-lt-logo img{display:block;max-width:100%;width:auto;height:auto;object-fit:contain}.ld-lt-text>h2{margin-top:0}.ld-lt-ph{height:120px;display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.6}'
     + '@media(max-width:900px){.ld-lt,.ld-lt.right{grid-template-columns:1fr;gap:28px}.ld-lt.right .ld-lt-logo{order:0}.ld-lt-logo img{max-height:min(90px,var(--lth,90px))!important}}'
     + '.ld-narrow{max-width:760px}'
+    // Text width (a block's setting): wider than the readable measure, the site's full column, or edge to edge.
+    + '.ld-block.tw-wide .ld-narrow{max-width:1000px}.ld-block.tw-full .ld-narrow{max-width:none}.ld-block.tw-edge .ld-in,.ld-block.tw-edge .ld-narrow{max-width:none}'
     + '.ld-block h2{font-size:calc(clamp(28px,3.2vw,46px) * var(--hk,1));font-weight:600;line-height:1.08;letter-spacing:-.015em;margin:0 0 22px}'
     + '.ld-body{font-size:calc(17px * var(--tk,1));line-height:1.75;color:inherit;opacity:.88}.ld-body p+p{margin-top:16px}.ld-body>*+*{margin-top:16px}'
     + '.ld-rt{font-family:var(--f-head);font-weight:var(--head-w,600);line-height:1.15;letter-spacing:-.01em;margin:1.3em 0 .45em;color:inherit}.ld-rt:first-child{margin-top:0}*+.ld-rt{margin-top:1.3em!important}'
@@ -12929,6 +12931,8 @@ function ldBtnHTML(b) {
 /** Column widths, in twelfths; blocks given one sit side by side until a row is full. */
 var LD_COLW = { '1/2': 6, '1/3': 4, '2/3': 8, '1/4': 3, '3/4': 9 }, _LD_COL = 0;
 /** Whether a block can sit in a column: not the ones that run edge to edge. */
+/** Blocks whose words are held to a readable width (760px), which Text width can open up. */
+var LD_TW_TYPES = ['text', 'quote', 'quotes', 'facts', 'cards', 'timeline', 'bento', 'buttons', 'compare', 'documents', 'events', 'faq', 'gallery', 'people', 'plans'];
 function ldColOk(b) { return b.type !== 'split' && b.type !== 'banner' && !(b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '')); }
 /** A list of blocks, with consecutive column blocks grouped into rows. */
 function ldBlocksHTML(list) {
@@ -15076,7 +15080,7 @@ function ldBlockHTML(b) {
   var dv = b.showOn === 'desk' ? ' ld-only-desk' : b.showOn === 'mob' ? ' ld-only-mob' : '';
   var df = /^\d{4}-\d{2}-\d{2}$/.test(b.showFrom || '') ? b.showFrom : '', du = /^\d{4}-\d{2}-\d{2}$/.test(b.showUntil || '') ? b.showUntil : '';
   var vnote = _LD_PREVIEW ? ldVisNote(b, df, du) : '';
-  return '<section class="ld-block ld-b-' + b.type + tone + lx.cls + dv + (vnote ? ' ld-vis-n' : '') + (b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (df ? ' data-vfrom="' + df + '"' : '') + (du ? ' data-vuntil="' + du + '"' : '') + (vnote ? ' data-vnote="' + h(vnote) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
+  return '<section class="ld-block ld-b-' + b.type + tone + lx.cls + dv + (/^(wide|full|edge)$/.test(b.textW || '') && LD_TW_TYPES.indexOf(b.type) >= 0 ? ' tw-' + b.textW : '') + (vnote ? ' ld-vis-n' : '') + (b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '') ? ' ld-msb' : '') + (sp ? ' ld-sp' : '') + '" id="ld-' + h(b.id) + '"' + (anim && anim !== 'none' ? ' data-anim="' + h(anim) + '"' : '') + (df ? ' data-vfrom="' + df + '"' : '') + (du ? ' data-vuntil="' + du + '"' : '') + (vnote ? ' data-vnote="' + h(vnote) + '"' : '') + (st ? ' style="' + st + '"' : '') + '>' + inner + '</section>';
 }
 /** The editor's preview of the pages: a standalone page with a stand-in for the narrative. */
 function buildLandingPreviewHTML() {
@@ -16252,6 +16256,8 @@ function renderLandingEditor() {
     if (b.type === 'divider') { /* no words of its own */ }
     else if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
     else html += ldArea(b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
+    if (LD_TW_TYPES.indexOf(b.type) >= 0) html += ldSelect('Text width', 'block', 'textW', b.textW || '', [['', 'Readable (about 760px)'], ['wide', 'Wide (about 1000px)'], ['full', 'The full width of the site'], ['edge', 'Edge to edge']])
+      + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">' + (b.type === 'text' ? 'How wide the heading and text can run. Lines much over 90 characters get harder to read, so wide text suits short paragraphs.' : 'How wide the heading and intro text can run.') + ' In a column, text always fills the column.</div>';
     if (b.type === 'banner') html += ldImage('Picture', 'block', 'image', b.image, 'A wide picture works best: at least 2400px across.') + ldField('Picture description (for screen readers)', 'block', 'alt', b.alt, 'Leave blank if it’s only decoration')
       + ldImage('Picture on phones (optional)', 'block', 'imageM', b.imageM, 'A taller crop for phones; without one, phones show the main picture.')
       + ldSelect('Height', 'block', 'bnH', b.bnH || 'm', [['s', 'Short (40% of the screen)'], ['m', 'Medium (60%)'], ['l', 'Tall (80%)'], ['full', 'The whole screen'], ['auto', 'The picture’s own shape (no cropping)']], true)

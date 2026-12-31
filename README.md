@@ -34,6 +34,9 @@ company or event website, a blank website, or a saved site template, plus the pr
 Team projects autosave about once a minute while you work (Save → Turn autosave off to stop it in a browser);
 a run of autosaves keeps one saved version every half hour, so the history isn't filled with them.
 
+Text sections (and the intro text of cards, facts, timelines, galleries and the like) have a **Text width**:
+readable (about 760px, the default), wide (about 1000px), the full width of the site, or edge to edge.
+
 The **Full-width image** block (Pictures and media) is a banner picture right across the page: short, medium, tall,
 the whole screen or the picture's own shape; a focus point for what stays in view when it's cropped; an optional
 taller picture for phones; edge to edge or with a margin; a slow zoom or parallax; and, if it has a heading, text or a
