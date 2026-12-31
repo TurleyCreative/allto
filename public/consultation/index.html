@@ -9427,6 +9427,7 @@ var LD_TYPES = {
   text:      { label: 'Text',            icon: 'type' },
   imageText: { label: 'Image and text',  icon: 'image' },
   split:     { label: 'Image and text, full width', icon: 'columns-2' },
+  banner:    { label: 'Full-width image', icon: 'image' },
   logoText:  { label: 'Logo and text',   icon: 'id-card' },
   facts:     { label: 'Key facts',       icon: 'hash' },
   cards:     { label: 'Cards',           icon: 'layout-grid' },
@@ -9462,7 +9463,7 @@ var LD_TYPES = {
 // The Add a block picker: groups, and shorter names where the full one would wrap.
 var LD_PICK = [
   ['Words', ['text', 'quote', 'quotes', 'cta', 'buttons', 'faq', 'tabs', 'marquee']],
-  ['Pictures and media', ['imageText', 'split', 'logoText', 'gallery', 'video', 'compare', 'logos', 'artwork', 'embed']],
+  ['Pictures and media', ['banner', 'imageText', 'split', 'logoText', 'gallery', 'video', 'compare', 'logos', 'artwork', 'embed']],
   ['Lists', ['facts', 'cards', 'carousel', 'timeline', 'vtimeline', 'documents', 'events', 'people', 'plans', 'posts']],
   ['Map and forms', ['map', 'register', 'form']],
   ['Layout', ['gridlayout', 'canvas', 'bento', 'divider']]
@@ -9498,6 +9499,7 @@ function ldNewBlock(type) {
   if (type === 'quote') { b.body = 'A quote from someone involved.'; b.by = ''; }
   if (type === 'cta') { b.heading = 'Have your say'; b.body = 'Explore the proposals and tell us what you think.'; b.button = 'Explore the proposals'; b.target = 'story'; b.url = ''; b.tone = 'dark'; }
   if (type === 'text') { b.eyebrow = 'Introduction'; b.heading = 'About the proposals'; b.body = 'Introduce the site and what is being proposed.\n\nA second paragraph can go here.'; }
+  if (type === 'banner') { b.heading = ''; b.body = ''; b.image = ''; b.alt = ''; b.bnH = 'm'; b.bnX = 50; b.bnY = 50; b.bnShade = 35; b.bnAlign = 'bl'; b.button = ''; b.target = 'url'; }
   if (type === 'split') { b.heading = 'About the proposals'; b.body = 'A short introduction to the proposals.\n\nA second paragraph can go here.'; b.image = ''; b.side = 'right'; b.splitH = 'm'; b.tone = 'white'; b.button = ''; b.target = 'story'; }
   if (type === 'logoText') { b.heading = 'About the applicant'; b.body = 'A short introduction to who is behind the proposals.'; b.logo = ''; b.side = 'left'; b.logoH = 120; b.valign = 'top'; b.button = ''; b.target = 'url'; b.url = ''; b.tone = 'white'; }
   if (type === 'map') { b.eyebrow = 'The site'; b.heading = 'Where the site is'; b.body = ''; b.mapScene = ''; b.mapH = 'm'; b.mapSide = 'full'; b.button = 'Explore the map'; }
@@ -9930,6 +9932,16 @@ function buildLanding(preview) {
     + '.ld-ev-cal{display:inline-block;margin-top:14px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-decoration:none}'
     + '.ld-people{margin-top:30px}' + KC_CSS
     // full-width split: the image fills its half; the text lines up with the site's 1180px column
+    + '.ld-block.ld-b-banner{padding:0!important}.ld-bnr{position:relative;margin:0;overflow:hidden;background:var(--mid)}.ld-bnr.inset{margin:0 48px;border-radius:var(--radius,8px)}'
+    + '.ld-bnr-media{position:relative;height:60vh;height:60svh;min-height:280px;overflow:hidden}.ld-bnr.h-s .ld-bnr-media{height:40vh;height:40svh;min-height:220px}.ld-bnr.h-l .ld-bnr-media{height:80vh;height:80svh}.ld-bnr.h-full .ld-bnr-media{height:100vh;height:100svh}.ld-bnr.h-auto .ld-bnr-media{height:auto;min-height:0}'
+    + '.ld-bnr-media picture{display:contents}.ld-bnr-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.ld-bnr.h-auto .ld-bnr-media img{position:static;height:auto}.ld-bnr-media .ld-it-ph{position:absolute;inset:0;min-height:0;display:flex;align-items:center;justify-content:center}.ld-bnr.h-auto .ld-bnr-media .ld-it-ph{position:relative;min-height:320px}'
+    + '.ld-bnr.has-w .ld-bnr-media::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,var(--shade)),rgba(0,0,0,calc(var(--shade) * .35)) 70%)}.ld-bnr.has-w.al-c .ld-bnr-media::after{background:rgba(0,0,0,var(--shade))}.ld-bnr.has-w.al-tl .ld-bnr-media::after{background:linear-gradient(to bottom,rgba(0,0,0,var(--shade)),rgba(0,0,0,calc(var(--shade) * .35)) 70%)}'
+    + '.ld-bnr-w{position:absolute;inset:0;z-index:1;display:flex;align-items:flex-end;justify-content:flex-start;padding:56px max(48px,calc(50vw - 590px));color:#fff}.ld-bnr.inset .ld-bnr-w{padding:48px}.ld-bnr.al-bc .ld-bnr-w{justify-content:center;text-align:center}.ld-bnr.al-c .ld-bnr-w{align-items:center;justify-content:center;text-align:center}.ld-bnr.al-tl .ld-bnr-w{align-items:flex-start}'
+    + '.ld-bnr-in{max-width:760px}.ld-bnr-w h2,.ld-bnr-w .ld-body,.ld-bnr-w .ld-body p{color:inherit}.ld-bnr-w .ld-body{opacity:.92}.ld-bnr.al-bc .ld-split-btn,.ld-bnr.al-c .ld-split-btn{display:flex;justify-content:center}'
+    + '.ld-bnr-cap{margin:0;padding:12px max(20px,calc(50vw - 590px)) 0}.ld-bnr-cap.inset{padding:12px 48px 0}'
+    + '.ld-bnr.fx-zoom.on img{animation:ldBnZoom 14s cubic-bezier(.2,.6,.3,1) both}@keyframes ldBnZoom{from{transform:scale(1.14)}to{transform:scale(1)}}.ld-bnr.fx-parallax .ld-bnr-media img{top:-12%;height:124%;will-change:transform}.ld-bnr.fx-parallax.h-auto .ld-bnr-media img{top:0;height:auto}'
+    + '@media(prefers-reduced-motion:reduce){.ld-bnr.fx-zoom.on img{animation:none}.ld-bnr.fx-parallax .ld-bnr-media img{transform:none!important}}'
+    + '@media(max-width:760px){.ld-bnr.inset{margin:0 20px}.ld-bnr-w,.ld-bnr.inset .ld-bnr-w{padding:28px 20px}.ld-bnr-media{min-height:220px}.ld-bnr.h-full .ld-bnr-media{height:85svh}.ld-bnr-cap,.ld-bnr-cap.inset{padding:10px 20px 0}}'
     + '.ld-block.ld-b-split{padding:0!important}.ld-split{display:grid;grid-template-columns:1fr 1fr;min-height:560px}.ld-split.h-s{min-height:420px}.ld-split.h-l{min-height:720px}.ld-split.h-auto{min-height:0}'
     + '.ld-split-text{display:flex;align-items:center;padding:var(--pt,112px) 64px var(--pb,112px) max(48px,calc(50vw - 590px))}.ld-split.left .ld-split-text{order:2;padding:var(--pt,112px) max(48px,calc(50vw - 590px)) var(--pb,112px) 64px}'
     + '.ld-split-in{max-width:560px}.ld-split-btn{margin-top:30px}.ld-split-img{position:relative;min-height:320px;background:var(--mid)}.ld-split-img img,.ld-split-img a{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.ld-split-img .ld-it-ph{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}'
@@ -11236,6 +11248,25 @@ function ldMadeRuntime() {
 }
 function ldLayoutRuntime(PREVIEW) {
   var root = document.documentElement, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Full-width pictures: the slow zoom starts as one comes into view; parallax moves the picture slower than the
+     page. Looked up on each frame, so sections the editor swaps in still move. */
+  if (!window._ldBnr) {
+    window._ldBnr = 1;
+    var bTick = false, bRun = function() {
+      bTick = false; var vh = window.innerHeight;
+      [].forEach.call(document.querySelectorAll('.ld-bnr.fx-zoom:not(.on)'), function(x) { var r = x.getBoundingClientRect(); if (r.top < vh * 0.85 && r.bottom > vh * 0.15) x.classList.add('on'); });
+      if (reduce) return;
+      [].forEach.call(document.querySelectorAll('.ld-bnr.fx-parallax:not(.h-auto) .ld-bnr-media img'), function(im) {
+        var r = im.closest('.ld-bnr-media').getBoundingClientRect(); if (r.bottom < -50 || r.top > vh + 50) return;
+        var q = (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2);
+        im.style.transform = 'translate3d(0,' + (Math.max(-1, Math.min(1, q)) * r.height * 0.1).toFixed(1) + 'px,0)';
+      });
+    };
+    var bGo = function() { if (!bTick) { bTick = true; requestAnimationFrame(bRun); } };
+    window.addEventListener('scroll', bGo, { passive: true }); window.addEventListener('resize', bGo);
+    window._ldBnrRun = bGo;
+  }
+  if (window._ldBnrRun) { window._ldBnrRun(); setTimeout(window._ldBnrRun, 300); }
   /* Embedded pages in their own frame: each says how tall it is, and its frame takes that height. */
   if (!window._ldEmbedFit) {
     window._ldEmbedFit = 1;
@@ -11629,8 +11660,8 @@ function ldSiteCheck(quick) {
       if (b.type === 'artwork' && !(b.art === 'svg' && b.svg) && !(b.art === 'lottie' && b.lottie)) add('fix', w + ': nothing imported yet (an SVG or a Lottie animation).', pid, b.id);
       if (b.type === 'artwork' && b.art === 'lottie' && b.lotWarn) add('fix', w + ': ' + b.lotWarn, pid, b.id);
       if (b.vt && ldSlugVT(b.vt)) { var vn = ldSlugVT(b.vt); if (vts[vn]) add('fix', w + ': another section on this page has the Smart Animate name “' + b.vt + '”. Use each name once per page.', pid, b.id); vts[vn] = 1; if (!(L.pt && L.pt.style && L.pt.style !== 'none')) add('tip', w + ': it has a Smart Animate name, which needs a page transition (Style, Animation).', pid, b.id); }
-      if ((b.type === 'imageText' || b.type === 'split') && !b.image) add('fix', w + ': no image uploaded.', pid, b.id);
-      if ((b.type === 'imageText' || b.type === 'split') && b.image && !b.alt) add('tip', w + ': the image has no description for screen readers.', pid, b.id, 1);
+      if ((b.type === 'imageText' || b.type === 'split' || b.type === 'banner') && !b.image) add('fix', w + ': no image uploaded.', pid, b.id);
+      if ((b.type === 'imageText' || b.type === 'split' || (b.type === 'banner' && (b.heading || b.body))) && b.image && !b.alt) add('tip', w + ': the image has no description for screen readers.', pid, b.id, 1);
       if (b.type === 'logoText' && b.logo && !b.alt) add('tip', w + ': the logo has no description for screen readers.', pid, b.id, 1);
       if (b.type === 'compare' && (!b.image || !b.image2)) add('fix', w + ': needs both a before and an after picture.', pid, b.id);
       if (b.type === 'gallery' && !it.some(function(x) { return x.image; })) add('fix', w + ': no images yet.', pid, b.id);
@@ -12898,7 +12929,7 @@ function ldBtnHTML(b) {
 /** Column widths, in twelfths; blocks given one sit side by side until a row is full. */
 var LD_COLW = { '1/2': 6, '1/3': 4, '2/3': 8, '1/4': 3, '3/4': 9 }, _LD_COL = 0;
 /** Whether a block can sit in a column: not the ones that run edge to edge. */
-function ldColOk(b) { return b.type !== 'split' && !(b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '')); }
+function ldColOk(b) { return b.type !== 'split' && b.type !== 'banner' && !(b.type === 'map' && /^(split|scroll)/.test(b.mapSide || '')); }
 /** A list of blocks, with consecutive column blocks grouped into rows. */
 function ldBlocksHTML(list) {
   var out = '', row = [], n = 0;
@@ -14847,6 +14878,17 @@ function ldBlockHTML(b) {
     var lg = b.logo ? '<img src="' + h(b.logo) + '" alt="' + h(b.alt || '') + '" style="max-height:' + Math.max(40, Math.min(320, +b.logoH || 120)) + 'px"/>' : _LD_PREVIEW ? '<div class="ld-ph ld-lt-ph">Add a logo</div>' : '';
     inner = '<div class="ld-in ld-lt' + (b.side === 'right' ? ' right' : '') + (b.valign === 'mid' ? ' mid' : '') + '"><div class="ld-lt-logo">' + lg + '</div><div class="ld-lt-text">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>';
   }
+  else if (b.type === 'banner') {
+    // A picture right across the page; words, if any, sit over it on a shade. Height is a share of the screen, or
+    // the picture's own shape; the focus point keeps the important part in view when the picture is cropped.
+    var bh = /^(s|m|l|full|auto)$/.test(b.bnH) ? b.bnH : 'm', bnum = function(v, d) { return v != null && v !== '' && isFinite(+v) ? Math.max(0, Math.min(100, +v)) : d; };
+    var bpos = bnum(b.bnX, 50) + '% ' + bnum(b.bnY, 50) + '%', bw = !!(head || b.body || b.button), bal = /^(bl|bc|c|tl)$/.test(b.bnAlign) ? b.bnAlign : 'bl';
+    var bpic = b.image ? '<picture>' + (b.imageM ? '<source media="(max-width:760px)" srcset="' + h(b.imageM) + '"/>' : '') + '<img src="' + h(b.image) + '" alt="' + h(b.alt || '') + '" style="object-position:' + bpos + '"/></picture>' : '<div class="ld-it-ph">Add a picture</div>';
+    inner = '<figure class="ld-bnr h-' + bh + (b.bnInset ? ' inset' : '') + (/^(zoom|parallax)$/.test(b.bnFx) ? ' fx-' + b.bnFx : '') + (bw ? ' has-w al-' + bal : '') + '" style="--shade:' + (bnum(b.bnShade, 35) / 100) + '">'
+      + '<div class="ld-bnr-media">' + bpic + '</div>'
+      + (bw ? '<div class="ld-bnr-w"><div class="ld-bnr-in">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>' : '')
+      + '</figure>' + (b.caption ? '<p class="ld-cap ld-bnr-cap' + (b.bnInset ? ' inset' : '') + '"' + ldEd(B + 'caption') + '>' + h(b.caption) + '</p>' : '');
+  }
   else if (b.type === 'split') {
     // Text on one half, the image filling the other edge to edge; the text lines up with the site's column.
     inner = '<div class="ld-split ' + (b.side === 'left' ? 'left' : 'right') + ' h-' + (b.splitH || 'm') + '"><div class="ld-split-text"><div class="ld-split-in">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>'
@@ -16210,6 +16252,17 @@ function renderLandingEditor() {
     if (b.type === 'divider') { /* no words of its own */ }
     else if (b.type === 'quote') html += ldArea('Quote', 'block', 'body', b.body, '', 4) + ldField('Who said it', 'block', 'by', b.by, 'Name, role');
     else html += ldArea(b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? 'Text' : 'Intro text', 'block', 'body', b.body, b.type === 'text' || b.type === 'imageText' || b.type === 'logoText' ? '' : 'Optional', b.type === 'text' ? 8 : 4, LD_BODY_HINT);
+    if (b.type === 'banner') html += ldImage('Picture', 'block', 'image', b.image, 'A wide picture works best: at least 2400px across.') + ldField('Picture description (for screen readers)', 'block', 'alt', b.alt, 'Leave blank if it’s only decoration')
+      + ldImage('Picture on phones (optional)', 'block', 'imageM', b.imageM, 'A taller crop for phones; without one, phones show the main picture.')
+      + ldSelect('Height', 'block', 'bnH', b.bnH || 'm', [['s', 'Short (40% of the screen)'], ['m', 'Medium (60%)'], ['l', 'Tall (80%)'], ['full', 'The whole screen'], ['auto', 'The picture’s own shape (no cropping)']], true)
+      + (b.bnH === 'auto' ? '' : ldRange('Focus across', 'bnX', b.bnX != null && b.bnX !== '' ? +b.bnX : 50, 0, 100, 1, '%') + ldRange('Focus down', 'bnY', b.bnY != null && b.bnY !== '' ? +b.bnY : 50, 0, 100, 1, '%')
+        + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Which part of the picture stays in view when it’s cropped to the height: 0% is the left or top, 100% the right or bottom.</div>')
+      + ldSelect('Width', 'block', 'bnInset', b.bnInset ? '1' : '', [['', 'Edge to edge'], ['1', 'With a margin each side']])
+      + ldSelect('Movement', 'block', 'bnFx', b.bnFx || '', [['', 'None'], ['zoom', 'Slow zoom out as it comes into view'], ['parallax', 'Moves slower than the page (parallax)']])
+      + ((b.heading || b.body || b.button) ? ldSelect('Words sit', 'block', 'bnAlign', b.bnAlign || 'bl', [['bl', 'Bottom left'], ['bc', 'Bottom, centred'], ['c', 'In the middle'], ['tl', 'Top left']]) + ldRange('Shade behind the words', 'bnShade', b.bnShade != null && b.bnShade !== '' ? +b.bnShade : 35, 0, 85, 1, '%') : '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:0 0 10px">Add a heading, intro text or a button above and they sit over the picture, on a shade.</div>')
+      + ldField('Caption (optional)', 'block', 'caption', b.caption, 'e.g. The site from the river, 2026')
+      + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
+      + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'url', ldBtnTargets(), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
     if (b.type === 'imageText' || b.type === 'split') html += ldImage('Image', 'block', 'image', b.image) + ldField('Image description (for screen readers)', 'block', 'alt', b.alt, '') + ldSelect('Image on the', 'block', 'side', b.side || 'right', [['right', 'Right'], ['left', 'Left']])
       + (b.type === 'imageText' ? ldField('Caption', 'block', 'imgCaption', b.imgCaption, 'Optional, e.g. Site location plan') : '')
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Click to enlarge</span><button class="tg' + (b.enlarge ? ' on' : '') + '" data-flag-s="block" data-flag-k="enlarge" data-flag-on="1"></button></div>';

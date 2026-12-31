@@ -34,6 +34,11 @@ company or event website, a blank website, or a saved site template, plus the pr
 Team projects autosave about once a minute while you work (Save → Turn autosave off to stop it in a browser);
 a run of autosaves keeps one saved version every half hour, so the history isn't filled with them.
 
+The **Full-width image** block (Pictures and media) is a banner picture right across the page: short, medium, tall,
+the whole screen or the picture's own shape; a focus point for what stays in view when it's cropped; an optional
+taller picture for phones; edge to edge or with a margin; a slow zoom or parallax; and, if it has a heading, text or a
+button, those sit over the picture on an adjustable shade (bottom left, bottom centre, middle or top left).
+
 The **Grid layout** block (Layout in Add a block) is the canvas on a grid, like Squarespace's Fluid Engine: set the
 columns, rows, square or fixed-height cells and the space between; the cells show in the preview and layers snap to
 whole cells as they're dragged, resized or moved with the arrow keys (Alt places freely). Any canvas can switch to
