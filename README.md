@@ -169,6 +169,12 @@ colour. **More** opens the section's full settings in the panel. In the panel, s
 choices are switches, and settings fewer people need are folded under **More options** (cards for now). A fold
 stays open while you work in it.
 
+**Fill or fit pictures.** A split section's picture, and card pictures, can **Fill** their space (cropping what
+doesn't fit, as before) or **Fit**, showing the whole picture with nothing cropped: right for plans and drawings. A
+fitted split picture sits on the section's own background with space around it you can set (0–120px); on phones it
+shows at its own shape. Both are in the panel and the floating bar. (Image + text sections never crop, and a banner
+set to "The picture's shape" doesn't either.)
+
 **Cards: layouts and set-ups (Cards, Layout).** Every card style now has columns, the space between cards, corner
 rounding, a shadow, a hover effect (lift, tilt, zoom the picture), a picture shape (or **Pictures all the same height**, at a height you set, cropping taller or wider pictures from the middle so the cards line up) and text alignment. There are four
 new styles: Posters (colour panels set slightly askew, with a small label such as a time and a coloured tag), Words

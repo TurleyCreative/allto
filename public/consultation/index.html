@@ -10610,6 +10610,8 @@ function buildLanding(preview) {
     + '.ld-block.ld-b-split{padding:0!important}.ld-split{display:grid;grid-template-columns:1fr 1fr;min-height:560px}.ld-split.h-s{min-height:420px}.ld-split.h-l{min-height:720px}.ld-split.h-auto{min-height:0}'
     + '.ld-split-text{display:flex;align-items:center;padding:var(--pt,112px) 64px var(--pb,112px) max(48px,calc(50vw - 590px))}.ld-split.left .ld-split-text{order:2;padding:var(--pt,112px) max(48px,calc(50vw - 590px)) var(--pb,112px) 64px}'
     + '.ld-split-in{max-width:560px}.ld-split-btn{margin-top:30px}.ld-split-img{position:relative;min-height:320px;background:var(--mid)}.ld-split-img img,.ld-split-img a{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.ld-split-img .ld-it-ph{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}'
+    + '.ld-split.fit .ld-split-img{background:none}.ld-split.fit .ld-split-img img{object-fit:contain;padding:var(--sfp,32px)}'
+    + '@media(max-width:900px){.ld-split.fit .ld-split-img{aspect-ratio:auto}.ld-split.fit .ld-split-img img,.ld-split.fit .ld-split-img a{position:static;height:auto}.ld-split.fit .ld-split-img .ld-zoom img{height:auto}.ld-split.fit .ld-split-img img{padding:calc(var(--sfp,32px) * .6)}}'
     + '.ld-zoom{cursor:zoom-in;display:block}.ld-img-cap{font-size:13px;opacity:.75;margin-top:10px}'
     + '.ld-plain-card{padding:6px 4px}.ld-plain-ic{margin-bottom:18px}.ld-plain-ic svg,.ld-plain-ic img{width:64px;height:64px}.ld-plain-card h3{font-size:calc(18px * var(--hk,1));font-weight:600;margin:0 0 8px}.ld-plain-card .ld-cb p{font-size:15px;line-height:1.65;opacity:.8}'
     + '.ld-cards.s-plain{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 48px}'
@@ -11432,6 +11434,7 @@ function ldCardsOpts(b) {
   if (b.cAlign === 'center') cls += ' al-c';
   if (b.cFixImg) { cls += ' fix-img'; st += '--cimh:' + Math.max(120, Math.min(640, +b.cImgH || 280)) + 'px;'; }
   else if (b.cRatio) cls += ' r-' + b.cRatio;
+  if (b.cFit === 'fit') cls += ' fit-img';
   var cut = ldCardCut(b); if (b.cCut || cut !== 'none') cls += ' k-' + cut;
   if (+b.cCutSz && cut !== 'none') st += '--cut:' + Math.max(8, Math.min(200, +b.cCutSz)) + 'px;';
   if (b.cGap != null && b.cGap !== '') st += '--cgap:' + (+b.cGap) + 'px;';
@@ -11683,6 +11686,7 @@ function ldLayoutPanelHTML(b) {
       + '<div class="lr" style="margin-bottom:8px"><span class="ll">Pictures all the same height' + infoBtn('Every card’s picture is the same height, so the cards line up. Taller or wider pictures are cropped to fit, from the middle. On phones they’re a little shorter.') + '</span><button class="tg' + (b.cFixImg ? ' on' : '') + '" data-flag-s="block" data-flag-k="cFixImg" data-flag-on="1" aria-label="Pictures all the same height"></button></div>'
       + (b.cFixImg ? ldRange('Picture height', 'cImgH', +b.cImgH || 280, 120, 640, 10, 'px')
         : ldSelect('Picture shape' + infoBtn('Default: the card style’s own shape. Tall 4:5, Square, Wide 4:3, Panorama 16:9. Pictures are cropped to fit from the middle.'), 'block', 'cRatio', b.cRatio || '', [['', 'Default'], ['tall', 'Tall'], ['square', 'Square'], ['wide', 'Wide'], ['pano', 'Panorama']]))
+      + ldSelect('Pictures' + infoBtn('Fill: each picture fills its space, cropping what doesn’t fit. Fit: the whole picture shows inside the space, nothing cropped.'), 'block', 'cFit', b.cFit || '', [['', 'Fill (crops)'], ['fit', 'Fit (no cropping)']], true)
       + ldMore('cards',
         (car ? ldSelect('Shows where you are with', 'block', 'carNav', b.carNav || 'dots', [['dots', 'Dots'], ['bar', 'Bar'], ['scale', 'Labels'], ['none', 'Nothing']])
           + ldSelect('Cards run to the screen edge', 'block', 'carBleed', b.carBleed || 'on', [['on', 'Yes'], ['off', 'No, they stay in the column']])
@@ -11840,6 +11844,7 @@ var LD_LAYOUT_CSS = ''
   + '.ld-cards.fix-img .ld-fan-img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
   + '.ld-cards.fix-img .ld-ov-card{aspect-ratio:auto;height:calc(var(--cimh,280px) * var(--cimk,1) * 1.4)}'
   + '@media(max-width:700px){.ld-cards.fix-img{--cimk:.8}}'
+  + '.ld-cards.fit-img img{object-fit:contain!important}'
   + '.ld-cards.r-tall .ld-pr-img,.ld-cards.r-tall .ld-ph-img,.ld-cards.r-tall .ld-ov-card,.ld-cards.r-tall .ld-pn-img{aspect-ratio:4/5}.ld-cards.r-square .ld-pr-img,.ld-cards.r-square .ld-ph-img,.ld-cards.r-square .ld-ov-card,.ld-cards.r-square .ld-pn-img{aspect-ratio:1}'
   + '.ld-cards.r-wide .ld-pr-img,.ld-cards.r-wide .ld-ph-img,.ld-cards.r-wide .ld-ov-card,.ld-cards.r-wide .ld-pn-img{aspect-ratio:4/3}.ld-cards.r-pano .ld-pr-img,.ld-cards.r-pano .ld-ph-img,.ld-cards.r-pano .ld-ov-card,.ld-cards.r-pano .ld-pn-img{aspect-ratio:16/9}'
   + '.ld-dt-go{cursor:pointer}.ld-dt-go:focus-visible{outline:2px solid var(--accent);outline-offset:4px}'
@@ -15741,7 +15746,8 @@ function ldBlockHTML(b) {
   }
   else if (b.type === 'split') {
     // Text on one half, the image filling the other edge to edge; the text lines up with the site's column.
-    inner = '<div class="ld-split ' + (b.side === 'left' ? 'left' : 'right') + ' h-' + (b.splitH || 'm') + '"><div class="ld-split-text"><div class="ld-split-in">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>'
+    var sfit = b.imgFit === 'fit' && b.image;
+    inner = '<div class="ld-split ' + (b.side === 'left' ? 'left' : 'right') + ' h-' + (b.splitH || 'm') + (sfit ? ' fit' : '') + '"' + (sfit ? ' style="--sfp:' + Math.max(0, Math.min(120, b.imgPad != null && b.imgPad !== '' ? +b.imgPad : 32)) + 'px"' : '') + '><div class="ld-split-text"><div class="ld-split-in">' + head + (b.body ? body() : '') + (b.button ? '<div class="ld-split-btn">' + ldBtnHTML(b) + '</div>' : '') + '</div></div>'
       + '<div class="ld-split-img">' + (b.image ? (b.enlarge ? '<a href="' + h(b.image) + '" class="ld-gal-a ld-zoom" data-cap="' + h(b.alt || '') + '" aria-label="' + h((b.alt || 'Picture') + ', open full screen') + '">' : '') + '<img src="' + h(b.image) + '" alt="' + h(b.alt || '') + '" loading="lazy"/>' + (b.enlarge ? '</a>' : '') : '<div class="ld-it-ph">Add an image</div>') + '</div></div>';
   }
   else if (b.type === 'facts') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
@@ -17249,7 +17255,9 @@ function renderLandingEditor() {
       + ldSelect('Line up the logo and text by their', 'block', 'valign', b.valign || 'top', [['top', 'Tops'], ['mid', 'Middles']])
       + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
       + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'url', ldBtnTargets(), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
-    if (b.type === 'split') html += ldSelect('Height', 'block', 'splitH', b.splitH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['auto', 'Fit the text']])
+    if (b.type === 'split') html += ldSelect('Picture' + infoBtn('Fill: the picture fills its half edge to edge, cropping what doesn’t fit. Fit: the whole picture shows, nothing cropped, on the section’s background (good for plans and drawings).'), 'block', 'imgFit', b.imgFit || '', [['', 'Fill (crops)'], ['fit', 'Fit (no cropping)']], true)
+      + (b.imgFit === 'fit' ? ldRange('Space around the picture', 'imgPad', b.imgPad != null && b.imgPad !== '' ? +b.imgPad : 32, 0, 120, 4, 'px') : '')
+      + ldSelect('Height', 'block', 'splitH', b.splitH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['auto', 'Fit the text']])
       + ldField('Button (optional)', 'block', 'button', b.button, 'Leave blank for no button')
       + (b.button ? ldSelect('Button goes to', 'block', 'target', b.target || 'story', [['story', 'The narrative'], ['feedback', 'Have your say (feedback scene)']].concat(L.pages.filter(function(pg) { return !pg.post; }).map(function(pg) { return ['page:' + ldPagePath(pg), 'Page: ' + (pg.title || 'Untitled')]; }), [['url', 'A web address']]), true) + (b.target === 'url' ? ldField('Web address', 'block', 'url', b.url, 'https://') : '') : '');
     if (b.type === 'map') {
@@ -17529,6 +17537,8 @@ window.__ldQuick = function(id) {
     add('cardStyle', 'Style', b.cardStyle || 'simple', LD_CARD_STYLES);
   }
   if (b.type === 'split' || b.type === 'imageText') add('side', 'Picture', b.side || 'right', [['left', 'On the left'], ['right', 'On the right']]);
+  if (b.type === 'split') add('imgFit', 'Picture fit', b.imgFit || '', [['', 'Fill (crops)'], ['fit', 'Fit (no cropping)']]);
+  if (b.type === 'cards') add('cFit', 'Pictures', b.cFit || '', [['', 'Fill (crops)'], ['fit', 'Fit (no cropping)']]);
   if (b.type === 'banner') add('bnH', 'Height', b.bnH || 'm', [['s', 'Short'], ['m', 'Medium'], ['l', 'Tall'], ['full', 'Whole screen'], ['auto', 'The picture’s shape']]);
   if (LD_TW_TYPES.indexOf(b.type) >= 0) add('textW', 'Text width', b.textW || '', [['', 'Readable'], ['wide', 'Wide'], ['full', 'Full width'], ['edge', 'Edge to edge']]);
   if (ldColOk(b)) add('col', 'Width', b.col || '', [['', 'Full width'], ['1/2', 'Half'], ['1/3', 'A third'], ['2/3', 'Two thirds'], ['1/4', 'A quarter'], ['3/4', 'Three quarters']]);
