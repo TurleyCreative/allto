@@ -10143,6 +10143,7 @@ function buildLanding(preview) {
     + '.ld-btn:hover{filter:brightness(1.07)}.ld-btn-ghost{background:transparent;color:inherit;border-color:currentColor}'
     + '#landing .ld-btn.has-c{background:var(--bc);border-color:var(--bc);color:var(--bi)}#landing .ld-btn-ghost.has-c{background:transparent;color:var(--bc)}'
     + '#landing .ld-btn-link{background:none;border-color:transparent;color:inherit;padding:8px 2px;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}#landing .ld-btn-link.has-c{background:none;border-color:transparent;color:var(--bc)}'
+    + '#landing .ld-btn.has-t,#landing .ld-btn-ghost.has-t,#landing .ld-btn-link.has-t{color:var(--bt)}'
     + '#landing .ld-btn.sh-square{border-radius:0}#landing .ld-btn.sh-round{border-radius:10px}#landing .ld-btn.sh-pill{border-radius:999px;padding-left:28px;padding-right:28px}'
     + ''
     + '.ld-scroll{position:absolute;z-index:1;bottom:28px;left:50%;transform:translateX(-50%);color:inherit;opacity:.7;animation:ldBob 2.4s ease-in-out infinite}@keyframes ldBob{50%{transform:translate(-50%,6px)}}'
@@ -13342,12 +13343,14 @@ function ldImgHTML(b, cls) {
     + (b.imgCaption ? '<p class="ld-img-cap"' + ldEd('block|' + b.id + '|imgCaption') + '>' + h(b.imgCaption) + '</p>' : '');
 }
 /** A block's button (split): to the map story, Have your say, a page or a web address. */
-/** A button's class and colour: st = { style: fill | outline | link, color: '#rrggbb', shape: square | round | pill }. */
+/** A button's class and colour: st = { style: fill | outline | link, color: '#rrggbb', text: '#rrggbb' (its words;
+ *  unset, they're chosen to read on the colour), shape: square | round | pill }. */
 function ldBtnA(st, def, extra) {
   st = st || {};
-  var sty = st.style || def || 'fill', c = /^#[0-9a-f]{6}$/i.test(st.color || '') ? st.color : '';
-  return ' class="ld-btn' + (sty === 'outline' ? ' ld-btn-ghost' : sty === 'link' ? ' ld-btn-link' : '') + (st.shape ? ' sh-' + st.shape : '') + (c ? ' has-c' : '') + (extra ? ' ' + extra : '') + '"'
-    + (c ? ' style="--bc:' + c + ';--bi:' + ldInkFor(c) + '"' : '');
+  var sty = st.style || def || 'fill', c = /^#[0-9a-f]{6}$/i.test(st.color || '') ? st.color : '', t = /^#[0-9a-f]{6}$/i.test(st.text || '') ? st.text : '';
+  var css = (c ? '--bc:' + c + ';--bi:' + ldInkFor(c) + ';' : '') + (t ? '--bt:' + t + ';' : '');
+  return ' class="ld-btn' + (sty === 'outline' ? ' ld-btn-ghost' : sty === 'link' ? ' ld-btn-link' : '') + (st.shape ? ' sh-' + st.shape : '') + (c ? ' has-c' : '') + (t ? ' has-t' : '') + (extra ? ' ' + extra : '') + '"'
+    + (css ? ' style="' + css + '"' : '');
 }
 /** Where a button goes: story | feedback | page:slug | url. */
 function ldBtnHref(t, url) {
@@ -15643,6 +15646,8 @@ function ldEditBars() {
     + '.ld-fx button:hover{background:rgba(255,255,255,.12)}.ld-fx button.on{background:rgba(255,255,255,.24)}.ld-fx>i{width:1px;height:18px;background:rgba(255,255,255,.2);margin:0 3px;flex:none}'
     + '.ld-fx button.sw{width:22px;min-width:22px;height:22px;padding:0;border-radius:50%;margin:0 2px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}.ld-fx button.sw.on{box-shadow:0 0 0 2px #1c1b19,0 0 0 4px #fff}'
     + '.ld-fx label.cc{position:relative;width:22px;height:22px;border-radius:50%;margin:0 2px;cursor:pointer;background:conic-gradient(#f44,#fd4,#4d6,#4cf,#64f,#f4c,#f44);flex:none}.ld-fx label.cc.on{box-shadow:0 0 0 2px #1c1b19,0 0 0 4px #fff}.ld-fx label.cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}'
+    + '.ld-fx .mn-t button.sw{flex:none;width:22px;min-width:22px;height:22px;padding:0;margin:0 2px}'
+    + '.ld-fx.up .mn{top:auto;bottom:calc(100% + 8px)}'
     + '.ld-fx .dd{position:relative}.ld-fx .mn{position:absolute;top:calc(100% + 8px);left:0;background:#1c1b19;border-radius:9px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.3);display:none;flex-direction:column;min-width:180px;z-index:2}.ld-fx .mn.on{display:flex}'
     + '.ld-fx .mn button{justify-content:flex-start;height:auto;padding:8px 10px;text-align:left}.ld-fx .mn button.on{background:rgba(255,255,255,.16)}'
     + '.ld-fx .mn select,.ld-fx .mn input{font:inherit;font-size:12.5px;padding:7px 8px;border-radius:6px;border:0;margin:4px;background:#fff;color:#1c1b19;min-width:220px}.ld-fx .mn small{opacity:.6;padding:6px 8px 0;font-size:11px}'
@@ -15651,10 +15656,13 @@ function ldEditBars() {
   var bar = function() { var d = document.createElement('div'); d.className = 'ld-fx'; d.addEventListener('mousedown', function(e) { if (!e.target.closest('input,select')) e.preventDefault(); }); document.body.appendChild(d); return d; };
   var place = function(b, r, below) {
     b.classList.add('on');
-    var bw = b.offsetWidth, bh = b.offsetHeight, top = below ? r.bottom + 10 : r.top - bh - 10;
+    // The editor's Desktop / Phone bar sits over the bottom of the preview: keep clear of it.
+    var bw = b.offsetWidth, bh = b.offsetHeight, foot = 84, top = below ? r.bottom + 10 : r.top - bh - 10;
     if (top < 6) top = r.bottom + 10;
-    if (top + bh > innerHeight - 6) top = Math.max(6, r.top - bh - 10);
+    if (top + bh > innerHeight - foot) top = Math.max(6, r.top - bh - 10);
     b.style.top = top + 'px'; b.style.left = Math.max(6, Math.min(innerWidth - bw - 6, r.left)) + 'px';
+    // Its menus (text colour, link) open upwards when there isn't room below.
+    b.classList.toggle('up', top + bh + 190 > innerHeight - foot && top > 200);
   };
 
   // ---------------------------------------------------------------- text
@@ -15757,6 +15765,16 @@ function ldEditBars() {
     bb.innerHTML = '<button type="button" data-k="style" data-v="fill" class="' + on(info.style === 'fill') + '">Filled</button><button type="button" data-k="style" data-v="outline" class="' + on(info.style === 'outline') + '">Outline</button><button type="button" data-k="style" data-v="link" class="' + on(info.style === 'link') + '">Link</button><i></i>'
       + [['', acc, 'Accent colour'], ['#111111', '#111111', 'Black'], ['#ffffff', '#ffffff', 'White']].concat(brand.map(function(x) { return [x.c, x.c, x.n || 'Brand colour']; })).map(function(c) { return '<button type="button" class="sw' + on(!custom && (info.color || '').toLowerCase() === c[0]) + '" data-k="color" data-v="' + c[0] + '" title="' + c[2].replace(/"/g, '&quot;') + '" style="background:' + c[1] + '"></button>'; }).join('')
       + '<label class="cc' + on(custom) + '" title="Another colour"><input type="color" value="' + (custom ? info.color : acc) + '"></label><i></i>'
+      + (function() {
+        // The words' colour: Automatic picks one that reads on the button; or choose.
+        var tp = ['#ffffff', '#111111'].concat(brand.map(function(x) { return x.c; })), tc = (info.text || '').toLowerCase(), tcus = tc && tp.indexOf(tc) < 0;
+        var dot = tc ? '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + tc + ';box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)"></span>' : '';
+        return '<div class="dd"><button type="button" data-k="menu" title="Text colour" aria-label="Text colour">' + '<b style="font:700 13px/1 inherit;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-color:' + (tc || 'currentColor') + '">A</b> Text ' + dot + ' ▾</button><div class="mn mn-t">'
+          + '<small>Text colour</small><button type="button" data-k="text" data-v=""' + (tc ? '' : ' class="on"') + '>Automatic (reads on the button)</button>'
+          + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 6px 4px">' + [['#ffffff', 'White'], ['#111111', 'Black']].concat(brand.map(function(x) { return [x.c, x.n || 'Brand colour']; })).map(function(c) {
+            return '<button type="button" class="sw' + on(!tcus && tc === c[0].toLowerCase()) + '" data-k="text" data-v="' + c[0] + '" title="' + c[1] + '" aria-label="Text: ' + c[1] + '" style="background:' + c[0] + '"></button>';
+          }).join('') + '<label class="cc' + on(tcus) + '" title="Another colour"><input type="color" data-k="text" value="' + (tcus ? tc : '#ffffff') + '"></label></div></div></div><i></i>';
+      })()
       + [['square', IC.sq, 'Square corners'], ['round', IC.rd, 'Rounded corners'], ['pill', IC.pl, 'Pill']].map(function(x) { return '<button type="button" data-k="shape" data-v="' + x[0] + '" class="' + on(info.shape === x[0]) + '" title="' + x[2] + '">' + svg(x[1], 18) + '</button>'; }).join('')
       + (info.targets ? '<i></i><div class="dd"><button type="button" data-k="menu" class="' + on(panel) + '">' + svg(IC.link) + 'Link ▾</button><div class="mn' + on(panel) + '"><small>Goes to</small><select data-k="target">'
         + info.targets.map(function(t) { return '<option value="' + t[0].replace(/"/g, '&quot;') + '"' + (t[0] === info.target ? ' selected' : '') + '>' + t[1].replace(/</g, '&lt;') + '</option>'; }).join('') + '</select>'
@@ -15767,13 +15785,13 @@ function ldEditBars() {
   bb.addEventListener('click', function(e) {
     var b = e.target.closest('button'); if (!b || !bRef) return;
     var k = b.dataset.k;
-    if (k === 'menu') { bb.querySelector('.mn').classList.toggle('on'); b.classList.toggle('on'); return; }
+    if (k === 'menu') { var mn = b.parentNode.querySelector('.mn'); bb.querySelectorAll('.mn.on').forEach(function(x) { if (x !== mn) x.classList.remove('on'); }); mn.classList.toggle('on'); b.classList.toggle('on'); return; }
     if (k === 'remove' && !confirm('Remove this button?')) return;
     if (k) E.__ldBtnSet(bRef, k, b.dataset.v);
   });
   bb.addEventListener('change', function(e) {
     var t = e.target; if (!bRef) return;
-    if (t.type === 'color') E.__ldBtnSet(bRef, 'color', t.value);
+    if (t.type === 'color') E.__ldBtnSet(bRef, t.dataset.k === 'text' ? 'text' : 'color', t.value);
     else if (t.dataset.k === 'target' || t.dataset.k === 'url') E.__ldBtnSet(bRef, t.dataset.k, t.value);
   });
   if (!TO) {
@@ -17116,7 +17134,7 @@ window.__ldCtxRef = function() { var r = _ldCtx; _ldCtx = null; return r; };
 window.__ldBtnInfo = function(ref) {
   var w = ldBtnOwner(ref); if (!w) return null;
   var s = w.o[w.st] || {};
-  return { style: s.style || w.def, color: s.color || '', shape: s.shape || '', target: w.t ? (w.hero ? ldHeroCtaTarget() : w.o[w.t] || 'story') : null, url: w.u ? w.o[w.u] || '' : '', targets: w.t ? ldBtnTargets() : null };
+  return { style: s.style || w.def, color: s.color || '', text: s.text || '', shape: s.shape || '', target: w.t ? (w.hero ? ldHeroCtaTarget() : w.o[w.t] || 'story') : null, url: w.u ? w.o[w.u] || '' : '', targets: w.t ? ldBtnTargets() : null };
 };
 /** A change from the button toolbar: style, color, shape, target, url, or remove. */
 window.__ldBtnSet = function(ref, k, v) {

@@ -53,6 +53,10 @@ and opening are quicker and the same picture in two projects is only kept once.
 Text sections (and the intro text of cards, facts, timelines, galleries and the like) have a **Text width**:
 readable (about 760px, the default), wide (about 1000px), the full width of the site, or edge to edge.
 
+Click a button in the preview for its toolbar: filled, outline or link; its colour; **Text** for the colour of its
+words (Automatic picks one that reads on the button, or choose white, black, a brand colour or any colour); the
+corners; and where it goes.
+
 Pictures in image, image-and-text, split, full-width image, canvas and grid sections can **open full screen when
 clicked** (the switch under the picture): visitors can zoom in by clicking, scrolling or pinching, drag around a
 plan or drawing, read the caption, and close with Esc or ×. In the editor's preview, the “Opens full screen” tag
