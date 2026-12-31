@@ -792,6 +792,7 @@
         if (m.t === 'pres') { if (peers[m.cid]) peers[m.cid].p = m.p || {}; return tell('onPeers', list()); }
         if (m.t === 'cur') return tell('onCursor', m.cid, m.c, peers[m.cid]);
         if (m.t === 'shout') return tell('onShout', m.s, peers[m.s && m.s.cid]);
+        if (m.t === 'reply') return tell('onShoutReply', m.id, m.r, m.seen);
         if (m.t === 'seen' || m.t === 'unshout') return tell(m.t === 'seen' ? 'onShoutSeen' : 'onUnshout', m.id, m.by);
         if (m.t === 'saved') return tell('onSaved', m);
         if (m.t === 'reload') return behind();
@@ -844,7 +845,8 @@
       /**
        * opts: { key (the store key this page keeps in memory), state() (that part, the object itself), presence(),
        * beforeRemote(msg), onRemote(msg), onPeers(list), onCursor(cid, c, peer), onSaved(info), onStatus(state),
-       * onShouts(list) (those waiting to be seen, on joining), onShout(s, peer), onShoutSeen(id, by), onUnshout(id) }.
+       * onShouts(list) (those waiting to be seen, on joining), onShout(s, peer), onShoutSeen(id, by),
+       * onShoutReply(id, reply, seen), onUnshout(id) }.
        */
       start: function (opts) {
         S = window.AlltoSync;
@@ -892,6 +894,8 @@
       /** A shout-out pinned to a place: { text, mode: 'fade' | 'seen', secs, at }. False if the room isn't there. */
       shout: function (s2) { if (!ws || !ready || ws.readyState !== 1) return false; ws.send(JSON.stringify({ t: 'shout', s: s2 })); return true; },
       seen: function (sid2) { if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'seen', id: sid2 })); },
+      /** A reply on a shout-out that waits to be seen: { text } or { stamp }. */
+      reply: function (sid2, r) { if (!ws || !ready || ws.readyState !== 1) return false; ws.send(JSON.stringify({ t: 'reply', id: sid2, text: r.text, stamp: r.stamp })); return true; },
       unshout: function (sid2) { if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'unshout', id: sid2 })); },
       colourOf: colourOf,
       nameOf: nameOf,

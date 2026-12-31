@@ -923,6 +923,17 @@ await test('live room: shout-outs fade or wait until seen, and only their writer
   await say(b, { t: 'seen', id: s1.id }); await say(b, { t: 'seen', id: s1.id });
   assert.deepEqual(a.take('seen').map((m) => m.by), ['bob@turley.co.uk', 'bob@turley.co.uk']);
   assert.deepEqual((await ctx.storage.get('shout:' + s1.id)).seen, ['bob@turley.co.uk'], 'once each');
+  // a reply: kept, told to everyone, and new again for everyone
+  await say(b, { t: 'reply', id: s1.id, text: ' On it ' }); await say(b, { t: 'reply', id: s1.id, stamp: 'up' }); await say(b, { t: 'reply', id: s1.id, stamp: 'nope' });
+  assert.equal(b.take('err').length, 1, 'not a stamp, no words');
+  const rs = a.take('reply');
+  assert.deepEqual(rs.map((m) => [m.r.text, m.r.stamp, m.r.by, m.seen]), [['On it', '', 'bob@turley.co.uk', []], ['', 'up', 'bob@turley.co.uk', []]]);
+  assert.equal((await ctx.storage.get('shout:' + s1.id)).replies.length, 2);
+  await say(c, { t: 'seen', id: s1.id }); c.take();
+  // a stamp as the shout-out itself
+  await say(a, { t: 'shout', s: { stamp: 'heart', text: 'ignored', mode: 'fade', at } });
+  const st = b.take('shout')[0].s; a.take();
+  assert.deepEqual([st.stamp, st.text], ['heart', '']);
   // bob can't remove ann's; ann can
   await say(b, { t: 'unshout', id: s1.id }); assert.equal(b.take('err').length, 1);
   assert.ok(await ctx.storage.get('shout:' + s1.id));

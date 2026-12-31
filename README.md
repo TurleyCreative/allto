@@ -42,8 +42,10 @@ it's over, so it lands in the right place on any screen). If they're on a part o
 from, a name tag waits at the top or bottom edge: click it to go there. When they move off the preview, their
 pointer stays where it was, faded. **Right-click** the preview or the story map to leave a **shout-out** there:
 a short message pinned to that spot for the others. Choose whether it **fades on its own** (5 seconds to 2 minutes)
-or **stays until seen**. A message that stays shows a Seen button to everyone else, the writer sees who has pressed
-it and can remove it, and people who open the project later still see it, for up to a week. A shout-out that's off
+or **stays until seen**. Or send a **stamp** instead of words: thumbs up, thumbs down, a smiley face, a heart or a
+question mark. A message that stays shows a Seen button to everyone else, the writer sees who has pressed it and can
+remove it, and people who open the project later still see it, for up to a week. Anyone can **reply** to it, in words
+or a stamp; a reply brings it back for everyone, so each person presses Seen again once they've read it. A shout-out that's off
 screen, on another page or on another tab waits in a list over the preview; click Show to go to it. In words you're
 editing, right-click still gives the browser's menu (for spelling), and Shift + right-click always does.
 The panel says when someone else is
@@ -161,7 +163,7 @@ Publish, Preview for the client, and never touches the live site. Publishing nee
 admin. The QR code is drawn in the browser by qrcode-generator (MIT), kept in `public/shared/qrcode.min.js`.
 
 **Cards: layouts and set-ups (Cards, Layout).** Every card style now has columns, the space between cards, corner
-rounding, a shadow, a hover effect (lift, tilt, zoom the picture), a picture shape and text alignment. There are four
+rounding, a shadow, a hover effect (lift, tilt, zoom the picture), a picture shape (or **Pictures all the same height**, at a height you set, cropping taller or wider pictures from the middle so the cards line up) and text alignment. There are four
 new styles: Posters (colour panels set slightly askew, with a small label such as a time and a coloured tag), Words
 over the picture, Numbered, and Outlined (fills with the card's colour on hover).
 

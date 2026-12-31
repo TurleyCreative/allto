@@ -9220,7 +9220,14 @@ var LV_SHOUT_CSS = '.lv-shs{position:fixed;left:0;top:0;width:0;height:0;z-index
   + '.lv-sh button,.lv-st button{font:600 11.5px/1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#1c1b19;cursor:pointer}'
   + '.lv-sh button.pr,.lv-st button.pr{background:var(--c);border-color:var(--c);color:#fff}'
   + '.lv-sh .bar,.lv-st .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--c);opacity:.6;transform-origin:left;animation:lvsb linear forwards}@keyframes lvsb{to{transform:scaleX(0)}}'
-  + '.lv-sh.out,.lv-st.out{transition:opacity .4s;opacity:0}';
+  + '.lv-sh.out,.lv-st.out{transition:opacity .4s;opacity:0}'
+  + '.lv-sh .x,.lv-st .x{position:absolute;top:5px;right:5px;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:#77736b;font:400 18px/24px system-ui;text-align:center}.lv-sh .x:hover,.lv-st .x:hover{background:rgba(0,0,0,.06);color:#1c1b19}'
+  + '.lv-sh .who,.lv-st .who{padding-right:22px}.lv-sh .ac,.lv-st .ac{flex-wrap:wrap}.lv-sh .sb,.lv-st .sb{flex-basis:100%}'
+  + '.lv-sh .stp,.lv-st .stp{font-size:34px;line-height:1.1;margin:2px 0 0}'
+  + '.lv-sh .rps,.lv-st .rps{margin-top:8px;padding-top:7px;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:4px;font-size:12.5px}.lv-sh .rp b,.lv-st .rp b{font-weight:600}.lv-sh .rst,.lv-st .rst{font-size:17px;vertical-align:-2px}.lv-sh .rpm,.lv-st .rpm{font-size:11px;color:#77736b}'
+  + '.lv-sh .rf,.lv-st .rf{margin-top:8px}.lv-sh .rfi,.lv-st .rfi{display:flex;gap:5px}.lv-sh .rf input,.lv-st .rf input{flex:1;min-width:0;font:13px/1.3 system-ui;font-family:inherit;padding:6px 8px;border:1px solid rgba(0,0,0,.18);border-radius:6px;color:#1c1b19;background:#fff}'
+  + '.lv-sh .rfs,.lv-st .rfs{display:flex;gap:3px;margin-top:6px}.lv-sh button.stb,.lv-st button.stb,#lv-compose button.stb{padding:3px 5px;border:1px solid transparent;border-radius:7px;background:none;line-height:1.1;cursor:pointer}.lv-sh button.stb:hover,.lv-st button.stb:hover,#lv-compose button.stb:hover{background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.1)}'
+  + '.lv-sh .bd{min-width:170px}';
 function liveCanShout() { return !!(window.Allto && Allto.live && Allto.live.state() === 'live'); }
 function liveShoutMine(s) { return !!s && (_lvMyEmail ? s.by === _lvMyEmail : s.cid === Allto.live.me()); }
 function liveShoutShown(s) { return s && !(s.mode === 'seen' && !liveShoutMine(s) && (s.seen || []).indexOf(_lvMyEmail || Allto.live.me()) >= 0); }
@@ -9237,15 +9244,24 @@ function liveShoutAdd(s, fresh) {
   liveDrawCursors();
 }
 /** Gone (faded, seen, removed): fade it out, then take it away. */
-function liveShoutDrop(id) {
+function liveShoutDrop(id, keep) {
   var docs = [document].concat((typeof ldFrames === 'function' ? ldFrames() : []).map(function(f) { try { return f.contentDocument; } catch (e) { return null; } }).filter(Boolean));
-  docs.forEach(function(d) { Array.prototype.forEach.call(d.querySelectorAll('[data-shout="' + id + '"]'), function(e) { e.classList.add('out'); }); });
-  setTimeout(function() { delete _lvShouts[id]; liveDrawCursors(); }, 400);
+  // keep: only hidden here (seen), so a later reply can bring it back.
+  var els = [];
+  docs.forEach(function(d) { Array.prototype.forEach.call(d.querySelectorAll('[data-shout="' + id + '"]'), function(e) { e.classList.add('out'); els.push(e); }); });
+  setTimeout(function() { els.forEach(function(e) { e.remove(); }); if (!keep) delete _lvShouts[id]; liveDrawCursors(); }, 400);
 }
-function liveShoutAct(id, act) {
+function liveShoutAct(id, act, btn, box) {
   var s = _lvShouts[id]; if (!s) return;
+  if (act === 'reply') { _lvReplyOpen[id] = !_lvReplyOpen[id]; if (box) box._focusReply = _lvReplyOpen[id]; return liveDrawCursors(); }
+  if (act === 'rsend' || act === 'rstamp') {
+    var r = act === 'rstamp' ? { stamp: btn.getAttribute('data-sa-st') } : { text: String(_lvReplyDraft[id] || '').trim() };
+    if (!r.stamp && !r.text) return;
+    if (!Allto.live.reply(id, r)) return mtToast('Not connected to the live room just now: try again in a moment');
+    delete _lvReplyDraft[id]; _lvReplyOpen[id] = false; return liveDrawCursors();
+  }
   if (act === 'show') return liveShoutGo(s);
-  if (act === 'seen') { s.seen = (s.seen || []).concat(_lvMyEmail || Allto.live.me()); Allto.live.seen(id); liveShoutDrop(id); }
+  if (act === 'seen') { s.seen = (s.seen || []).concat(_lvMyEmail || Allto.live.me()); Allto.live.seen(id); delete _lvReplyOpen[id]; liveShoutDrop(id, true); }
   if (act === 'remove') { Allto.live.unshout(id); liveShoutDrop(id); }
   if (act === 'close') liveShoutDrop(id);
 }
@@ -9269,33 +9285,58 @@ function liveShoutGo(s) {
     });
   }, wait);
 }
+var LV_STAMPS = [['up', '\ud83d\udc4d', 'Thumbs up'], ['down', '\ud83d\udc4e', 'Thumbs down'], ['smile', '\ud83d\ude42', 'Smiley face'], ['heart', '\u2764\ufe0f', 'Heart'], ['q', '\u2753', 'Question']];
+function liveStamp(k) { var x = LV_STAMPS.filter(function(a) { return a[0] === k; })[0]; return x ? x[1] : ''; }
+function liveStampBtns(attr, big) { return LV_STAMPS.map(function(x) { return '<button type="button" class="stb" ' + attr + '="' + x[0] + '" title="' + x[2] + '" aria-label="' + x[2] + '" style="font-size:' + (big ? 20 : 16) + 'px">' + x[1] + '</button>'; }).join(''); }
+var _lvReplyOpen = {}, _lvReplyDraft = {};
 function liveShoutHTML(s, compact) {
   var mine = liveShoutMine(s), who = mine ? 'You' : Allto.live.nameOf(s.by);
-  var seenBy = (s.seen || []).map(function(e) { return /@/.test(e) ? Allto.live.nameOf(e) : 'someone'; });
-  var ac = '';
+  var nm = function(e) { return /@/.test(e || '') ? (e === _lvMyEmail ? 'You' : Allto.live.nameOf(e)) : 'Someone'; };
+  var seenBy = (s.seen || []).filter(function(e) { return e !== s.by; }).map(nm);
+  var ac = '', seen = s.mode === 'seen';
   if (compact) ac += '<button type="button" class="pr" data-sa="show">Show</button>';
-  if (s.mode === 'seen') ac += mine ? (seenBy.length ? '<span>Seen by ' + h(seenBy.join(', ')) + '</span>' : '<span>Not seen yet</span>') + '<button type="button" data-sa="remove">Remove</button>'
-    : '<button type="button"' + (compact ? '' : ' class="pr"') + ' data-sa="seen">Seen</button>';
-  else if (compact || mine) ac += '<button type="button" data-sa="close" aria-label="Close">×</button>';
+  if (seen) ac += (mine ? '' : '<button type="button"' + (compact ? '' : ' class="pr"') + ' data-sa="seen">Seen</button>')
+    + '<button type="button" data-sa="reply"' + (_lvReplyOpen[s.id] ? ' aria-expanded="true"' : '') + '>Reply</button>'
+    + (mine ? '<button type="button" data-sa="remove">Remove</button><span class="sb">' + (seenBy.length ? 'Seen by ' + h(seenBy.join(', ')) : 'Not seen yet') + '</span>' : '');
+  var rp = s.replies || [], more = rp.length > 4 ? '<div class="rpm">' + (rp.length - 4) + ' earlier ' + (rp.length - 4 > 1 ? 'replies' : 'reply') + '</div>' : '';
+  var reps = rp.length ? '<div class="rps">' + more + rp.slice(-4).map(function(r) {
+    return '<div class="rp"><b style="color:' + Allto.live.colourOf(String(r.by || '') + r.cid) + '">' + h(nm(r.by)) + '</b> ' + (r.stamp ? '<span class="rst">' + liveStamp(r.stamp) + '</span>' : h(r.text)) + '</div>';
+  }).join('') + '</div>' : '';
+  var form = seen && _lvReplyOpen[s.id] ? '<div class="rf"><div class="rfi"><input type="text" maxlength="280" data-rin placeholder="Reply…" value="' + h(_lvReplyDraft[s.id] || '') + '"/><button type="button" class="pr" data-sa="rsend">Send</button></div>'
+    + '<div class="rfs">' + liveStampBtns('data-sa-st') + '</div></div>' : '';
   var left = s.mode === 'fade' ? Math.max(0, s.secs - (Date.now() - s._t0) / 1000) : 0;
-  return '<div class="who"><b>' + h(who) + '</b><span>' + (s.mode === 'fade' ? 'just now' : liveShoutAgo(s.ts)) + '</span></div><p>' + h(s.text) + '</p>'
-    + (ac ? '<div class="ac">' + ac + '</div>' : '') + (s.mode === 'fade' ? '<i class="bar" style="animation-duration:' + left.toFixed(1) + 's"></i>' : '');
+  return (s.mode === 'fade' ? '<button type="button" class="x" data-sa="close" aria-label="Close" title="Close">\u00d7</button>' : '')
+    + '<div class="who"><b>' + h(who) + '</b><span>' + (s.mode === 'fade' ? 'just now' : liveShoutAgo(s.ts)) + '</span></div>'
+    + (s.stamp ? '<div class="stp" role="img" aria-label="' + h((LV_STAMPS.filter(function(a) { return a[0] === s.stamp; })[0] || [])[2] || '') + '">' + liveStamp(s.stamp) + '</div>' : '<p>' + h(s.text) + '</p>')
+    + reps + (ac ? '<div class="ac">' + ac + '</div>' : '') + form + (s.mode === 'fade' ? '<i class="bar" style="animation-duration:' + left.toFixed(1) + 's"></i>' : '');
 }
 /** One shout-out's element in a layer, made once and moved after (its words redrawn only when they change). */
 function liveShoutEl(host, s, cls, compact) {
   var e = host.querySelector('[data-shout="' + s.id + '"]');
-  var c = Allto.live.colourOf(String(s.by || '') + s.cid), sig = JSON.stringify([s.seen, compact, s.mode === 'seen' ? liveShoutAgo(s.ts) : '']);
+  var c = Allto.live.colourOf(String(s.by || '') + s.cid), sig = JSON.stringify([s.seen, compact, s.mode === 'seen' ? liveShoutAgo(s.ts) : '', (s.replies || []).length, !!_lvReplyOpen[s.id]]);
   if (!e) {
     e = host.ownerDocument.createElement('div'); e.className = cls; e.setAttribute('data-shout', s.id);
     if (cls === 'lv-sh') e.innerHTML = '<i class="pin"></i><div class="bd"></div>';
-    ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'].forEach(function(t) {
-      e.addEventListener(t, function(ev) { ev.stopPropagation(); if (t === 'click') { var b = ev.target.closest('[data-sa]'); if (b) liveShoutAct(s.id, b.getAttribute('data-sa')); } });
+    ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'keydown', 'keyup', 'keypress', 'input', 'paste'].forEach(function(t) {
+      e.addEventListener(t, function(ev) {
+        ev.stopPropagation();
+        if (t === 'click') { var b = ev.target.closest('[data-sa],[data-sa-st]'); if (b) liveShoutAct(s.id, b.getAttribute('data-sa') || 'rstamp', b, e); }
+        if (t === 'input' && ev.target.hasAttribute('data-rin')) _lvReplyDraft[s.id] = ev.target.value;
+        if (t === 'keydown' && ev.target.hasAttribute('data-rin')) {
+          if (ev.key === 'Enter') { ev.preventDefault(); liveShoutAct(s.id, 'rsend', null, e); }
+          if (ev.key === 'Escape') { ev.preventDefault(); liveShoutAct(s.id, 'reply', null, e); }
+        }
+      });
     });
     host.appendChild(e);
   }
   e.style.setProperty('--c', c);
   e.classList.toggle('new', !!s._new);
-  if (e._sig !== sig) { e._sig = sig; (e.querySelector('.bd') || e).innerHTML = liveShoutHTML(s, compact); }
+  if (e._sig !== sig) {
+    var had = e.ownerDocument.activeElement && e.contains(e.ownerDocument.activeElement);
+    e._sig = sig; (e.querySelector('.bd') || e).innerHTML = liveShoutHTML(s, compact);
+    var inp = e.querySelector('[data-rin]'); if (inp && (had || e._focusReply)) { e._focusReply = false; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
   return e;
 }
 function liveShoutHost(d, id) {
@@ -9327,7 +9368,7 @@ function liveDrawShoutsNow() {
       e.classList.toggle('flip', x > vw - 280); e.classList.toggle('up', y > vh - 150);
       e.style.transform = 'translate(' + Math.max(8, Math.min(vw - 8, x)) + 'px,' + y + 'px)';
     });
-    Array.prototype.slice.call(host.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keep[sid] && (!e.classList.contains('out') || !_lvShouts[sid])) e.remove(); });
+    Array.prototype.slice.call(host.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keep[sid] && !e.classList.contains('out')) e.remove(); });
   });
   var pm = el('pm');
   if (pm) {
@@ -9343,7 +9384,7 @@ function liveDrawShoutsNow() {
       e.classList.toggle('flip', pt.x > pm.clientWidth - 280); e.classList.toggle('up', pt.y > pm.clientHeight - 150);
       e.style.transform = 'translate(' + pt.x + 'px,' + pt.y + 'px)';
     });
-    Array.prototype.slice.call(mh.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keepM[sid] && (!e.classList.contains('out') || !_lvShouts[sid])) e.remove(); });
+    Array.prototype.slice.call(mh.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keepM[sid] && !e.classList.contains('out')) e.remove(); });
   }
   // The rest: a list over the preview (or the map), newest at the top.
   var rest = ids.filter(function(id) { return !placed[id]; }).sort(function(a, b) { return _lvShouts[b].ts - _lvShouts[a].ts; });
@@ -9362,7 +9403,7 @@ function liveDrawShoutsNow() {
     if (stk.children[k] !== e) stk.insertBefore(e, stk.children[k] || null); // newest first, moved only when out of place
     e.style.cssText = 'position:relative;background:#fff;border-radius:10px;border-left:4px solid var(--c);box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);padding:9px 12px 10px;overflow:hidden;font:13px/1.4 Inter,system-ui,sans-serif;color:#1c1b19';
   });
-  Array.prototype.slice.call(stk.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keepS[sid] && (!e.classList.contains('out') || !_lvShouts[sid])) e.remove(); });
+  Array.prototype.slice.call(stk.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keepS[sid] && !e.classList.contains('out')) e.remove(); });
 }
 function liveShoutClose() { var m = el('lv-compose'); if (m) m.remove(); mtMenuClose(); }
 /** The right-click menu: one item, then the box to write in. */
@@ -9381,6 +9422,7 @@ function liveShoutMenu(at, x, y) {
 }
 function liveShoutCompose(at, x, y) {
   liveShoutClose();
+  liveShoutHost(document, 'lv-shouts-x'); // its styles (the stamp buttons)
   var pref = {}; try { pref = JSON.parse(localStorage.getItem('allto:shout') || '{}') || {}; } catch (e) {}
   var names = _lvPeers.map(function(p) { return p.name; }), alone = !names.length;
   var mode = alone ? 'seen' : pref.mode || 'fade', secs = pref.secs || 10;
@@ -9395,22 +9437,24 @@ function liveShoutCompose(at, x, y) {
     + '<div role="radiogroup" aria-label="How long it stays" style="display:flex;border:1px solid var(--border);border-radius:8px;padding:2px">' + seg('fade', 'Fades on its own') + seg('seen', 'Stays until seen') + '</div>'
     + '<div data-fade-row style="display:' + (mode === 'fade' ? 'flex' : 'none') + ';align-items:center;gap:6px;margin-top:8px;color:var(--ghost)">Gone after <select data-secs style="font-size:12px;padding:4px 6px">' + [[5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, 'a minute'], [120, '2 minutes']].map(function(o) { return '<option value="' + o[0] + '"' + (+secs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
     + '<div data-seen-row style="display:' + (mode === 'seen' ? 'block' : 'none') + ';margin-top:8px;color:var(--ghost);font-size:11px;line-height:1.45">Each person presses Seen to clear it. People who come in later see it too, for up to a week, until you remove it.</div>'
-    + '<div style="display:flex;align-items:center;gap:6px;margin-top:12px"><span style="color:var(--ghost);font-size:10.5px">Ctrl + Enter sends</span><button type="button" class="btn btn-g" data-x style="margin-left:auto">Cancel</button><button type="button" class="btn btn-a" data-send>Send</button></div>';
+    + '<div style="display:flex;align-items:center;gap:4px;margin-top:10px;padding-top:9px;border-top:1px solid var(--border)"><span style="color:var(--ghost);font-size:11px;margin-right:auto;white-space:nowrap">Or send a stamp</span>' + liveStampBtns('data-stamp', true) + '</div>'
+    + '<div style="display:flex;align-items:center;gap:6px;margin-top:10px"><span style="color:var(--ghost);font-size:10.5px">Ctrl + Enter sends</span><button type="button" class="btn btn-g" data-x style="margin-left:auto">Cancel</button><button type="button" class="btn btn-a" data-send>Send</button></div>';
   document.body.appendChild(m);
   m.style.left = Math.max(8, Math.min(x, innerWidth - 316)) + 'px';
   m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
   var ta = m.querySelector('textarea');
-  var send = function() {
-    var text = ta.value.trim(); if (!text) return ta.focus();
+  var send = function(stamp) {
+    var text = ta.value.trim(); if (!text && !stamp) return ta.focus();
     var sec = +m.querySelector('[data-secs]').value || 10;
     try { localStorage.setItem('allto:shout', JSON.stringify({ mode: alone && pref.mode ? pref.mode : mode, secs: sec })); } catch (e) {}
-    if (!Allto.live.shout({ text: text, mode: mode, secs: sec, at: at })) { mtToast('Not connected to the live room just now: try again in a moment'); return; }
+    if (!Allto.live.shout(stamp ? { stamp: stamp, mode: mode, secs: sec, at: at } : { text: text, mode: mode, secs: sec, at: at })) { mtToast('Not connected to the live room just now: try again in a moment'); return; }
     liveShoutClose();
   };
   m.addEventListener('click', function(ev) {
     var b = ev.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-x')) return liveShoutClose();
     if (b.hasAttribute('data-send')) return send();
+    if (b.hasAttribute('data-stamp')) return send(b.getAttribute('data-stamp'));
     if (b.hasAttribute('data-q')) { ta.value = b.getAttribute('data-q'); ta.focus(); return; }
     if (b.hasAttribute('data-mode')) {
       mode = b.getAttribute('data-mode');
@@ -9485,6 +9529,12 @@ function liveInit() {
     },
     onShout: function(s) { liveShoutAdd(s, true); },
     onShoutSeen: function(id, by) { var s = _lvShouts[id]; if (s && (s.seen || []).indexOf(by) < 0) { s.seen = (s.seen || []).concat(by); liveDrawCursors(); } },
+    onShoutReply: function(id, r, seen) {
+      var s = _lvShouts[id]; if (!s || !r) return;
+      s.replies = (s.replies || []).concat(r); if (seen) s.seen = seen;
+      if (r.by !== _lvMyEmail) { s._new = true; setTimeout(function() { s._new = false; }, 3200); }
+      liveDrawCursors();
+    },
     onUnshout: function(id) { if (_lvShouts[id]) liveShoutDrop(id); },
     onStatus: function() { liveDrawPeers(); },
     onSaved: function(m) {
@@ -11373,7 +11423,8 @@ function ldCardsOpts(b) {
   if (b.cHover) cls += ' h-' + b.cHover;
   if (b.cShadow) cls += ' sh-' + b.cShadow;
   if (b.cAlign === 'center') cls += ' al-c';
-  if (b.cRatio) cls += ' r-' + b.cRatio;
+  if (b.cFixImg) { cls += ' fix-img'; st += '--cimh:' + Math.max(120, Math.min(640, +b.cImgH || 280)) + 'px;'; }
+  else if (b.cRatio) cls += ' r-' + b.cRatio;
   var cut = ldCardCut(b); if (b.cCut || cut !== 'none') cls += ' k-' + cut;
   if (+b.cCutSz && cut !== 'none') st += '--cut:' + Math.max(8, Math.min(200, +b.cCutSz)) + 'px;';
   if (b.cGap != null && b.cGap !== '') st += '--cgap:' + (+b.cGap) + 'px;';
@@ -11629,7 +11680,9 @@ function ldLayoutPanelHTML(b) {
       + ldCutPicker(b)
       + ldSelect('Shadow', 'block', 'cShadow', b.cShadow || '', [['', 'None'], ['soft', 'Soft'], ['strong', 'Strong']])
       + ldSelect('On hover', 'block', 'cHover', b.cHover || '', [['', 'The style’s own'], ['lift', 'Lift'], ['tilt', 'Tilt'], ['zoom', 'Zoom the picture'], ['none', 'Nothing']])
-      + ldSelect('Picture shape', 'block', 'cRatio', b.cRatio || '', [['', 'The style’s own'], ['tall', 'Tall (4:5)'], ['square', 'Square'], ['wide', 'Wide (4:3)'], ['pano', 'Panorama (16:9)']])
+      + '<div class="lr" style="margin-bottom:8px"><span class="ll">Pictures all the same height' + infoBtn('Every card’s picture is the same height, so the cards line up. Taller or wider pictures are cropped to fit, from the middle. On phones they’re a little shorter.') + '</span><button class="tg' + (b.cFixImg ? ' on' : '') + '" data-flag-s="block" data-flag-k="cFixImg" data-flag-on="1" aria-label="Pictures all the same height"></button></div>'
+      + (b.cFixImg ? ldRange('Picture height', 'cImgH', +b.cImgH || 280, 120, 640, 10, 'px')
+        : ldSelect('Picture shape', 'block', 'cRatio', b.cRatio || '', [['', 'The style’s own'], ['tall', 'Tall (4:5)'], ['square', 'Square'], ['wide', 'Wide (4:3)'], ['pano', 'Panorama (16:9)']]))
       + ldSelect('Text', 'block', 'cAlign', b.cAlign || '', [['', 'Left'], ['center', 'Centred']])
       + ldSelect('Clicking a card', 'block', 'cardOpen', b.cardOpen || '', [['', 'Follows its link, if it has one'], ['page', 'Opens it as a full page']], true)
       + (open ? ldField('Back link on the full page', 'block', 'dtBack', b.dtBack, 'Back') + '<div style="font-size:10.5px;line-height:1.55;color:var(--ghost);margin:-4px 0 10px">Each card opens full screen in its own colour, growing out of where it was clicked, with its picture, more words, numbered points and figures (fill them in under each card). Next moves through the cards; Back, Esc or the phone’s back button closes it.</div>' : '');
@@ -11772,6 +11825,13 @@ var LD_LAYOUT_CSS = ''
   + '.ld-cards.al-c .ld-cw>div{text-align:center}.ld-cards.al-c .ld-card-ic,.ld-cards.al-c .ld-plain-ic,.ld-cards.al-c .ld-ol-ic{margin-left:auto;margin-right:auto}.ld-cards.al-c .ld-pr-h{justify-content:center}'
   + '.ld-cw-print>div,.ld-cw-overlay>div,.ld-cw-numbered>div,.ld-cw-outline>div,.ld-cards[class*=" h-"] .ld-cw>div{transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s,background .3s,color .3s}.ld-cards.h-lift .ld-cw:hover>div{transform:translate3d(0,-8px,0)!important}.ld-cards.h-tilt .ld-cw:hover>div{transform:rotate(-1.6deg) scale(1.02)!important}.ld-cards.h-none .ld-cw:hover>div{transform:none!important}'
   + '.ld-cards.h-zoom img,.ld-ov-card>img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}.ld-cards.h-zoom .ld-cw:hover img{transform:scale(1.06)}.ld-cards.h-zoom .ld-cw>div{overflow:hidden}'
+  // A picture fills its box and is cropped to it (a tall photo mustn't stretch the box past its shape).
+  + '.ld-pr-img,.ld-ph-img,.ld-pn-img{position:relative;overflow:hidden;min-height:0}.ld-pr-img>img,.ld-ph-img>img,.ld-pn-img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
+  // Pictures all the same height: a set height, cropped to fit.
+  + '.ld-cards.fix-img .ld-pr-img,.ld-cards.fix-img .ld-ph-img,.ld-cards.fix-img .ld-pn-img,.ld-cards.fix-img .ld-fan-img{aspect-ratio:auto;height:calc(var(--cimh,280px) * var(--cimk,1));flex:none;position:relative;overflow:hidden}'
+  + '.ld-cards.fix-img .ld-fan-img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
+  + '.ld-cards.fix-img .ld-ov-card{aspect-ratio:auto;height:calc(var(--cimh,280px) * var(--cimk,1) * 1.4)}'
+  + '@media(max-width:700px){.ld-cards.fix-img{--cimk:.8}}'
   + '.ld-cards.r-tall .ld-pr-img,.ld-cards.r-tall .ld-ph-img,.ld-cards.r-tall .ld-ov-card,.ld-cards.r-tall .ld-pn-img{aspect-ratio:4/5}.ld-cards.r-square .ld-pr-img,.ld-cards.r-square .ld-ph-img,.ld-cards.r-square .ld-ov-card,.ld-cards.r-square .ld-pn-img{aspect-ratio:1}'
   + '.ld-cards.r-wide .ld-pr-img,.ld-cards.r-wide .ld-ph-img,.ld-cards.r-wide .ld-ov-card,.ld-cards.r-wide .ld-pn-img{aspect-ratio:4/3}.ld-cards.r-pano .ld-pr-img,.ld-cards.r-pano .ld-ph-img,.ld-cards.r-pano .ld-ov-card,.ld-cards.r-pano .ld-pn-img{aspect-ratio:16/9}'
   + '.ld-dt-go{cursor:pointer}.ld-dt-go:focus-visible{outline:2px solid var(--accent);outline-offset:4px}'

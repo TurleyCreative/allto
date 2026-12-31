@@ -17,15 +17,17 @@
  *   ops   { b, ops }          a batch of its changes (b counts up per page)
  *   pres  { p }               what it has selected, which tab, which section it is working on
  *   cur   { c }               where its pointer is (passed on, not kept)
- *   shout { s: { text, mode, secs, at } }   a shout-out pinned to a place: mode 'fade' (passed on, gone after
+ *   shout { s: { text | stamp, mode, secs, at } }   a shout-out pinned to a place (words, or a stamp: STAMPS):
+ *                             mode 'fade' (passed on, gone after
  *                             secs) or 'seen' (kept until its writer removes it, SHOUT_DAYS at most; each person
  *                             says when they've seen it)
  *   seen  { id }  ·  unshout { id }  (the writer removes it)
+ *   reply { id, text | stamp } on one that waits to be seen: kept with it, and it's new again for everyone
  *   ping
  * To a page:
  *   welcome { cid, head, peers, leader, shouts } then the changes since `since` as ops messages, or reload { head }
  *   ops { seq, sid, b, cid, by, ops } · ack { b, seq } · join { peer, leader } · leave { cid, leader }
- *   pres { cid, p } · cur { cid, c } · shout { s } · seen { id, by } · unshout { id } · saved { seq, etag, by, at } · pong · err { error }
+ *   pres { cid, p } · cur { cid, c } · shout { s } · seen { id, by } · reply { id, r, seen } · unshout { id } · saved { seq, etag, by, at } · pong · err { error }
  *
  * Kept (Durable Object storage): meta { head, start, saved, sids }, each change at op:<seq>, and shout-outs
  * waiting to be seen at shout:<id>. Uses the
@@ -40,6 +42,9 @@ const SID = /^[A-Za-z0-9_-]{6,40}$/;
 const MAX_SHOUT = 280;        // characters in a shout-out
 const MAX_SHOUTS = 60;        // kept at once (the oldest go first)
 const SHOUT_DAYS = 7;
+const MAX_REPLIES = 40;
+const STAMPS = ['up', 'down', 'smile', 'heart', 'q'];
+const stampOf = (x) => STAMPS.indexOf(x) >= 0 ? x : '';
 const pad = (n) => String(n).padStart(12, '0');
 
 export class ProjectRoom {
@@ -176,10 +181,10 @@ export class ProjectRoom {
       return this.tell({ t: 'cur', cid: a.cid, c: msg.c || null }, ws);
     }
     if (msg.t === 'shout') {
-      const q = msg.s || {}, text = String(q.text || '').trim().slice(0, MAX_SHOUT);
+      const q = msg.s || {}, stamp = stampOf(q.stamp), text = stamp ? '' : String(q.text || '').trim().slice(0, MAX_SHOUT);
       const at = q.at && typeof q.at === 'object' ? q.at : null;
-      if (!text || !at || JSON.stringify(at).length > 400) return this.say(ws, { t: 'err', error: 'Send { s: { text, at } }.' });
-      const sh = { id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), text, mode: q.mode === 'seen' ? 'seen' : 'fade', secs: Math.max(3, Math.min(120, Number(q.secs) || 12)), at, by: a.email, cid: a.cid, ts: Date.now(), seen: [] };
+      if ((!text && !stamp) || !at || JSON.stringify(at).length > 400) return this.say(ws, { t: 'err', error: 'Send { s: { text or stamp, at } }.' });
+      const sh = { id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), text, stamp, replies: [], mode: q.mode === 'seen' ? 'seen' : 'fade', secs: Math.max(3, Math.min(120, Number(q.secs) || 12)), at, by: a.email, cid: a.cid, ts: Date.now(), seen: [] };
       if (sh.mode === 'seen') {
         const all = await this.shouts();
         if (all.length >= MAX_SHOUTS) await this.ctx.storage.delete(all.slice(0, all.length - MAX_SHOUTS + 1).map((x) => 'shout:' + x.id));
@@ -188,7 +193,7 @@ export class ProjectRoom {
       this.say(ws, { t: 'shout', s: sh });
       return this.tell({ t: 'shout', s: sh }, ws);
     }
-    if (msg.t === 'seen' || msg.t === 'unshout') {
+    if (msg.t === 'seen' || msg.t === 'unshout' || msg.t === 'reply') {
       const id = String(msg.id || '').slice(0, 20), sh = id && await this.ctx.storage.get('shout:' + id);
       if (!sh) return;
       if (msg.t === 'unshout') {
@@ -197,6 +202,15 @@ export class ProjectRoom {
         return this.tell({ t: 'unshout', id });
       }
       const who = a.email || a.cid;
+      if (msg.t === 'reply') {
+        const stamp = stampOf(msg.stamp), text = stamp ? '' : String(msg.text || '').trim().slice(0, MAX_SHOUT);
+        if (!text && !stamp) return this.say(ws, { t: 'err', error: 'Send { id, text or stamp }.' });
+        const r = { by: a.email, cid: a.cid, text, stamp, ts: Date.now() };
+        sh.replies = (sh.replies || []).concat(r).slice(-MAX_REPLIES);
+        sh.seen = []; // new in it for everyone: each presses Seen again when they've read it
+        await this.ctx.storage.put('shout:' + id, sh);
+        return this.tell({ t: 'reply', id, r, seen: sh.seen });
+      }
       if (sh.seen.indexOf(who) < 0) { sh.seen.push(who); await this.ctx.storage.put('shout:' + id, sh); }
       return this.tell({ t: 'seen', id, by: who });
     }
