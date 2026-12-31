@@ -40,7 +40,13 @@ they're on; click to go there). What each person has selected is outlined in the
 the block list and in the preview, and their pointer moves over the preview and the story map (it follows what
 it's over, so it lands in the right place on any screen). If they're on a part of the page you've scrolled away
 from, a name tag waits at the top or bottom edge: click it to go there. When they move off the preview, their
-pointer stays where it was, faded. The panel says when someone else is
+pointer stays where it was, faded. **Right-click** the preview or the story map to leave a **shout-out** there:
+a short message pinned to that spot for the others. Choose whether it **fades on its own** (5 seconds to 2 minutes)
+or **stays until seen**. A message that stays shows a Seen button to everyone else, the writer sees who has pressed
+it and can remove it, and people who open the project later still see it, for up to a week. A shout-out that's off
+screen, on another page or on another tab waits in a list over the preview; click Show to go to it. In words you're
+editing, right-click still gives the browser's menu (for spelling), and Shift + right-click always does.
+The panel says when someone else is
 working on the same section. Each person's changes reach everyone else within a moment; your screen holds back
 while you're typing in a box or dragging, so nothing jumps under you. Undo takes back only your own changes.
 Only one page saves the shared project (whoever opened it first), so the version history isn't filled by
@@ -53,9 +59,9 @@ and opening are quicker and the same picture in two projects is only kept once.
 Text sections (and the intro text of cards, facts, timelines, galleries and the like) have a **Text width**:
 readable (about 760px, the default), wide (about 1000px), the full width of the site, or edge to edge.
 
-Click a button in the preview for its toolbar: filled, outline or link; its colour; **Text** for the colour of its
+Click a button in the preview (in the hero, any section, a Buttons section or a pricing card) for its toolbar: filled, outline or link; its colour; **Text** for the colour of its
 words (Automatic picks one that reads on the button, or choose white, black, a brand colour or any colour); the
-corners; and where it goes.
+corners; and where it goes. Canvas and grid buttons have the same choices in the layer's settings.
 
 Pictures in image, image-and-text, split, full-width image, canvas and grid sections can **open full screen when
 clicked** (the switch under the picture): visitors can zoom in by clicking, scrolling or pinching, drag around a

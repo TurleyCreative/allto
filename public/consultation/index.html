@@ -8279,6 +8279,7 @@ function mtMenu(hit, x, y, lockedHere) {
   var manyLk = hit.kind === 'marker' && MT.sel.length > 1 && MT.sel.indexOf(it.id) >= 0;
   rows.push(['lock', 'lock', manyLk ? 'Lock these markers' : 'Lock']);
   rows.push('-', ['copy', 'paintbrush', 'Copy style'], ['paste', 'clipboard-paste', 'Paste style'], '-', ['del', 'trash-2', 'Delete']);
+  if (liveCanShout()) rows.push('-', ['shout', 'megaphone', 'Leave a shout-out here']);
   lockedHere.forEach(function(h0, k) { if (!k) rows.push('-'); rows.push(['unlock:' + h0.kind + ':' + h0.i, 'lock-open', 'Unlock ' + h(mtLockName(h0))]); });
   var m = document.createElement('div');
   m.id = 'mt-menu'; m.setAttribute('role', 'menu');
@@ -8295,6 +8296,7 @@ function mtMenu(hit, x, y, lockedHere) {
     var b = ev.target.closest('[data-mt]'); if (!b || b.disabled) return; mtMenuClose();
     var u = b.dataset.mt.split(':');
     if (u[0] === 'unlock') { mtSetLock([{ kind: u[1], i: +u[2] }], false); mtToast('Unlocked'); mtOpen({ kind: u[1], i: +u[2] }); return; }
+    if (u[0] === 'shout') { var cr = pMap.getCanvasContainer().getBoundingClientRect(), ll1 = pMap.unproject([x - cr.left, y - cr.top]); return liveShoutCompose({ v: 'map', ll: [+ll1.lng.toFixed(6), +ll1.lat.toFixed(6)] }, x, y); }
     mtAct(hit, b.dataset.mt);
   });
   setTimeout(function() { document.addEventListener('mousedown', mtMenuAway, true); document.addEventListener('keydown', mtMenuKey, true); }, 0);
@@ -8745,7 +8747,10 @@ function mtInit() {
   pMap.getCanvasContainer().addEventListener('contextmenu', function(ev) {
     if (mainTab !== 'editor' || (pPen && pPen.drawing && pPen.drawing()) || drawTargetType) return;
     var r = cv.getBoundingClientRect(), pt = { x: ev.clientX - r.left, y: ev.clientY - r.top }, hit = mtHit(pt), lockedHere = mtLockedAt(pt);
-    if (!hit && !lockedHere.length) return;
+    if (!hit && !lockedHere.length) {
+      if (liveCanShout() && !ev.shiftKey) { ev.preventDefault(); var ll0 = pMap.unproject([pt.x, pt.y]); liveShoutMenu({ v: 'map', ll: [+ll0.lng.toFixed(6), +ll0.lat.toFixed(6)] }, ev.clientX, ev.clientY); }
+      return;
+    }
     ev.preventDefault();
     if (hit) mtOpen(hit);
     mtMenu(hit, ev.clientX, ev.clientY, lockedHere);
@@ -9072,6 +9077,13 @@ function liveDrawPeers() {
       d._lvBound = true;
       d.addEventListener('mousemove', function(ev) { liveSendCur(liveAnchorOf(d, ev)); }, { passive: true });
       d.addEventListener('mouseleave', function() { if (_lvMine) liveSendCur(Object.assign({}, _lvMine, { away: 1 })); });
+      d.addEventListener('contextmenu', function(ev) { liveShoutCtx(d, ev); });
+      // A right-press on words that aren't being edited mustn't start editing them (the shout-out menu opens instead).
+      d.addEventListener('mousedown', function(ev) {
+        if (ev.button !== 2 || ev.shiftKey || !liveCanShout()) return;
+        var a = d.activeElement;
+        if (!(a && a.isContentEditable && a.contains(ev.target))) ev.preventDefault();
+      }, true);
       w.addEventListener('scroll', function() { liveDrawCursors(); }, { passive: true });
     }
   });
@@ -9161,6 +9173,7 @@ function liveDrawCursorsNow() {
     });
     Array.prototype.forEach.call(mh.querySelectorAll('.lv-c'), function(e) { if (!keepM[e.getAttribute('data-cid')]) e.remove(); });
   }
+  liveDrawShoutsNow();
 }
 /** Your pointer on the story map, for everyone else (once the map is there). */
 function liveBindMap() {
@@ -9189,6 +9202,240 @@ function liveNote() {
   rp.insertBefore(n, rp.firstChild);
 }
 
+// ── shout-outs: right-click the preview or the story map to pin a short message there for the others in the
+// project. One fades after a few seconds; the other stays until each person presses Seen (its writer sees who has,
+// and removes it). They're pinned like pointers, to a section and a spot in it, or a place on the map; one that's
+// off screen, on another page or another tab waits in a list over the preview, with Show to go there.
+var _lvShouts = {}, _lvMyEmail = '';
+var LV_SHOUT_CSS = '.lv-shs{position:fixed;left:0;top:0;width:0;height:0;z-index:2147483002;font:13px/1.4 Inter,system-ui,sans-serif}'
+  + '.lv-sh{position:absolute;left:0;top:0;pointer-events:auto;color:#1c1b19}'
+  + '.lv-sh .pin{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.35)}'
+  + '.lv-sh.new .pin{animation:lvsp 1s ease-out 3}@keyframes lvsp{0%{box-shadow:0 0 0 3px #fff,0 0 0 3px var(--c)}100%{box-shadow:0 0 0 3px #fff,0 0 0 22px transparent}}'
+  + '.lv-sh .bd{position:absolute;left:12px;top:12px;width:max-content;min-width:150px;max-width:260px;background:#fff;border-radius:4px 12px 12px 12px;border-left:4px solid var(--c);box-shadow:0 8px 26px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.06);padding:9px 12px 10px;overflow:hidden;animation:lvsi .25s ease-out}'
+  + '.lv-sh.flip .bd{left:auto;right:12px;border-radius:12px 4px 12px 12px}.lv-sh.up .bd{top:auto;bottom:12px}'
+  + '@keyframes lvsi{from{opacity:0;transform:translateY(4px) scale(.97)}}'
+  + '.lv-sh .who,.lv-st .who{display:flex;gap:6px;align-items:baseline;font-size:11px;color:#77736b;margin-bottom:2px}.lv-sh .who b,.lv-st .who b{color:var(--c);font-weight:600}'
+  + '.lv-sh p,.lv-st p{margin:0;white-space:pre-wrap;word-wrap:break-word;font-weight:500}'
+  + '.lv-sh .ac,.lv-st .ac{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:11px;color:#77736b}'
+  + '.lv-sh button,.lv-st button{font:600 11.5px/1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#1c1b19;cursor:pointer}'
+  + '.lv-sh button.pr,.lv-st button.pr{background:var(--c);border-color:var(--c);color:#fff}'
+  + '.lv-sh .bar,.lv-st .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--c);opacity:.6;transform-origin:left;animation:lvsb linear forwards}@keyframes lvsb{to{transform:scaleX(0)}}'
+  + '.lv-sh.out,.lv-st.out{transition:opacity .4s;opacity:0}';
+function liveCanShout() { return !!(window.Allto && Allto.live && Allto.live.state() === 'live'); }
+function liveShoutMine(s) { return !!s && (_lvMyEmail ? s.by === _lvMyEmail : s.cid === Allto.live.me()); }
+function liveShoutShown(s) { return s && !(s.mode === 'seen' && !liveShoutMine(s) && (s.seen || []).indexOf(_lvMyEmail || Allto.live.me()) >= 0); }
+function liveShoutAgo(ts) {
+  var m = Math.round((Date.now() - ts) / 6e4);
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(ts).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function liveShoutAdd(s, fresh) {
+  if (!s || !s.id) return;
+  s._t0 = Date.now(); s._new = !!fresh;
+  _lvShouts[s.id] = s;
+  if (s.mode === 'fade') setTimeout(function() { liveShoutDrop(s.id); }, s.secs * 1000);
+  if (fresh) setTimeout(function() { s._new = false; }, 3200);
+  liveDrawCursors();
+}
+/** Gone (faded, seen, removed): fade it out, then take it away. */
+function liveShoutDrop(id) {
+  var docs = [document].concat((typeof ldFrames === 'function' ? ldFrames() : []).map(function(f) { try { return f.contentDocument; } catch (e) { return null; } }).filter(Boolean));
+  docs.forEach(function(d) { Array.prototype.forEach.call(d.querySelectorAll('[data-shout="' + id + '"]'), function(e) { e.classList.add('out'); }); });
+  setTimeout(function() { delete _lvShouts[id]; liveDrawCursors(); }, 400);
+}
+function liveShoutAct(id, act) {
+  var s = _lvShouts[id]; if (!s) return;
+  if (act === 'show') return liveShoutGo(s);
+  if (act === 'seen') { s.seen = (s.seen || []).concat(_lvMyEmail || Allto.live.me()); Allto.live.seen(id); liveShoutDrop(id); }
+  if (act === 'remove') { Allto.live.unshout(id); liveShoutDrop(id); }
+  if (act === 'close') liveShoutDrop(id);
+}
+/** Go to where a shout-out is pinned: its tab, its page, then scroll (or move the map) to it. */
+function liveShoutGo(s) {
+  var at = s.at || {};
+  if (at.v === 'map') {
+    if (mainTab !== 'editor') switchMain('editor');
+    setTimeout(function() { if (pMap && at.ll) pMap.easeTo({ center: at.ll, duration: 700 }); }, 250);
+    return;
+  }
+  var wait = 0;
+  if (mainTab !== 'landing' && mainTab !== 'style') { switchMain('landing'); wait = 700; }
+  if ((at.pg || '') !== ((typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '') && at.pg) { LDPAGE = at.pg; LDSEL = 'page'; renderLandingList(); renderLandingEditor(); ldRefresh(); wait = 900; }
+  setTimeout(function() {
+    ldFrames().forEach(function(f) {
+      var d; try { d = f.contentDocument; } catch (e) { return; }
+      if (!d) return;
+      var w = d.defaultView, a = liveAnchorEl(d, at.k), r = a ? a.getBoundingClientRect() : { top: -(w.scrollY || 0), height: d.documentElement.scrollHeight };
+      w.scrollTo({ top: Math.max(0, (w.scrollY || 0) + r.top + (at.y || 0) * r.height - w.innerHeight / 2), behavior: 'smooth' });
+    });
+  }, wait);
+}
+function liveShoutHTML(s, compact) {
+  var mine = liveShoutMine(s), who = mine ? 'You' : Allto.live.nameOf(s.by);
+  var seenBy = (s.seen || []).map(function(e) { return /@/.test(e) ? Allto.live.nameOf(e) : 'someone'; });
+  var ac = '';
+  if (compact) ac += '<button type="button" class="pr" data-sa="show">Show</button>';
+  if (s.mode === 'seen') ac += mine ? (seenBy.length ? '<span>Seen by ' + h(seenBy.join(', ')) + '</span>' : '<span>Not seen yet</span>') + '<button type="button" data-sa="remove">Remove</button>'
+    : '<button type="button"' + (compact ? '' : ' class="pr"') + ' data-sa="seen">Seen</button>';
+  else if (compact || mine) ac += '<button type="button" data-sa="close" aria-label="Close">×</button>';
+  var left = s.mode === 'fade' ? Math.max(0, s.secs - (Date.now() - s._t0) / 1000) : 0;
+  return '<div class="who"><b>' + h(who) + '</b><span>' + (s.mode === 'fade' ? 'just now' : liveShoutAgo(s.ts)) + '</span></div><p>' + h(s.text) + '</p>'
+    + (ac ? '<div class="ac">' + ac + '</div>' : '') + (s.mode === 'fade' ? '<i class="bar" style="animation-duration:' + left.toFixed(1) + 's"></i>' : '');
+}
+/** One shout-out's element in a layer, made once and moved after (its words redrawn only when they change). */
+function liveShoutEl(host, s, cls, compact) {
+  var e = host.querySelector('[data-shout="' + s.id + '"]');
+  var c = Allto.live.colourOf(String(s.by || '') + s.cid), sig = JSON.stringify([s.seen, compact, s.mode === 'seen' ? liveShoutAgo(s.ts) : '']);
+  if (!e) {
+    e = host.ownerDocument.createElement('div'); e.className = cls; e.setAttribute('data-shout', s.id);
+    if (cls === 'lv-sh') e.innerHTML = '<i class="pin"></i><div class="bd"></div>';
+    ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'].forEach(function(t) {
+      e.addEventListener(t, function(ev) { ev.stopPropagation(); if (t === 'click') { var b = ev.target.closest('[data-sa]'); if (b) liveShoutAct(s.id, b.getAttribute('data-sa')); } });
+    });
+    host.appendChild(e);
+  }
+  e.style.setProperty('--c', c);
+  e.classList.toggle('new', !!s._new);
+  if (e._sig !== sig) { e._sig = sig; (e.querySelector('.bd') || e).innerHTML = liveShoutHTML(s, compact); }
+  return e;
+}
+function liveShoutHost(d, id) {
+  var host = d.getElementById(id);
+  if (!host) {
+    if (!d.getElementById('lv-shout-css')) { var st = d.createElement('style'); st.id = 'lv-shout-css'; st.textContent = LV_SHOUT_CSS; (d.head || d.documentElement).appendChild(st); }
+    host = d.createElement('div'); host.id = id; host.className = 'lv-shs'; d.documentElement.appendChild(host);
+  }
+  return host;
+}
+/** Draw the shout-outs: on the preview pages and the map where they're pinned and in view, the rest in the list. */
+function liveDrawShoutsNow() {
+  if (!window.Allto || !Allto.live) return;
+  var ids = Object.keys(_lvShouts).filter(function(id) { return liveShoutShown(_lvShouts[id]); });
+  var placed = {}, page = (typeof LDPAGE !== 'undefined' ? LDPAGE : '') || '', onPv = mainTab === 'landing' || mainTab === 'style';
+  (typeof ldFrames === 'function' ? ldFrames() : []).forEach(function(f) {
+    var d; try { d = f.contentDocument; } catch (e) { return; }
+    if (!d || !d.body) return;
+    var host = liveShoutHost(d, 'lv-shouts'), w = d.defaultView, vw = d.documentElement.clientWidth, vh = w.innerHeight, keep = {};
+    if (onPv) ids.forEach(function(id) {
+      var s = _lvShouts[id], at = s.at || {};
+      if (at.v !== 'pv' || (at.pg || '') !== page) return;
+      var a = liveAnchorEl(d, at.k), r = a ? a.getBoundingClientRect() : at.k === '@page' ? { left: 0, top: -(w.scrollY || 0), width: vw, height: d.documentElement.scrollHeight } : null;
+      if (!r || !r.width) return;
+      var x = r.left + at.x * r.width, y = r.top + at.y * r.height;
+      if (y < 0 || y > vh - 10) return;
+      var e = liveShoutEl(host, s, 'lv-sh');
+      keep[id] = placed[id] = 1;
+      e.classList.toggle('flip', x > vw - 280); e.classList.toggle('up', y > vh - 150);
+      e.style.transform = 'translate(' + Math.max(8, Math.min(vw - 8, x)) + 'px,' + y + 'px)';
+    });
+    Array.prototype.slice.call(host.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keep[sid] && (!e.classList.contains('out') || !_lvShouts[sid])) e.remove(); });
+  });
+  var pm = el('pm');
+  if (pm) {
+    var mh = el('lv-shouts-map');
+    if (!mh) { mh = liveShoutHost(document, 'lv-shouts-map'); mh.style.position = 'absolute'; pm.appendChild(mh); }
+    var keepM = {};
+    if (mainTab === 'editor' && pMap && pReady) ids.forEach(function(id) {
+      var s = _lvShouts[id], at = s.at || {};
+      if (at.v !== 'map' || !at.ll) return;
+      var pt; try { pt = pMap.project(at.ll); } catch (e) { return; }
+      if (pt.x < 0 || pt.y < 0 || pt.x > pm.clientWidth || pt.y > pm.clientHeight) return;
+      var e = liveShoutEl(mh, s, 'lv-sh'); keepM[id] = placed[id] = 1;
+      e.classList.toggle('flip', pt.x > pm.clientWidth - 280); e.classList.toggle('up', pt.y > pm.clientHeight - 150);
+      e.style.transform = 'translate(' + pt.x + 'px,' + pt.y + 'px)';
+    });
+    Array.prototype.slice.call(mh.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keepM[sid] && (!e.classList.contains('out') || !_lvShouts[sid])) e.remove(); });
+  }
+  // The rest: a list over the preview (or the map), newest at the top.
+  var rest = ids.filter(function(id) { return !placed[id]; }).sort(function(a, b) { return _lvShouts[b].ts - _lvShouts[a].ts; });
+  var stk = el('lv-shout-stack');
+  if (!stk) {
+    liveShoutHost(document, 'lv-shouts-x');
+    stk = document.createElement('div'); stk.id = 'lv-shout-stack'; stk.setAttribute('aria-live', 'polite');
+    stk.style.cssText = 'position:fixed;z-index:9000;display:flex;flex-direction:column;gap:8px;width:280px;max-height:60vh;overflow:auto;padding:2px';
+    document.body.appendChild(stk);
+  }
+  var ref = mainTab === 'editor' ? pm : (typeof ldFrames === 'function' && ldFrames()[0] ? ldFrames()[0].parentNode : null), rr = ref && ref.getBoundingClientRect();
+  if (rr && rr.width) { stk.style.top = (rr.top + 12) + 'px'; stk.style.left = Math.max(8, rr.right - 292) + 'px'; } else { stk.style.top = '76px'; stk.style.left = (innerWidth - 300) + 'px'; }
+  var keepS = {};
+  rest.slice(0, 6).forEach(function(id, k) {
+    var e = liveShoutEl(stk, _lvShouts[id], 'lv-st', true); keepS[id] = 1;
+    if (stk.children[k] !== e) stk.insertBefore(e, stk.children[k] || null); // newest first, moved only when out of place
+    e.style.cssText = 'position:relative;background:#fff;border-radius:10px;border-left:4px solid var(--c);box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);padding:9px 12px 10px;overflow:hidden;font:13px/1.4 Inter,system-ui,sans-serif;color:#1c1b19';
+  });
+  Array.prototype.slice.call(stk.children).forEach(function(e) { var sid = e.getAttribute('data-shout'); if (!keepS[sid] && (!e.classList.contains('out') || !_lvShouts[sid])) e.remove(); });
+}
+function liveShoutClose() { var m = el('lv-compose'); if (m) m.remove(); mtMenuClose(); }
+/** The right-click menu: one item, then the box to write in. */
+function liveShoutMenu(at, x, y) {
+  mtMenuClose(); liveShoutClose();
+  var m = document.createElement('div');
+  m.id = 'mt-menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = '<button type="button" role="menuitem" data-mt="shout">' + lucideSVG('megaphone', 13, 'currentColor') + '<span>Leave a shout-out here</span></button>'
+    + '<div style="padding:4px 9px 5px;font-size:10.5px;color:var(--ghost)">Shift + right-click for the browser’s menu</div>';
+  document.body.appendChild(m);
+  m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  m.addEventListener('click', function(ev) { if (ev.target.closest('[data-mt]')) { mtMenuClose(); liveShoutCompose(at, x, y); } });
+  setTimeout(function() { document.addEventListener('mousedown', mtMenuAway, true); document.addEventListener('keydown', mtMenuKey, true); }, 0);
+  m.querySelector('button').focus();
+}
+function liveShoutCompose(at, x, y) {
+  liveShoutClose();
+  var pref = {}; try { pref = JSON.parse(localStorage.getItem('allto:shout') || '{}') || {}; } catch (e) {}
+  var names = _lvPeers.map(function(p) { return p.name; }), alone = !names.length;
+  var mode = alone ? 'seen' : pref.mode || 'fade', secs = pref.secs || 10;
+  var m = document.createElement('div');
+  m.id = 'lv-compose'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Leave a shout-out');
+  m.style.cssText = 'position:fixed;z-index:100001;width:300px;background:var(--bg);color:var(--ink);border:1px solid var(--border2);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.3);padding:12px;font-size:12px';
+  var seg = function(v, label) { return '<button type="button" data-mode="' + v + '" role="radio" aria-checked="' + (mode === v) + '" style="flex:1;font:600 11.5px/1 system-ui;font-family:inherit;padding:8px 6px;border:0;border-radius:6px;cursor:pointer;' + (mode === v ? 'background:var(--ink);color:var(--bg)' : 'background:none;color:var(--ink)') + '">' + label + '</button>'; };
+  m.innerHTML = '<div style="display:flex;align-items:center;gap:7px;margin-bottom:9px">' + lucideSVG('megaphone', 14, 'currentColor') + '<b style="font-weight:600">Shout-out here</b><span style="margin-left:auto;color:var(--ghost);font-size:11px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+      + (alone ? 'No one else is in right now' : 'To ' + h(names.slice(0, -1).join(', ') + (names.length > 1 ? ' and ' : '') + names[names.length - 1])) + '</span></div>'
+    + '<textarea maxlength="280" rows="3" placeholder="e.g. Can you check this wording?" style="width:100%;box-sizing:border-box;resize:vertical;font:13px/1.45 system-ui;font-family:inherit;padding:8px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 10px">' + ['Over here', 'Can you check this?', 'Looks good', 'I’m on this one'].map(function(q) { return '<button type="button" data-q="' + h(q) + '" style="font:500 11px/1 system-ui;font-family:inherit;padding:5px 8px;border-radius:999px;border:1px solid var(--border2);background:none;color:var(--ink);cursor:pointer">' + h(q) + '</button>'; }).join('') + '</div>'
+    + '<div role="radiogroup" aria-label="How long it stays" style="display:flex;border:1px solid var(--border);border-radius:8px;padding:2px">' + seg('fade', 'Fades on its own') + seg('seen', 'Stays until seen') + '</div>'
+    + '<div data-fade-row style="display:' + (mode === 'fade' ? 'flex' : 'none') + ';align-items:center;gap:6px;margin-top:8px;color:var(--ghost)">Gone after <select data-secs style="font-size:12px;padding:4px 6px">' + [[5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, 'a minute'], [120, '2 minutes']].map(function(o) { return '<option value="' + o[0] + '"' + (+secs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+    + '<div data-seen-row style="display:' + (mode === 'seen' ? 'block' : 'none') + ';margin-top:8px;color:var(--ghost);font-size:11px;line-height:1.45">Each person presses Seen to clear it. People who come in later see it too, for up to a week, until you remove it.</div>'
+    + '<div style="display:flex;align-items:center;gap:6px;margin-top:12px"><span style="color:var(--ghost);font-size:10.5px">Ctrl + Enter sends</span><button type="button" class="btn btn-g" data-x style="margin-left:auto">Cancel</button><button type="button" class="btn btn-a" data-send>Send</button></div>';
+  document.body.appendChild(m);
+  m.style.left = Math.max(8, Math.min(x, innerWidth - 316)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  var ta = m.querySelector('textarea');
+  var send = function() {
+    var text = ta.value.trim(); if (!text) return ta.focus();
+    var sec = +m.querySelector('[data-secs]').value || 10;
+    try { localStorage.setItem('allto:shout', JSON.stringify({ mode: alone && pref.mode ? pref.mode : mode, secs: sec })); } catch (e) {}
+    if (!Allto.live.shout({ text: text, mode: mode, secs: sec, at: at })) { mtToast('Not connected to the live room just now: try again in a moment'); return; }
+    liveShoutClose();
+  };
+  m.addEventListener('click', function(ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) return liveShoutClose();
+    if (b.hasAttribute('data-send')) return send();
+    if (b.hasAttribute('data-q')) { ta.value = b.getAttribute('data-q'); ta.focus(); return; }
+    if (b.hasAttribute('data-mode')) {
+      mode = b.getAttribute('data-mode');
+      Array.prototype.forEach.call(m.querySelectorAll('[data-mode]'), function(x) { var on = x === b; x.setAttribute('aria-checked', on); x.style.background = on ? 'var(--ink)' : 'none'; x.style.color = on ? 'var(--bg)' : 'var(--ink)'; });
+      m.querySelector('[data-fade-row]').style.display = mode === 'fade' ? 'flex' : 'none';
+      m.querySelector('[data-seen-row]').style.display = mode === 'seen' ? 'block' : 'none';
+    }
+  });
+  m.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); liveShoutClose(); }
+    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); send(); }
+  });
+  ta.focus();
+}
+/** Right-click on a preview page. In words being edited, the browser's own menu stays (for spelling). */
+function liveShoutCtx(d, ev) {
+  if (!liveCanShout() || ev.shiftKey) return;
+  var a = d.activeElement;
+  if (a && a.isContentEditable && a.contains(ev.target)) return;
+  ev.preventDefault();
+  var f = ldFrames().filter(function(x) { try { return x.contentDocument === d; } catch (e) { return false; } })[0];
+  var r = f ? f.getBoundingClientRect() : { left: 0, top: 0, width: 1 }, sc = f && f.clientWidth ? r.width / f.clientWidth : 1;
+  liveShoutMenu(liveAnchorOf(d, ev), r.left + ev.clientX * sc, r.top + ev.clientY * sc);
+}
+
 /** Join the project's room, if it's a team project and this allto has rooms. */
 function liveInit() {
   if (!window.Allto || !Allto.cloud || !window.AlltoSync) return;
@@ -9205,7 +9452,7 @@ function liveInit() {
   });
   if (!Allto.live) return;
   var myEmail = '';
-  Allto.cloud.status().then(function(j) { myEmail = (j && j.me && j.me.email) || ''; });
+  Allto.cloud.status().then(function(j) { myEmail = _lvMyEmail = (j && j.me && j.me.email) || ''; liveDrawCursors(); });
   document.addEventListener('pointerdown', function() { window._lvDown = true; }, true);
   document.addEventListener('pointerup', function() { window._lvDown = false; }, true);
   document.addEventListener('click', function(ev) {
@@ -9231,6 +9478,14 @@ function liveInit() {
     },
     onPeers: function(list) { _lvPeers = list; liveDrawPeers(); },
     onCursor: function(cid, c) { if (c) _lvCur[cid] = c; else delete _lvCur[cid]; liveDrawCursors(); },
+    onShouts: function(list) {
+      // On (re)joining: those waiting to be seen, as the room has them (fading ones here carry on).
+      Object.keys(_lvShouts).forEach(function(id) { if (_lvShouts[id].mode === 'seen') delete _lvShouts[id]; });
+      list.forEach(function(s) { liveShoutAdd(s, false); });
+    },
+    onShout: function(s) { liveShoutAdd(s, true); },
+    onShoutSeen: function(id, by) { var s = _lvShouts[id]; if (s && (s.seen || []).indexOf(by) < 0) { s.seen = (s.seen || []).concat(by); liveDrawCursors(); } },
+    onUnshout: function(id) { if (_lvShouts[id]) liveShoutDrop(id); },
     onStatus: function() { liveDrawPeers(); },
     onSaved: function(m) {
       // Someone else's page saved the project (the room tells everyone, us too).
@@ -14333,7 +14588,7 @@ function ldCanvasHTML(b) {
       a11y = ' aria-hidden="true"';
     } else if (k === 'button') {
       var lk = ldLinkHref(l.link || '');
-      inner = '<div class="ld-cv-in"><a class="ld-btn' + (l.bst === 'outline' ? ' ld-btn-ghost' : '') + '" href="' + h(lk ? lk.href : '#') + '"' + (lk && lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(l.label || 'Button') + '</a></div>';
+      inner = '<div class="ld-cv-in"><a' + ldBtnA({ style: l.bst || 'fill', color: l.bc, text: l.bt, shape: l.bsh }, 'fill') + ' href="' + h(lk ? lk.href : '#') + '"' + (lk && lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(l.label || 'Button') + '</a></div>';
     } else if (k === 'svg') {
       inner = '<div class="ld-cv-in"' + (l.alt ? ' role="img" aria-label="' + h(l.alt) + '"' : ' aria-hidden="true"') + '>' + (l.svg || (_LD_PREVIEW ? '<div class="ld-it-ph" style="height:100%;min-height:0">SVG</div>' : '')) + '</div>';
     }
@@ -14511,7 +14766,7 @@ function ldCanvasPanelHTML(b) {
       + (/^#/.test(v || '') || v === 'custom' ? '<input type="color" data-s="cvl" data-k="' + k + '" value="' + (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#1f4d3a') + '" style="width:34px;height:28px;padding:0"/>' : '') + '</div></div>';
   };
   var sw = b.cvMob ? '<div style="margin-bottom:12px"><div class="fl" style="margin-bottom:5px">Arranging the layout for</div><div role="radiogroup" aria-label="Arranging the layout for" style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;padding:2px">'
-      + [['d', 'monitor', 'Desktop'], ['m', 'smartphone', 'Phone']].map(function(o) { var on = (o[0] === 'm') === ph; return '<button type="button" role="radio" aria-checked="' + on + '" data-cv-mode="' + o[0] + '" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font:600 11.5px/1 inherit;padding:7px 4px;border:0;border-radius:6px;cursor:pointer;' + (on ? 'background:var(--ink);color:var(--bg)' : 'background:none;color:var(--ink)') + '">' + lucideSVG(o[1], 12, 'currentColor') + o[2] + '</button>'; }).join('')
+      + [['d', 'monitor', 'Desktop'], ['m', 'smartphone', 'Phone']].map(function(o) { var on = (o[0] === 'm') === ph; return '<button type="button" role="radio" aria-checked="' + on + '" data-cv-mode="' + o[0] + '" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font:600 11.5px/1 system-ui;font-family:inherit;padding:7px 4px;border:0;border-radius:6px;cursor:pointer;' + (on ? 'background:var(--ink);color:var(--bg)' : 'background:none;color:var(--ink)') + '">' + lucideSVG(o[1], 12, 'currentColor') + o[2] + '</button>'; }).join('')
       + '</div><div style="font-size:10.5px;line-height:1.5;color:var(--ghost);margin-top:5px">The two are separate: moving something on one leaves the other as it is. With the preview on Both, drag in either.</div></div>' : '';
   var html = '</div><div class="rs"><div class="st">Canvas' + infoBtn('Place text, pictures, shapes, buttons and SVGs anywhere, like an artboard. In the preview: drag to move, pull the corners to resize (Shift keeps the shape), double-click words to change them, arrow keys nudge (Shift for 10px), Delete removes, Alt turns snapping off. Layers snap to the canvas edges and middle and to each other. The canvas is drawn 1200px wide and scales with the screen; give it its own phone layout to arrange it separately for phones.') + '</div>'
     + sw + ldCvGridPanel(b) + (b.cvGrid || ph ? '' : ldRange('Height', 'cvH', +b.cvH || 600, 160, 2400, 10, 'px'))
@@ -14548,7 +14803,10 @@ function ldCanvasPanelHTML(b) {
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">' + (l.shape === 'ellipse' ? '' : num('cvl', 'rad', l.rad || 0, 'Corners', 'px')) + num('cvl', 'sw', l.sw || 0, 'Outline', 'px') + '</div>'
       + (+l.sw ? col('stroke', l.stroke, 'Outline colour', [['ink', 'Ink'], ['accent', 'Accent'], ['paper', 'Paper'], ['custom', 'Custom']]) : '');
     if (l.kind === 'button') html += ldField('Label', 'cvl', 'label', l.label, 'Find out more') + ldField('Goes to', 'cvl', 'link', l.link, 'https://…, /about/ or #section')
-      + ldSelect('Style', 'cvl', 'bst', l.bst || 'fill', [['fill', 'Filled'], ['outline', 'Outline']]);
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + ldSelect('Style', 'cvl', 'bst', l.bst || 'fill', [['fill', 'Filled'], ['outline', 'Outline'], ['link', 'Text link']])
+      + ldSelect('Corners', 'cvl', 'bsh', l.bsh || '', [['', 'As the theme'], ['square', 'Square'], ['round', 'Rounded'], ['pill', 'Pill']]) + '</div>'
+      + col('bc', l.bc, 'Button colour', [['', 'Accent'], ['custom', 'Another colour']])
+      + col('bt', l.bt, 'Text colour', [['', 'Automatic (reads on the button)'], ['custom', 'Choose']]);
     if (l.kind === 'svg') html += '<button class="btn btn-g btn-ic" data-cvl-svg="1" style="width:100%;justify-content:center;margin-bottom:10px">' + lucideSVG('pen-tool', 12, 'currentColor') + (l.svg ? 'Replace the SVG' : 'Import an SVG') + '</button>'
       + ldField('Description (for screen readers)', 'cvl', 'alt', l.alt, 'Leave empty if decorative');
     if (l.kind !== 'button') html += ldField('Link (optional)', 'cvl', 'link', l.link, 'https://…, /about/ or #section');
@@ -14851,7 +15109,7 @@ var LD_LABS_CSS = '.ld-vh{position:absolute!important;width:1px;height:1px;paddi
   + '.ld-spot{position:relative;margin-top:28px;border-radius:6px;overflow:hidden;background:var(--mid);touch-action:pan-y;user-select:none}.ld-spot>img,.ld-spot-a img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
   + '.ld-spot-a{position:absolute;inset:0;-webkit-mask:radial-gradient(circle var(--rr,140px) at var(--sx,50%) var(--sy,50%),#000 calc(100% - var(--sf,40px)),transparent 100%);mask:radial-gradient(circle var(--rr,140px) at var(--sx,50%) var(--sy,50%),#000 calc(100% - var(--sf,40px)),transparent 100%)}'
   + '.ld-spot:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.ld-spot-l{position:absolute;top:12px;padding:5px 10px;border-radius:999px;background:rgba(15,14,13,.68);color:#fff;font-size:12px;font-weight:600;z-index:2;pointer-events:none;display:flex;align-items:center;gap:6px}.ld-spot-l.l{left:12px}.ld-spot-l.r{right:12px}.ld-spot-l i{width:10px;height:10px;border:1.5px solid #fff;border-radius:50%}'
-  + '.ld-spot-all{position:absolute;right:12px;bottom:12px;z-index:2;border:0;border-radius:999px;background:rgba(15,14,13,.68);color:#fff;font:600 12px/1 inherit;padding:8px 12px;cursor:pointer}.ld-spot-all[aria-pressed=true]{background:var(--accent)}'
+  + '.ld-spot-all{position:absolute;right:12px;bottom:12px;z-index:2;border:0;border-radius:999px;background:rgba(15,14,13,.68);color:#fff;font:600 12px/1 system-ui;font-family:inherit;padding:8px 12px;cursor:pointer}.ld-spot-all[aria-pressed=true]{background:var(--accent)}'
   // Depth and tilt
   + '.ld-cv[data-depth] .ld-cv-l[data-d]>.ld-cv-in,.ld-cv[data-depth] .ld-cv-l[data-d]>.ld-cv-a{will-change:translate}.ld-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.4),rgba(255,255,255,0) 58%);opacity:0;transition:opacity .35s;z-index:5}.ld-tilt-on>.ld-glare{opacity:1}'
   // Cursor
@@ -15554,13 +15812,13 @@ function ldBlockHTML(b) {
         }).join('') + '</div>' : _LD_PREVIEW ? '<div class="ld-it-ph">Add logos under Logos on the right</div>' : '') + '</div>';
   }
   else if (b.type === 'buttons') inner = '<div class="ld-in">' + (head || b.body ? '<div class="ld-narrow">' + head + (b.body ? body() : '') + '</div>' : '')
-    + '<div class="ld-btns' + (b.align === 'center' ? ' c' : '') + '">' + items.filter(function(x) { return x.it.title; }).map(function(x) { var lk = ldLinkHref(x.it.link); return '<a' + ldBtnA({ style: x.it.style || 'fill' }, 'fill') + ' href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + I(x.i, 'title') + '>' + h(x.it.title) + '</a>'; }).join('') + '</div></div>';
+    + '<div class="ld-btns' + (b.align === 'center' ? ' c' : '') + '">' + items.filter(function(x) { return x.it.title; }).map(function(x) { var lk = ldLinkHref(x.it.link); return '<a' + ldBtnA(Object.assign({}, x.it.btnSt || {}, { style: x.it.style || 'fill' }), 'fill') + ' href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + I(x.i, 'title') + '>' + h(x.it.title) + '</a>'; }).join('') + '</div></div>';
   else if (b.type === 'plans') inner = '<div class="ld-in">' + head + (b.body ? body('ld-narrow') : '')
     + '<div class="ld-plans">' + items.map(function(x) {
         var lk = x.it.button ? ldLinkHref(x.it.link) : null;
         return '<div class="ld-plan' + (x.it.featured === 'yes' ? ' hi' : '') + '"><h3' + I(x.i, 'title') + '>' + h(x.it.title) + '</h3>' + (x.it.meta ? '<p class="ld-plan-m"' + I(x.i, 'meta') + '>' + h(x.it.meta) + '</p>' : '')
           + '<ul>' + String(x.it.body || '').split('\n').map(function(l) { return l.trim(); }).filter(Boolean).map(function(l) { return '<li>' + h(l) + '</li>'; }).join('') + '</ul>'
-          + (lk ? '<a' + ldBtnA({ style: x.it.featured === 'yes' ? 'fill' : 'outline' }) + ' href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.it.button) + '</a>' : '') + '</div>';
+          + (lk ? '<a' + ldBtnA(Object.assign({ style: x.it.featured === 'yes' ? 'fill' : 'outline' }, x.it.btnSt || {})) + ' href="' + h(lk.href) + '"' + (lk.ext ? ' target="_blank" rel="noopener"' : '') + ' data-ctx="item|' + h(b.id) + '|' + x.i + '|button">' + h(x.it.button) + '</a>' : '') + '</div>';
       }).join('') + '</div></div>';
   else if (b.type === 'embed') {
     var ecode = String(b.code || '').trim(), eh = Math.max(160, Math.min(1200, +b.embedH || 480)), em = '';
@@ -15769,7 +16027,7 @@ function ldEditBars() {
         // The words' colour: Automatic picks one that reads on the button; or choose.
         var tp = ['#ffffff', '#111111'].concat(brand.map(function(x) { return x.c; })), tc = (info.text || '').toLowerCase(), tcus = tc && tp.indexOf(tc) < 0;
         var dot = tc ? '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + tc + ';box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)"></span>' : '';
-        return '<div class="dd"><button type="button" data-k="menu" title="Text colour" aria-label="Text colour">' + '<b style="font:700 13px/1 inherit;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-color:' + (tc || 'currentColor') + '">A</b> Text ' + dot + ' ▾</button><div class="mn mn-t">'
+        return '<div class="dd"><button type="button" data-k="menu" title="Text colour" aria-label="Text colour">' + '<b style="font:700 13px/1 system-ui;font-family:inherit;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-color:' + (tc || 'currentColor') + '">A</b> Text ' + dot + ' ▾</button><div class="mn mn-t">'
           + '<small>Text colour</small><button type="button" data-k="text" data-v=""' + (tc ? '' : ' class="on"') + '>Automatic (reads on the button)</button>'
           + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 6px 4px">' + [['#ffffff', 'White'], ['#111111', 'Black']].concat(brand.map(function(x) { return [x.c, x.n || 'Brand colour']; })).map(function(c) {
             return '<button type="button" class="sw' + on(!tcus && tc === c[0].toLowerCase()) + '" data-k="text" data-v="' + c[0] + '" title="' + c[1] + '" aria-label="Text: ' + c[1] + '" style="background:' + c[0] + '"></button>';
@@ -17122,6 +17380,14 @@ function ldBtnOwner(ref) {
   if (p[0] === 'hero' && p[1] === 'cta') return { o: L.hero, st: 'ctaSt', t: 'ctaTarget', u: 'ctaUrl', def: 'fill', hero: 1 };
   if (p[0] === 'land' && p[1] === 'hysLabel') return { o: L, st: 'hysSt', def: 'outline', hys: 1 };
   if (p[0] === 'land' && p[1] === 'toTop') return { o: L, st: 'toTopSt', def: 'fill', totop: 1 };
+  if (p[0] === 'item') {
+    // A button in a Buttons section (its style is the item's own, as the panel shows it) or a pricing card.
+    var ib = ldFindBlock(p[1]), it = ib && ib.items && ib.items[+p[2]];
+    if (!it) return null;
+    if (ib.type === 'buttons' && p[3] === 'title') return { o: it, st: 'btnSt', def: 'fill', sty: 'style', item: ib, ii: +p[2] };
+    if (ib.type === 'plans' && p[3] === 'button') return { o: it, st: 'btnSt', def: it.featured === 'yes' ? 'fill' : 'outline', item: ib, ii: +p[2], text: 'button' };
+    return null;
+  }
   if (p[0] === 'block' && p[2] === 'button') {
     var b = ldFindBlock(p[1]); if (!b) return null;
     return b.type === 'map' ? { o: b, st: 'btnSt', def: 'outline', text: 'button' } : { o: b, st: 'btnSt', t: 'target', u: 'url', def: 'fill', text: 'button' };
@@ -17134,14 +17400,16 @@ window.__ldCtxRef = function() { var r = _ldCtx; _ldCtx = null; return r; };
 window.__ldBtnInfo = function(ref) {
   var w = ldBtnOwner(ref); if (!w) return null;
   var s = w.o[w.st] || {};
-  return { style: s.style || w.def, color: s.color || '', text: s.text || '', shape: s.shape || '', target: w.t ? (w.hero ? ldHeroCtaTarget() : w.o[w.t] || 'story') : null, url: w.u ? w.o[w.u] || '' : '', targets: w.t ? ldBtnTargets() : null };
+  return { style: (w.sty ? w.o[w.sty] : s.style) || w.def, color: s.color || '', text: s.text || '', shape: s.shape || '', target: w.t ? (w.hero ? ldHeroCtaTarget() : w.o[w.t] || 'story') : null, url: w.u ? w.o[w.u] || '' : '', targets: w.t ? ldBtnTargets() : null };
 };
 /** A change from the button toolbar: style, color, shape, target, url, or remove. */
 window.__ldBtnSet = function(ref, k, v) {
   if (TEXT_ONLY) return;
   var w = ldBtnOwner(ref); if (!w) return;
   _ldCtx = ref;
-  if (k === 'remove') { _ldCtx = null; if (w.totop) w.o.toTop = false; else if (w.hys) w.o.hero.hysBtn = false; else if (w.hero) w.o.ctaOff = true; else w.o[w.text] = ''; }
+  if (k === 'style' && w.sty) w.o[w.sty] = v;
+  else if (k === 'remove' && w.item && !w.text) { _ldCtx = null; w.item.items.splice(w.ii, 1); }
+  else if (k === 'remove') { _ldCtx = null; if (w.totop) w.o.toTop = false; else if (w.hys) w.o.hero.hysBtn = false; else if (w.hero) w.o.ctaOff = true; else w.o[w.text] = ''; }
   else if (k === 'target') w.o[w.t] = v;
   else if (k === 'url') w.o[w.u] = v;
   else { var st = w.o[w.st] || (w.o[w.st] = {}); if (v === '' || v == null) delete st[k]; else st[k] = v; }

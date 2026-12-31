@@ -17,13 +17,18 @@
  *   ops   { b, ops }          a batch of its changes (b counts up per page)
  *   pres  { p }               what it has selected, which tab, which section it is working on
  *   cur   { c }               where its pointer is (passed on, not kept)
+ *   shout { s: { text, mode, secs, at } }   a shout-out pinned to a place: mode 'fade' (passed on, gone after
+ *                             secs) or 'seen' (kept until its writer removes it, SHOUT_DAYS at most; each person
+ *                             says when they've seen it)
+ *   seen  { id }  ·  unshout { id }  (the writer removes it)
  *   ping
  * To a page:
- *   welcome { cid, head, peers, leader } then the changes since `since` as ops messages, or reload { head }
+ *   welcome { cid, head, peers, leader, shouts } then the changes since `since` as ops messages, or reload { head }
  *   ops { seq, sid, b, cid, by, ops } · ack { b, seq } · join { peer, leader } · leave { cid, leader }
- *   pres { cid, p } · cur { cid, c } · saved { seq, etag, by, at } · pong · err { error }
+ *   pres { cid, p } · cur { cid, c } · shout { s } · seen { id, by } · unshout { id } · saved { seq, etag, by, at } · pong · err { error }
  *
- * Kept (Durable Object storage): meta { head, start, saved, sids }, and each change at op:<seq>. Uses the
+ * Kept (Durable Object storage): meta { head, start, saved, sids }, each change at op:<seq>, and shout-outs
+ * waiting to be seen at shout:<id>. Uses the
  * WebSocket Hibernation API, so a quiet room costs nothing while people sit with it open.
  */
 
@@ -32,6 +37,9 @@ const MAX_PRES = 1500;        // characters of presence per person (kept with th
 const KEEP = 500;             // changes kept after a save, for people reconnecting
 const MAX_SIDS = 300;
 const SID = /^[A-Za-z0-9_-]{6,40}$/;
+const MAX_SHOUT = 280;        // characters in a shout-out
+const MAX_SHOUTS = 60;        // kept at once (the oldest go first)
+const SHOUT_DAYS = 7;
 const pad = (n) => String(n).padStart(12, '0');
 
 export class ProjectRoom {
@@ -86,6 +94,15 @@ export class ProjectRoom {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
+  /** The shout-outs waiting to be seen, oldest first (those past SHOUT_DAYS are dropped). */
+  async shouts() {
+    const got = await this.ctx.storage.list({ prefix: 'shout:' });
+    const now = Date.now(), keep = [], old = [];
+    for (const [k, v] of got) { if (!v || !v.ts || now - v.ts > SHOUT_DAYS * 864e5) old.push(k); else keep.push(v); }
+    if (old.length) await this.ctx.storage.delete(old);
+    return keep.sort((x, y) => x.ts - y.ts);
+  }
+
   /** Forget changes the saved file already has, keeping the last KEEP for anyone reconnecting. */
   async trim(m) {
     const upto = Math.min(m.saved, m.head - KEEP);
@@ -114,7 +131,7 @@ export class ProjectRoom {
       ws.serializeAttachment(a);
       const m = await this.meta();
       const since = Math.max(0, Number(msg.since) || 0);
-      this.say(ws, { t: 'welcome', cid: a.cid, head: m.head, peers: this.peers(ws), leader: this.leader() });
+      this.say(ws, { t: 'welcome', cid: a.cid, head: m.head, peers: this.peers(ws), leader: this.leader(), shouts: await this.shouts() });
       if (since > m.head) {
         // The page has changes this room doesn't (its record was lost): carry on from there.
         m.head = since; m.start = Math.max(m.start, since); await this.ctx.storage.put('meta', m);
@@ -157,6 +174,31 @@ export class ProjectRoom {
       const c = JSON.stringify(msg.c || null);
       if (c.length > 400) return;
       return this.tell({ t: 'cur', cid: a.cid, c: msg.c || null }, ws);
+    }
+    if (msg.t === 'shout') {
+      const q = msg.s || {}, text = String(q.text || '').trim().slice(0, MAX_SHOUT);
+      const at = q.at && typeof q.at === 'object' ? q.at : null;
+      if (!text || !at || JSON.stringify(at).length > 400) return this.say(ws, { t: 'err', error: 'Send { s: { text, at } }.' });
+      const sh = { id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), text, mode: q.mode === 'seen' ? 'seen' : 'fade', secs: Math.max(3, Math.min(120, Number(q.secs) || 12)), at, by: a.email, cid: a.cid, ts: Date.now(), seen: [] };
+      if (sh.mode === 'seen') {
+        const all = await this.shouts();
+        if (all.length >= MAX_SHOUTS) await this.ctx.storage.delete(all.slice(0, all.length - MAX_SHOUTS + 1).map((x) => 'shout:' + x.id));
+        await this.ctx.storage.put('shout:' + sh.id, sh);
+      }
+      this.say(ws, { t: 'shout', s: sh });
+      return this.tell({ t: 'shout', s: sh }, ws);
+    }
+    if (msg.t === 'seen' || msg.t === 'unshout') {
+      const id = String(msg.id || '').slice(0, 20), sh = id && await this.ctx.storage.get('shout:' + id);
+      if (!sh) return;
+      if (msg.t === 'unshout') {
+        if (sh.by !== a.email) return this.say(ws, { t: 'err', error: 'Only the person who wrote it can remove it.' });
+        await this.ctx.storage.delete('shout:' + id);
+        return this.tell({ t: 'unshout', id });
+      }
+      const who = a.email || a.cid;
+      if (sh.seen.indexOf(who) < 0) { sh.seen.push(who); await this.ctx.storage.put('shout:' + id, sh); }
+      return this.tell({ t: 'seen', id, by: who });
     }
     return this.say(ws, { t: 'err', error: 'Unknown message.' });
   }

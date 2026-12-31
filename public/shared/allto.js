@@ -783,6 +783,7 @@
           doc.resend(); // what the room hasn't confirmed, in order, before anything new
           doc.state = o.state(); doc.flush();
           tell('onPeers', list());
+          tell('onShouts', m.shouts || []);
           return;
         }
         if (m.t === 'ops' || m.t === 'ack') return receive(m);
@@ -790,6 +791,8 @@
         if (m.t === 'leave') { delete peers[m.cid]; leader = m.leader; tell('onCursor', m.cid, null); return tell('onPeers', list()); }
         if (m.t === 'pres') { if (peers[m.cid]) peers[m.cid].p = m.p || {}; return tell('onPeers', list()); }
         if (m.t === 'cur') return tell('onCursor', m.cid, m.c, peers[m.cid]);
+        if (m.t === 'shout') return tell('onShout', m.s, peers[m.s && m.s.cid]);
+        if (m.t === 'seen' || m.t === 'unshout') return tell(m.t === 'seen' ? 'onShoutSeen' : 'onUnshout', m.id, m.by);
         if (m.t === 'saved') return tell('onSaved', m);
         if (m.t === 'reload') return behind();
         if (m.t === 'err') console.warn('allto live:', m.error);
@@ -840,7 +843,8 @@
     return {
       /**
        * opts: { key (the store key this page keeps in memory), state() (that part, the object itself), presence(),
-       * beforeRemote(msg), onRemote(msg), onPeers(list), onCursor(cid, c, peer), onSaved(info), onStatus(state) }.
+       * beforeRemote(msg), onRemote(msg), onPeers(list), onCursor(cid, c, peer), onSaved(info), onStatus(state),
+       * onShouts(list) (those waiting to be seen, on joining), onShout(s, peer), onShoutSeen(id, by), onUnshout(id) }.
        */
       start: function (opts) {
         S = window.AlltoSync;
@@ -885,6 +889,12 @@
         curT = setTimeout(function () { curT = null; if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'cur', c: lastCur })); }, 60);
       },
       peers: list,
+      /** A shout-out pinned to a place: { text, mode: 'fade' | 'seen', secs, at }. False if the room isn't there. */
+      shout: function (s2) { if (!ws || !ready || ws.readyState !== 1) return false; ws.send(JSON.stringify({ t: 'shout', s: s2 })); return true; },
+      seen: function (sid2) { if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'seen', id: sid2 })); },
+      unshout: function (sid2) { if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'unshout', id: sid2 })); },
+      colourOf: colourOf,
+      nameOf: nameOf,
       state: function () { return state; },
       me: function () { return me; },
       /** Whether this page saves the shared part (the one here longest saves it, so it's saved once, not by everyone). */

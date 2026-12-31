@@ -899,4 +899,41 @@ await test('dns: admins only, only allowed domains, records checked, security sw
   } finally { globalThis.fetch = realFetch; }
 });
 
+await test('live room: shout-outs fade or wait until seen, and only their writer removes them', async () => {
+  const ctx = fakeRoomCtx(), room = new ProjectRoom(ctx, {});
+  const say = (w, m) => room.webSocketMessage(w, JSON.stringify(m));
+  const a = fakeSocket(), b = fakeSocket();
+  room.accept(a, 'ann@turley.co.uk', 'admin'); await say(a, { t: 'hello', sid: 'page-ann-1', since: 0 });
+  room.accept(b, 'bob@turley.co.uk', 'editor'); await say(b, { t: 'hello', sid: 'page-bob-1', since: 0 });
+  a.take(); b.take();
+  const at = { v: 'pv', k: 'ld-b1', x: 0.5, y: 0.2, pg: 'home' };
+  await say(a, { t: 'shout', s: { text: '  Look here  ', mode: 'fade', secs: 999, at } });
+  const fa = a.take('shout')[0].s, fb = b.take('shout')[0].s;
+  assert.deepEqual([fa.id, fa.text, fa.mode, fa.secs, fa.by, fa.at.k], [fb.id, 'Look here', 'fade', 120, 'ann@turley.co.uk', 'ld-b1'], 'to both, tidied, capped');
+  assert.equal([...ctx.storage._kv.keys()].filter((k) => k.startsWith('shout:')).length, 0, 'a fading one is not kept');
+  await say(a, { t: 'shout', s: { text: 'x'.repeat(400), mode: 'seen', at } });
+  const s1 = b.take('shout')[0].s; a.take();
+  assert.equal(s1.text.length, 280);
+  assert.equal(a.take('err').length, 0);
+  await say(a, { t: 'shout', s: { text: '', at } }); assert.equal(a.take('err').length, 1, 'nothing to say');
+  await say(a, { t: 'shout', s: { text: 'hi' } }); assert.equal(a.take('err').length, 1, 'nowhere to pin it');
+  // someone joining later gets it; seeing it is recorded and told to everyone
+  const c = fakeSocket(); room.accept(c, 'cat@turley.co.uk', 'editor'); await say(c, { t: 'hello', sid: 'page-cat-1', since: 0 });
+  assert.deepEqual(c.take('welcome')[0].shouts.map((x) => x.id), [s1.id]);
+  await say(b, { t: 'seen', id: s1.id }); await say(b, { t: 'seen', id: s1.id });
+  assert.deepEqual(a.take('seen').map((m) => m.by), ['bob@turley.co.uk', 'bob@turley.co.uk']);
+  assert.deepEqual((await ctx.storage.get('shout:' + s1.id)).seen, ['bob@turley.co.uk'], 'once each');
+  // bob can't remove ann's; ann can
+  await say(b, { t: 'unshout', id: s1.id }); assert.equal(b.take('err').length, 1);
+  assert.ok(await ctx.storage.get('shout:' + s1.id));
+  await say(a, { t: 'unshout', id: s1.id });
+  assert.equal(c.take('unshout')[0].id, s1.id);
+  assert.equal(await ctx.storage.get('shout:' + s1.id), undefined);
+  // old ones go
+  await ctx.storage.put('shout:old', { id: 'old', ts: Date.now() - 8 * 864e5, text: 'x', seen: [] });
+  const d = fakeSocket(); room.accept(d, 'dan@turley.co.uk', 'editor'); await say(d, { t: 'hello', sid: 'page-dan-1', since: 0 });
+  assert.deepEqual(d.take('welcome')[0].shouts, []);
+  assert.equal(await ctx.storage.get('shout:old'), undefined);
+});
+
 console.log(results.join('\n'));
