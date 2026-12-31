@@ -42,7 +42,7 @@ const AUTO_KEEP = 30 * 60e3; // ms: how often a run of autosaves keeps a version
 const KINDS = { block: 1, page: 1, image: 1, site: 1 };
 const MAX_BYTES = 95 * 1024 * 1024;
 const ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
-const VER = /^[0-9TZ:.-]{10,40}$/;
+const VER = /^[0-9TZ:.a-z-]{10,48}$/; // the time, then (newer ones) a few random letters
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
 
 /** An R2 body to write elsewhere: a stream of known length, which R2 needs to store a stream. */
@@ -92,7 +92,8 @@ async function listAll(bucket, prefix, opts = {}) {
 
 /** Keep the project about to be replaced as a version, and only the last VERSIONS of them. */
 async function keepVersion(env, id, current) {
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  // The time, then a few random letters: two saves in the same millisecond mustn't share a name.
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Math.random().toString(36).slice(2, 6);
   await env.PROJECTS.put(`v/${id}/${stamp}.allto`, sized(current), { httpMetadata: { contentType: 'application/gzip' }, customMetadata: current.customMetadata || {} });
   const old = await listAll(env.PROJECTS, `v/${id}/`);
   if (old.length > VERSIONS) {
